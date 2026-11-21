@@ -905,7 +905,7 @@ function App() {
   const setWelfareStatus = async (item: WelfarePartner, status: 'published' | 'archived') => {
     if (!supabase || !isAdmin || busy) return
     setBusy(true); setError('')
-    const { data: updatedPartner, error: updateError } = await supabase.rpc('set_welfare_partner_status', { p_partner_id: item.id, p_status: status }).select?.()
+    const { data: updatedPartner, error: updateError } = await supabase.rpc('set_welfare_partner_status', { p_partner_id: item.id, p_status: status })
     if (updateError || !updatedPartner) setError('تغییر وضعیت قرارداد رفاهی انجام نشد.')
     else setWelfarePartners(current => current.map(row => row.id === item.id ? { ...row, status: updatedPartner.status, published_at: updatedPartner.published_at } : row))
     setBusy(false)
