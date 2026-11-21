@@ -930,3 +930,15 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
 .welfare-stat strong{font-size:1.55rem;font-weight:800;line-height:1.2}
 @media(max-width:760px){.welfare-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.welfare-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.welfare-stat{padding:11px}.welfare-stat strong{font-size:1.3rem}}
+
+/* Dedicated role-aware management workspace */
+.admin-mode-toggle{border-color:rgba(99,102,241,.28);background:linear-gradient(135deg,#eef2ff,#e0e7ff);color:#3730a3;font-weight:800}
+.admin-workspace-panel{overflow:hidden}
+.admin-workspace-welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px;margin:14px 0 22px;border:1px solid rgba(99,102,241,.18);border-radius:18px;background:linear-gradient(120deg,#f5f7ff,#eef8ff)}
+.admin-workspace-welcome strong{font-size:1.05rem;color:#1e293b}
+.admin-workspace-welcome span{flex:1 1 260px;color:#64748b;font-size:.9rem}
+.admin-workspace-grid{margin-top:12px}
+.admin-workspace-grid .quick-card{min-height:132px}
+.admin-workspace-note{display:flex;align-items:flex-start;gap:10px;margin-top:20px;padding:13px 15px;border-radius:14px;background:#f8fafc;color:#475569;font-size:.86rem;line-height:1.9}
+.admin-workspace-note svg{flex:none;color:#4f46e5;margin-top:3px}
+@media(max-width:650px){.admin-mode-toggle{font-size:.76rem;padding:8px 10px}.admin-workspace-welcome{align-items:flex-start}.admin-workspace-welcome .secondary-btn{width:100%;justify-content:center}}
