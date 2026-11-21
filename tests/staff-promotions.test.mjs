@@ -56,3 +56,11 @@ test('managers can explicitly remove an existing private promotion image while e
   assert.match(app, /image_path: uploadedImagePath \|\| \(promotionRemoveImage \? null : previousImagePath\)/)
   assert.match(app, /previousImagePath && \(uploadedImagePath \|\| promotionRemoveImage\)/)
 })
+
+
+test('managers can inspect an audit trail for promotion creation and edits', () => {
+  assert.match(app, /staff_promotion_audit/)
+  assert.match(app, /تاریخچه تغییرات/)
+  assert.match(app, /promotionAuditLogs/)
+  assert.match(app, /limit\(50\)/)
+})
