@@ -75,6 +75,26 @@ where p.id = u.id
 - این APK برای نصب و آزمایش داخلی است و امضای انتشار (Release signing)، حساب توسعه‌دهنده فروشگاه و انتشار عمومی هنوز تنظیم نشده‌اند.
 - برای ساخت محلی پس از نصب Android Studio و Android SDK: `npm install`، سپس `npx cap add android` (فقط بار اول)، `npm run android:sync` و در پایان ساخت از Android Studio یا Gradle.
 
+## ساخت APK امضاشده برای انتشار اندروید
+
+ساخت APK امضاشده فقط پس از ثبت امن کلید انتشار در GitHub انجام می‌شود. کلید خصوصی و رمزهای آن را در مخزن، فایل‌های پروژه یا گفتگو قرار ندهید.
+
+1. روی رایانه‌ای امن، یک keystore اختصاصی بسازید و رمزها را در محل امن نگهداری کنید:
+   `keytool -genkeypair -v -keystore citizen-madani-release.jks -alias citizen-madani -keyalg RSA -keysize 2048 -validity 10000`
+2. از فایل keystore نسخه پشتیبان آفلاین و امن تهیه کنید. گم‌شدن آن ممکن است به‌روزرسانی نسخه‌های بعدی همان اپلیکیشن را ناممکن کند.
+3. فایل را به Base64 تبدیل کنید (Linux):
+   `base64 -w 0 citizen-madani-release.jks`
+   در macOS:
+   `base64 < citizen-madani-release.jks | tr -d '\\n'`
+4. در GitHub به مسیر Settings → Secrets and variables → Actions → New repository secret بروید و چهار Secret زیر را اضافه کنید:
+   - `ANDROID_KEYSTORE_BASE64`: خروجی Base64 فایل keystore
+   - `ANDROID_KEYSTORE_PASSWORD`: رمز keystore
+   - `ANDROID_KEY_ALIAS`: نام alias، برای نمونه `citizen-madani`
+   - `ANDROID_KEY_PASSWORD`: رمز کلید alias
+5. اجرای workflow از Actions با گزینه Run workflow باعث ساخت Debug APK و در صورت وجود هر چهار Secret، ساخت و بارگذاری APK امضاشده با نام `citizen-madani-android-release-signed` می‌شود.
+
+تا پیش از تنظیم این چهار Secret، workflow فقط APK آزمایشی می‌سازد و مرحله امضای انتشار را رد می‌کند. کلید امضا را با دیگران به اشتراک نگذارید. پیش از انتشار عمومی، شناسه نهایی برنامه `com.citizenmadani.app)، مالکیت کلید و سیاست انتشار سازمان نیز باید تأیید شوند.
+
 ## ساخت و انتشار نسخه وب
 1. در تنظیمات محیطی سرویس میزبانی، دو متغیر زیر را با مقادیر پروژه Supabase ثبت کنید:
    - `VITE_SUPABASE_URL`
