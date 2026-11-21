@@ -42,8 +42,8 @@ test('promotion cards and editor adapt to mobile layouts', () => {
 
 
 test('private promotion image URLs refresh before expiry and when the app returns to the foreground', () => {
-  assert.match(app, /createSignedUrl\(item\.image_path, 3600\)/)
-  assert.match(app, /45 \* 60 \* 1000/)
+  assert.match(app, /createSignedUrl\(item\.image_path, 600\)/)
+  assert.match(app, /8 \* 60 \* 1000/)
   assert.match(app, /visibilitychange/)
   assert.match(app, /document\.visibilityState === 'visible'/)
   assert.match(app, /clearInterval\(interval\)/)
