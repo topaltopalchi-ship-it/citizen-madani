@@ -79,6 +79,9 @@ function App() {
   const [personnelCaseEvents, setPersonnelCaseEvents] = useState<any[]>([])
   const [personnelCaseAssignments, setPersonnelCaseAssignments] = useState<Record<string, string>>({})
   const [personnelCaseResponses, setPersonnelCaseResponses] = useState<Record<string, string>>({})
+  const [personnelCaseFrom, setPersonnelCaseFrom] = useState('')
+  const [personnelCaseTo, setPersonnelCaseTo] = useState('')
+  const [personnelCaseAssigneeFilter, setPersonnelCaseAssigneeFilter] = useState('all')
   const [caseType, setCaseType] = useState('employment_letter')
   const [caseTitle, setCaseTitle] = useState('')
   const [caseDescription, setCaseDescription] = useState('')
@@ -215,7 +218,13 @@ function App() {
     employeeName: employeeNames[item.employeeId] || 'کارمند نامشخص',
     averageReviewHours: item.reviewedCount ? item.reviewHours / item.reviewedCount : null,
   })).sort((a, b) => b.total - a.total || a.employeeName.localeCompare(b.employeeName, 'fa'))
-  const personnelCaseHandlerReport = Object.values(personnelCases.reduce<Record<string, { assigneeId: string; total: number; open: number; completed: number; overdue: number; completedHours: number; completedWithDuration: number }>>((groups, item) => {
+  const filteredPersonnelCases = personnelCases.filter(item => {
+    const createdDate = String(item.created_at || '').slice(0, 10)
+    const dateMatch = (!personnelCaseFrom || createdDate >= personnelCaseFrom) && (!personnelCaseTo || createdDate <= personnelCaseTo)
+    const assigneeMatch = personnelCaseAssigneeFilter === 'all' || (personnelCaseAssigneeFilter === 'unassigned' ? !item.assigned_to : item.assigned_to === personnelCaseAssigneeFilter)
+    return dateMatch && assigneeMatch
+  })
+  const personnelCaseHandlerReport = Object.values(filteredPersonnelCases.reduce<Record<string, { assigneeId: string; total: number; open: number; completed: number; overdue: number; completedHours: number; completedWithDuration: number }>>((groups, item) => {
     const assigneeId = item.assigned_to || 'unassigned'
     const group = groups[assigneeId] ?? (groups[assigneeId] = { assigneeId, total: 0, open: 0, completed: 0, overdue: 0, completedHours: 0, completedWithDuration: 0 })
     group.total += 1
@@ -1206,6 +1215,33 @@ function App() {
     setRecording(false)
   }
 
+  const exportPersonnelCaseReportExcel = () => {
+    if (!isAdmin || filteredPersonnelCases.length === 0) return
+    const rows = filteredPersonnelCases.map(item => {
+      const completionEvent = personnelCaseEvents.filter(event => event.case_id === item.id && event.event_type === 'status_changed' && event.new_status === 'completed').sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())[0]
+      const durationHours = completionEvent ? Math.max(0, new Date(completionEvent.created_at).getTime() - new Date(item.created_at).getTime()) / 3600000 : null
+      return {
+        'عنوان پرونده': item.title,
+        'نام کارمند': colleagues.find(person => person.id === item.employee_id)?.display_name || 'کارمند',
+        'نوع درخواست': ({ employment_letter: 'گواهی اشتغال', insurance: 'امور بیمه', leave: 'مرخصی و مأموریت', training: 'آموزش', payroll: 'حقوق و مزایا', other: 'سایر' } as Record<string, string>)[item.case_type] || item.case_type,
+        'مسئول رسیدگی': colleagues.find(person => person.id === item.assigned_to)?.display_name || 'بدون مسئول',
+        'وضعیت': ({ submitted: 'ثبت‌شده', reviewing: 'در حال بررسی', waiting_employee: 'نیازمند پاسخ کارمند', completed: 'تکمیل‌شده', rejected: 'ردشده' } as Record<string, string>)[item.status] || item.status,
+        'توضیحات': item.description,
+        'پاسخ امور اداری': item.admin_response || '',
+        'تاریخ ثبت': new Date(item.created_at).toLocaleString('fa-IR'),
+        'تاریخ تکمیل': completionEvent ? new Date(completionEvent.created_at).toLocaleString('fa-IR') : '',
+        'مدت تا تکمیل (ساعت)': durationHours === null ? '' : Number(durationHours.toFixed(1)),
+      }
+    })
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), 'پرونده‌ها')
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(personnelCaseHandlerReport.map(row => ({
+      'مسئول رسیدگی': row.assigneeName, 'کل پرونده': row.total, 'باز': row.open, 'تکمیل‌شده': row.completed,
+      'معوق بالای ۷۲ ساعت': row.overdue, 'میانگین زمان تکمیل (ساعت)': row.averageCompletionHours === null ? '' : Number(row.averageCompletionHours.toFixed(1)),
+    }))), 'خلاصه مسئولان')
+    XLSX.writeFile(workbook, 'گزارش-پرونده‌های-اداری.xlsx')
+  }
+
   const submitPersonnelCase = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !profile || !caseTitle.trim() || !caseDescription.trim() || busy) return
@@ -1590,17 +1626,24 @@ function App() {
               <button className="primary-btn" disabled={busy || !caseTitle.trim() || !caseDescription.trim()}>{busy?'در حال ثبت...':'ثبت و ارسال درخواست'}</button>
             </form>}
             {isAdmin && <section className="personnel-case-report">
-              <div className="personnel-case-report-heading"><div><h3>گزارش کارتابل و زمان رسیدگی</h3><p>نمای عملیاتی پرونده‌ها بر اساس مسئول ارجاع‌شده؛ این آمار برای مدیریت ظرفیت است، نه ارزیابی کیفیت فردی</p></div><span>{personnelCases.length} پرونده بارگذاری‌شده</span></div>
+              <div className="personnel-case-report-heading"><div><h3>گزارش کارتابل و زمان رسیدگی</h3><p>نمای عملیاتی پرونده‌ها بر اساس مسئول ارجاع‌شده؛ این آمار برای مدیریت ظرفیت است، نه ارزیابی کیفیت فردی</p></div><span>{filteredPersonnelCases.length} از {personnelCases.length} پرونده</span></div>
+              <div className="personnel-case-report-filters">
+                <label>از تاریخ <input type="date" value={personnelCaseFrom} max={personnelCaseTo || undefined} onChange={event=>setPersonnelCaseFrom(event.target.value)}/></label>
+                <label>تا تاریخ <input type="date" value={personnelCaseTo} min={personnelCaseFrom || undefined} onChange={event=>setPersonnelCaseTo(event.target.value)}/></label>
+                <label>مسئول رسیدگی <select value={personnelCaseAssigneeFilter} onChange={event=>setPersonnelCaseAssigneeFilter(event.target.value)}><option value="all">همه مسئولان</option><option value="unassigned">بدون مسئول</option>{colleagues.filter(person=>person.is_active!==false).map(person=><option key={person.id} value={person.id}>{person.display_name}</option>)}</select></label>
+                <button type="button" className="small-outline" onClick={()=>{setPersonnelCaseFrom('');setPersonnelCaseTo('');setPersonnelCaseAssigneeFilter('all')}}>پاک‌کردن فیلتر</button>
+                <button type="button" className="small-outline" disabled={!filteredPersonnelCases.length} onClick={exportPersonnelCaseReportExcel}><Download size={15}/> خروجی Excel</button>
+              </div>
               <div className="personnel-case-report-grid">
-                <div><strong>{personnelCases.filter(item=>!['completed','rejected'].includes(item.status)).length}</strong><span>پرونده باز</span></div>
-                <div><strong>{personnelCases.filter(item=>!item.assigned_to && !['completed','rejected'].includes(item.status)).length}</strong><span>باز و بدون مسئول</span></div>
-                <div><strong>{personnelCases.filter(item=>!['completed','rejected'].includes(item.status) && Date.now()-new Date(item.created_at).getTime()>72*3600000).length}</strong><span>بیش از ۷۲ ساعت</span></div>
+                <div><strong>{filteredPersonnelCases.filter(item=>!['completed','rejected'].includes(item.status)).length}</strong><span>پرونده باز</span></div>
+                <div><strong>{filteredPersonnelCases.filter(item=>!item.assigned_to && !['completed','rejected'].includes(item.status)).length}</strong><span>باز و بدون مسئول</span></div>
+                <div><strong>{filteredPersonnelCases.filter(item=>!['completed','rejected'].includes(item.status) && Date.now()-new Date(item.created_at).getTime()>72*3600000).length}</strong><span>بیش از ۷۲ ساعت</span></div>
               </div>
               <div className="personnel-case-report-table-wrap"><table className="personnel-case-report-table"><thead><tr><th>مسئول رسیدگی</th><th>کل پرونده</th><th>باز</th><th>تکمیل‌شده</th><th>معوق بالای ۷۲ ساعت</th><th>میانگین زمان تکمیل</th></tr></thead><tbody>{personnelCaseHandlerReport.map(row=><tr key={row.assigneeId}><td>{row.assigneeName}</td><td>{row.total}</td><td>{row.open}</td><td>{row.completed}</td><td>{row.overdue}</td><td>{row.averageCompletionHours===null?'—':row.averageCompletionHours<24?Math.round(row.averageCompletionHours)+' ساعت':(row.averageCompletionHours/24).toFixed(1)+' روز'}</td></tr>)}</tbody></table></div>
               <small className="personnel-case-report-note">پرونده‌های معوق: پرونده‌های باز با عمر بیش از ۷۲ ساعت. میانگین زمان تکمیل از تاریخ ثبت تا آخرین رویداد تکمیل محاسبه می‌شود. گزارش بر اساس پرونده‌های قابل مشاهده و بارگذاری‌شده است.</small>
             </section>}
             <div className="shift-roster-heading"><h3>{isAdmin?'صف پرونده‌های اداری کارکنان':'درخواست‌های من و پرونده‌های ارجاع‌شده'}</h3><span className="count-pill">{personnelCases.length} پرونده</span></div>
-            {personnelCases.length===0 ? <div className="empty-state"><FileText size={32}/><strong>پرونده‌ای ثبت نشده است</strong><span>درخواست‌های ثبت‌شده در این قسمت نمایش داده می‌شوند.</span></div> : <div className="request-list">{personnelCases.map(item=><article className="staff-report-row" key={item.id}><div className="request-symbol"><FileText size={18}/></div><div className="request-info"><strong>{item.title}</strong><span>{({employment_letter:'گواهی اشتغال',insurance:'امور بیمه',leave:'مرخصی و مأموریت',training:'آموزش',payroll:'حقوق و مزایا',other:'سایر'} as Record<string,string>)[item.case_type] || 'درخواست اداری'}{isAdmin?' · '+(colleagues.find(person=>person.id===item.employee_id)?.display_name || 'کارمند'):''} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</span><small>{item.description}</small>{item.admin_response&&<small className="report-admin-response">پاسخ امور اداری: {item.admin_response}</small>}<details className="personnel-case-history"><summary>تاریخچه اقدامات ({personnelCaseEvents.filter(event=>event.case_id===item.id).length})</summary>{personnelCaseEvents.filter(event=>event.case_id===item.id).map(event=><div key={event.id}><time>{new Date(event.created_at).toLocaleString('fa-IR')}</time><span>{event.event_type==='created'?'ثبت اولیه پرونده':event.event_type==='status_changed'?'تغییر وضعیت پرونده':event.event_type==='assigned'?'ارجاع یا تغییر مسئول پرونده':'به‌روزرسانی پاسخ مدیر'}{event.new_status?' · '+(({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[event.new_status] || event.new_status):''}</span>{event.assigned_to&&<small>مسئول: {colleagues.find(person=>person.id===event.assigned_to)?.display_name || 'کارمند ارجاع‌شده'}</small>}{event.note&&<small>{event.note}</small>}</div>)}</details>{(isAdmin || item.assigned_to===profile?.id)&&<><textarea rows={2} maxLength={3000} value={personnelCaseResponses[item.id] ?? item.admin_response ?? ''} onChange={e=>setPersonnelCaseResponses(current=>({...current,[item.id]:e.target.value}))} placeholder="پاسخ به کارمند..."/><button className="small-outline" disabled={busy || !(personnelCaseResponses[item.id] ?? item.admin_response ?? '').trim()} onClick={()=>respondPersonnelCase(item.id,personnelCaseResponses[item.id] ?? item.admin_response ?? '')}>ثبت پاسخ</button></>}</div><span className={item.status==='completed'?'status-approved':item.status==='rejected'?'status-rejected':'status-pending'}>{({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[item.status] || item.status}</span>{item.assigned_to&&<small className="personnel-case-assignee">مسئول رسیدگی: {colleagues.find(person=>person.id===item.assigned_to)?.display_name || 'مسئول ارجاع‌شده'}</small>}{isAdmin&&<div className="personnel-case-assign"><label htmlFor={'case-assignee-'+item.id}>ارجاع به مسئول</label><select id={'case-assignee-'+item.id} value={personnelCaseAssignments[item.id] ?? item.assigned_to ?? ''} disabled={busy} onChange={e=>{setPersonnelCaseAssignments(current=>({...current,[item.id]:e.target.value}));void assignPersonnelCase(item.id,e.target.value)}}><option value="">بدون مسئول مشخص</option>{colleagues.filter(person=>person.is_active!==false).map(person=><option key={person.id} value={person.id}>{person.display_name}{person.department?' · '+person.department:''}</option>)}</select></div>}{(isAdmin || item.assigned_to===profile?.id)&&<div className="review-actions"><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'reviewing')}>در حال بررسی</button><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'waiting_employee')}>نیازمند پاسخ</button><button className="approve-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'completed')}>تکمیل</button><button className="reject-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'rejected')}>رد</button></div>}</article>)}</div>}
+            {filteredPersonnelCases.length===0 ? <div className="empty-state"><FileText size={32}/><strong>پرونده‌ای ثبت نشده است</strong><span>درخواست‌های ثبت‌شده در این قسمت نمایش داده می‌شوند.</span></div> : <div className="request-list">{filteredPersonnelCases.map(item=><article className="staff-report-row" key={item.id}><div className="request-symbol"><FileText size={18}/></div><div className="request-info"><strong>{item.title}</strong><span>{({employment_letter:'گواهی اشتغال',insurance:'امور بیمه',leave:'مرخصی و مأموریت',training:'آموزش',payroll:'حقوق و مزایا',other:'سایر'} as Record<string,string>)[item.case_type] || 'درخواست اداری'}{isAdmin?' · '+(colleagues.find(person=>person.id===item.employee_id)?.display_name || 'کارمند'):''} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</span><small>{item.description}</small>{item.admin_response&&<small className="report-admin-response">پاسخ امور اداری: {item.admin_response}</small>}<details className="personnel-case-history"><summary>تاریخچه اقدامات ({personnelCaseEvents.filter(event=>event.case_id===item.id).length})</summary>{personnelCaseEvents.filter(event=>event.case_id===item.id).map(event=><div key={event.id}><time>{new Date(event.created_at).toLocaleString('fa-IR')}</time><span>{event.event_type==='created'?'ثبت اولیه پرونده':event.event_type==='status_changed'?'تغییر وضعیت پرونده':event.event_type==='assigned'?'ارجاع یا تغییر مسئول پرونده':'به‌روزرسانی پاسخ مدیر'}{event.new_status?' · '+(({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[event.new_status] || event.new_status):''}</span>{event.assigned_to&&<small>مسئول: {colleagues.find(person=>person.id===event.assigned_to)?.display_name || 'کارمند ارجاع‌شده'}</small>}{event.note&&<small>{event.note}</small>}</div>)}</details>{(isAdmin || item.assigned_to===profile?.id)&&<><textarea rows={2} maxLength={3000} value={personnelCaseResponses[item.id] ?? item.admin_response ?? ''} onChange={e=>setPersonnelCaseResponses(current=>({...current,[item.id]:e.target.value}))} placeholder="پاسخ به کارمند..."/><button className="small-outline" disabled={busy || !(personnelCaseResponses[item.id] ?? item.admin_response ?? '').trim()} onClick={()=>respondPersonnelCase(item.id,personnelCaseResponses[item.id] ?? item.admin_response ?? '')}>ثبت پاسخ</button></>}</div><span className={item.status==='completed'?'status-approved':item.status==='rejected'?'status-rejected':'status-pending'}>{({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[item.status] || item.status}</span>{item.assigned_to&&<small className="personnel-case-assignee">مسئول رسیدگی: {colleagues.find(person=>person.id===item.assigned_to)?.display_name || 'مسئول ارجاع‌شده'}</small>}{isAdmin&&<div className="personnel-case-assign"><label htmlFor={'case-assignee-'+item.id}>ارجاع به مسئول</label><select id={'case-assignee-'+item.id} value={personnelCaseAssignments[item.id] ?? item.assigned_to ?? ''} disabled={busy} onChange={e=>{setPersonnelCaseAssignments(current=>({...current,[item.id]:e.target.value}));void assignPersonnelCase(item.id,e.target.value)}}><option value="">بدون مسئول مشخص</option>{colleagues.filter(person=>person.is_active!==false).map(person=><option key={person.id} value={person.id}>{person.display_name}{person.department?' · '+person.department:''}</option>)}</select></div>}{(isAdmin || item.assigned_to===profile?.id)&&<div className="review-actions"><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'reviewing')}>در حال بررسی</button><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'waiting_employee')}>نیازمند پاسخ</button><button className="approve-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'completed')}>تکمیل</button><button className="reject-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'rejected')}>رد</button></div>}</article>)}</div>}
           </>}
         </section>}
 
