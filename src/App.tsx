@@ -76,6 +76,8 @@ function App() {
   const [notifications, setNotifications] = useState<EmployeeNotification[]>([])
   const [staffReports, setStaffReports] = useState<any[]>([])
   const [personnelCases, setPersonnelCases] = useState<any[]>([])
+  const [personnelCasesHasMore, setPersonnelCasesHasMore] = useState(false)
+  const [loadingMorePersonnelCases, setLoadingMorePersonnelCases] = useState(false)
   const [personnelCaseEvents, setPersonnelCaseEvents] = useState<any[]>([])
   const [personnelCaseAssignments, setPersonnelCaseAssignments] = useState<Record<string, string>>({})
   const [personnelCaseResponses, setPersonnelCaseResponses] = useState<Record<string, string>>({})
@@ -597,7 +599,7 @@ function App() {
       if (active && reportData) setStaffReports(reportData)
       const { data: caseData, error: caseError } = await client.from('personnel_cases').select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
       if (active && caseError) setError('بارگذاری پرونده‌های اداری انجام نشد؛ Migration مربوط به پرونده‌ها را بررسی کنید.')
-      if (active && caseData) setPersonnelCases(caseData)
+      if (active && caseData) { setPersonnelCases(caseData); setPersonnelCasesHasMore(caseData.length === 200) }
       if (active && caseData?.length) {
         const { data: eventData, error: eventError } = await client.from('personnel_case_events').select('id,case_id,actor_id,event_type,old_status,new_status,note,assigned_to,created_at').in('case_id', caseData.map((item: any) => item.id)).order('created_at', { ascending: false }).limit(500)
         if (active && eventError) setError('بارگذاری تاریخچه پرونده‌ها انجام نشد.')
@@ -1267,6 +1269,28 @@ function App() {
     else if (data) setPersonnelCaseEvents(current => [...current.filter(item => item.case_id !== caseId), ...data])
   }
 
+  const loadMorePersonnelCases = async () => {
+    if (!supabase || loadingMorePersonnelCases || !personnelCasesHasMore) return
+    setLoadingMorePersonnelCases(true)
+    const offset = personnelCases.length
+    const { data, error: pageError } = await supabase.from('personnel_cases')
+      .select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at')
+      .order('created_at', { ascending: false }).range(offset, offset + 199)
+    if (pageError) setError('بارگذاری پرونده‌های بیشتر انجام نشد؛ دوباره تلاش کنید.')
+    else if (data) {
+      setPersonnelCases(current => [...current, ...data.filter(item => !current.some(existing => existing.id === item.id))])
+      setPersonnelCasesHasMore(data.length === 200)
+      if (data.length) {
+        const { data: events, error: eventsError } = await supabase.from('personnel_case_events')
+          .select('id,case_id,actor_id,event_type,old_status,new_status,note,assigned_to,created_at')
+          .in('case_id', data.map(item => item.id)).order('created_at', { ascending: false }).limit(500)
+        if (eventsError) setError('پرونده‌ها بارگذاری شدند، اما تاریخچه برخی پرونده‌ها دریافت نشد.')
+        else if (events) setPersonnelCaseEvents(current => [...current, ...events.filter(event => !current.some(existing => existing.id === event.id))])
+      }
+    }
+    setLoadingMorePersonnelCases(false)
+  }
+
   const assignPersonnelCase = async (id: string, assigneeId: string) => {
     if (!supabase || !profile || !isAdmin || busy) return
     setBusy(true)
@@ -1655,6 +1679,7 @@ function App() {
             </div>
             <div className="shift-roster-heading"><h3>{isAdmin?'صف پرونده‌های اداری کارکنان':'درخواست‌های من و پرونده‌های ارجاع‌شده'}</h3><span className="count-pill">{personnelCases.length} پرونده</span></div>
             {filteredPersonnelCases.length===0 ? <div className="empty-state"><FileText size={32}/><strong>پرونده‌ای ثبت نشده است</strong><span>درخواست‌های ثبت‌شده در این قسمت نمایش داده می‌شوند.</span></div> : <div className="request-list">{filteredPersonnelCases.map(item=><article className="staff-report-row" key={item.id}><div className="request-symbol"><FileText size={18}/></div><div className="request-info"><strong>{item.title}</strong><span>{({employment_letter:'گواهی اشتغال',insurance:'امور بیمه',leave:'مرخصی و مأموریت',training:'آموزش',payroll:'حقوق و مزایا',other:'سایر'} as Record<string,string>)[item.case_type] || 'درخواست اداری'}{isAdmin?' · '+(colleagues.find(person=>person.id===item.employee_id)?.display_name || 'کارمند'):''} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</span><small>{item.description}</small>{item.admin_response&&<small className="report-admin-response">پاسخ امور اداری: {item.admin_response}</small>}<details className="personnel-case-history"><summary>تاریخچه اقدامات ({personnelCaseEvents.filter(event=>event.case_id===item.id).length})</summary>{personnelCaseEvents.filter(event=>event.case_id===item.id).map(event=><div key={event.id}><time>{new Date(event.created_at).toLocaleString('fa-IR')}</time><span>{event.event_type==='created'?'ثبت اولیه پرونده':event.event_type==='status_changed'?'تغییر وضعیت پرونده':event.event_type==='assigned'?'ارجاع یا تغییر مسئول پرونده':'به‌روزرسانی پاسخ مدیر'}{event.new_status?' · '+(({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[event.new_status] || event.new_status):''}</span>{event.assigned_to&&<small>مسئول: {colleagues.find(person=>person.id===event.assigned_to)?.display_name || 'کارمند ارجاع‌شده'}</small>}{event.note&&<small>{event.note}</small>}</div>)}</details>{(isAdmin || item.assigned_to===profile?.id)&&<><textarea rows={2} maxLength={3000} value={personnelCaseResponses[item.id] ?? item.admin_response ?? ''} onChange={e=>setPersonnelCaseResponses(current=>({...current,[item.id]:e.target.value}))} placeholder="پاسخ به کارمند..."/><button className="small-outline" disabled={busy || !(personnelCaseResponses[item.id] ?? item.admin_response ?? '').trim()} onClick={()=>respondPersonnelCase(item.id,personnelCaseResponses[item.id] ?? item.admin_response ?? '')}>ثبت پاسخ</button></>}</div><span className={item.status==='completed'?'status-approved':item.status==='rejected'?'status-rejected':'status-pending'}>{({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[item.status] || item.status}</span>{item.assigned_to&&<small className="personnel-case-assignee">مسئول رسیدگی: {colleagues.find(person=>person.id===item.assigned_to)?.display_name || 'مسئول ارجاع‌شده'}</small>}{isAdmin&&<div className="personnel-case-assign"><label htmlFor={'case-assignee-'+item.id}>ارجاع به مسئول</label><select id={'case-assignee-'+item.id} value={personnelCaseAssignments[item.id] ?? item.assigned_to ?? ''} disabled={busy} onChange={e=>{setPersonnelCaseAssignments(current=>({...current,[item.id]:e.target.value}));void assignPersonnelCase(item.id,e.target.value)}}><option value="">بدون مسئول مشخص</option>{colleagues.filter(person=>person.is_active!==false).map(person=><option key={person.id} value={person.id}>{person.display_name}{person.department?' · '+person.department:''}</option>)}</select></div>}{(isAdmin || item.assigned_to===profile?.id)&&<div className="review-actions"><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'reviewing')}>در حال بررسی</button><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'waiting_employee')}>نیازمند پاسخ</button><button className="approve-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'completed')}>تکمیل</button><button className="reject-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'rejected')}>رد</button></div>}</article>)}</div>}
+            {personnelCasesHasMore && <div className="load-more-cases"><button type="button" className="small-outline" disabled={loadingMorePersonnelCases} onClick={loadMorePersonnelCases}>{loadingMorePersonnelCases ? 'در حال بارگذاری...' : 'بارگذاری ۲۰۰ پرونده بعدی'}</button></div>}
           </>}
         </section>}
 
