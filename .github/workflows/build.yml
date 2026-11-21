@@ -95,6 +95,67 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      # Release signing is opt-in and uses repository Actions secrets only.
+      - name: Prepare Android release signing
+        id: release-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" ] || [ -z "${{ secrets.ANDROID_KEY_ALIAS }}" ] || [ -z "${{ secrets.ANDROID_KEY_PASSWORD }}" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are not configured; skipping signed APK."
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure Android release signing
+        if: steps.release-signing.outputs.enabled == 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if marker not in source:
+              raise SystemExit("Could not locate Android buildTypes block; refusing to guess.")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type; refusing to guess.")
+          if "signingConfig signingConfigs.release" not in source:
+              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
+          path.write_text(source)
+          PY
+
+      - name: Build signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
   database-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 35
