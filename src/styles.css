@@ -922,3 +922,11 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
 
 .load-more-cases{display:flex;justify-content:center;padding:18px 0 6px}
 .load-more-cases button{min-width:220px}
+
+/* Admin welfare contract overview */
+.welfare-stats-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.welfare-stat{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid var(--border-color,#dbe2ea);border-radius:14px;background:var(--panel,#fff);box-shadow:0 5px 14px rgba(15,23,42,.06)}
+.welfare-stat span{font-size:.82rem;color:var(--muted,#64748b)}
+.welfare-stat strong{font-size:1.55rem;font-weight:800;line-height:1.2}
+@media(max-width:760px){.welfare-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.welfare-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.welfare-stat{padding:11px}.welfare-stat strong{font-size:1.3rem}}
