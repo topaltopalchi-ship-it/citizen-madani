@@ -32,13 +32,25 @@ create policy "Active employees read current promotions"
   );
 
 drop policy if exists "Admins manage staff promotions" on public.staff_promotions;
-create policy "Admins manage staff promotions"
-  on public.staff_promotions for all to authenticated
-  using (public.is_citizen_madani_admin())
+drop policy if exists "Admins read all staff promotions" on public.staff_promotions;
+drop policy if exists "Admins create staff promotions" on public.staff_promotions;
+drop policy if exists "Admins update staff promotions" on public.staff_promotions;
+
+create policy "Admins read all staff promotions"
+  on public.staff_promotions for select to authenticated
+  using (public.is_citizen_madani_admin());
+
+create policy "Admins create staff promotions"
+  on public.staff_promotions for insert to authenticated
   with check (
     public.is_citizen_madani_admin()
     and created_by = (select auth.uid())
   );
+
+create policy "Admins update staff promotions"
+  on public.staff_promotions for update to authenticated
+  using (public.is_citizen_madani_admin())
+  with check (public.is_citizen_madani_admin());
 
 grant select, insert, update on public.staff_promotions to authenticated;
 revoke all on public.staff_promotions from anon;
