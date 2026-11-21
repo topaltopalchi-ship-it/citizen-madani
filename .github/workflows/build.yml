@@ -46,6 +46,10 @@ jobs:
                 }));
               }
               console.log("Total vulnerable dependency entries: " + entries.length);
+              if (entries.some(([, item]) => ["high", "critical"].includes(item.severity))) {
+                console.error("Blocking CI: high or critical dependency vulnerabilities remain.");
+                process.exitCode = 1;
+              }
             }
           '
       - name: Run migration security regression tests
