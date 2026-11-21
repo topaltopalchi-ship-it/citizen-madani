@@ -32,3 +32,13 @@ test('documentation distinguishes internal debug APK from signed release', () =>
   assert.match(readme, /نسخه آزمایشی اندروید/)
   assert.match(readme, /امضای انتشار/)
 })
+
+test('CI signs a release APK only when all signing secrets are configured', () => {
+  assert.match(workflow, /ANDROID_KEYSTORE_BASE64/)
+  assert.match(workflow, /ANDROID_KEYSTORE_PASSWORD/)
+  assert.match(workflow, /ANDROID_KEY_ALIAS/)
+  assert.match(workflow, /ANDROID_KEY_PASSWORD/)
+  assert.match(workflow, /gradlew assembleRelease/)
+  assert.match(workflow, /citizen-madani-android-release-signed/)
+  assert.match(workflow, /steps\.release-signing\.outputs\.enabled == 'true'/)
+})
