@@ -61,3 +61,17 @@ test('employees see administrator-configured support contact details on the home
   assert.match(app, /tel:/);
   assert.match(styles, /\.portal-contact-card/);
 });
+
+
+test('portal settings change history is visible only in the management workspace and refreshes after saves', () => {
+  assert.match(app, /type PortalSettingsAudit/);
+  assert.match(app, /from\('portal_settings_audit'\)/);
+  assert.match(app, /setPortalSettingsAudit\(auditData as PortalSettingsAudit\[\]\)/);
+  assert.match(app, /className="portal-settings-audit"/);
+  assert.match(app, /تاریخچه تغییرات تنظیمات/);
+  assert.match(app, /شناسه مدیر/);
+  assert.match(app, /قبل:/);
+  assert.match(app, /بعد:/);
+  assert.match(styles, /\.portal-settings-audit-changes/);
+  assert.match(styles, /@media\(max-width:650px\)[\s\S]*?\.portal-settings-audit-changes/);
+});
