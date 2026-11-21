@@ -48,3 +48,11 @@ test('private promotion image URLs refresh before expiry and when the app return
   assert.match(app, /document\.visibilityState === 'visible'/)
   assert.match(app, /clearInterval\(interval\)/)
 })
+
+
+test('managers can explicitly remove an existing private promotion image while editing', () => {
+  assert.match(app, /promotionRemoveImage/)
+  assert.match(app, /حذف تصویر فعلی هنگام ذخیره/)
+  assert.match(app, /image_path: uploadedImagePath \|\| \(promotionRemoveImage \? null : previousImagePath\)/)
+  assert.match(app, /previousImagePath && \(uploadedImagePath \|\| promotionRemoveImage\)/)
+})
