@@ -205,12 +205,13 @@ function App() {
 
   // Private promotion image URLs expire after one hour; refresh before expiry and when the app returns to the foreground.
   useEffect(() => {
-    if (!supabase || !staffPromotions.some(item => item.image_path)) return
+    const client = supabase
+    if (!client || !staffPromotions.some(item => item.image_path)) return
     let active = true
     const refreshPromotionImages = async () => {
       const refreshed = await Promise.all(staffPromotions.map(async item => {
         if (!item.image_path) return item
-        const { data, error: signedUrlError } = await supabase.storage.from('staff-promotion-images').createSignedUrl(item.image_path, 3600)
+        const { data, error: signedUrlError } = await client.storage.from('staff-promotion-images').createSignedUrl(item.image_path, 3600)
         return signedUrlError || !data?.signedUrl ? item : { ...item, image_signed_url: data.signedUrl }
       }))
       if (active) setStaffPromotions(current => current.map(item => refreshed.find(next => next.id === item.id) || item))
