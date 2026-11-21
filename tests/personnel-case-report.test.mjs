@@ -27,8 +27,8 @@ test('personnel case report exposes date and handler filters plus filtered Excel
 });
 
 test('personnel case queue supports text search and status filtering', () => {
-  assert.match(app, /const personnelCaseSearch = useState/);
-  assert.match(app, /const personnelCaseStatusFilter = useState/);
+  assert.match(app, /\[personnelCaseSearch, setPersonnelCaseSearch\] = useState/);
+  assert.match(app, /\[personnelCaseStatusFilter, setPersonnelCaseStatusFilter\] = useState/);
   assert.match(app, /const statusMatch = personnelCaseStatusFilter === 'all' \|\| item\.status === personnelCaseStatusFilter/);
   assert.match(app, /searchText\.includes\(personnelCaseSearch\.trim\(\)\.toLocaleLowerCase\('fa'\)\)/);
   assert.match(app, /aria-label="فیلتر وضعیت پرونده"/);
