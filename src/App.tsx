@@ -377,6 +377,17 @@ function App() {
   const visibleWelfarePartners = useMemo(() => filteredWelfarePartners.filter(item =>
     isAdmin || (item.status === 'published' && (!item.ends_at || new Date(item.ends_at).getTime() > Date.now()))
   ), [filteredWelfarePartners, isAdmin])
+  const welfarePartnerStats = useMemo(() => {
+    const now = Date.now()
+    return welfarePartners.reduce((stats, item) => {
+      stats.total += 1
+      if (item.status === 'draft') stats.draft += 1
+      else if (item.status === 'archived') stats.archived += 1
+      else if (item.status === 'published' && item.ends_at && new Date(item.ends_at).getTime() <= now) stats.expired += 1
+      else if (item.status === 'published') stats.active += 1
+      return stats
+    }, { total: 0, active: 0, expired: 0, draft: 0, archived: 0 })
+  }, [welfarePartners])
   const filteredCommunityListings = useMemo(() => communityListings.filter(item => (listingTypeFilter === 'all' || item.listing_type === listingTypeFilter) && (listingStatusFilter === 'all' || item.status === listingStatusFilter) && (isAdmin || item.owner_id === profile?.id || (item.status === 'approved' && new Date(item.expires_at).getTime() > Date.now()))), [communityListings, listingTypeFilter, listingStatusFilter, isAdmin, profile?.id])
   const filteredCompensationUpdates = useMemo(() => compensationUpdates.filter(item => (compensationTypeFilter === 'all' || item.update_type === compensationTypeFilter) && (isAdmin || item.status === 'published')), [compensationUpdates, compensationTypeFilter, isAdmin])
   const filteredAuditEntries = useMemo(() => auditEntries.filter(entry => {
@@ -894,9 +905,9 @@ function App() {
   const setWelfareStatus = async (item: WelfarePartner, status: 'published' | 'archived') => {
     if (!supabase || !isAdmin || busy) return
     setBusy(true); setError('')
-    const { error: updateError } = await supabase.from('welfare_partners').update({ status, published_at: status === 'published' ? item.published_at || new Date().toISOString() : item.published_at }).eq('id', item.id)
-    if (updateError) setError('تغییر وضعیت قرارداد رفاهی انجام نشد.')
-    else setWelfarePartners(current => current.map(row => row.id === item.id ? { ...row, status, published_at: status === 'published' ? item.published_at || new Date().toISOString() : item.published_at } : row))
+    const { data: updatedPartner, error: updateError } = await supabase.rpc('set_welfare_partner_status', { p_partner_id: item.id, p_status: status }).select?.()
+    if (updateError || !updatedPartner) setError('تغییر وضعیت قرارداد رفاهی انجام نشد.')
+    else setWelfarePartners(current => current.map(row => row.id === item.id ? { ...row, status: updatedPartner.status, published_at: updatedPartner.published_at } : row))
     setBusy(false)
   }
 
@@ -1504,6 +1515,13 @@ function App() {
               <div className="field-grid"><div><label>وب‌سایت (اختیاری)</label><input type="url" value={welfareWebsite} onChange={e=>setWelfareWebsite(e.target.value)} placeholder="https://..."/></div><div><label>تاریخ پایان اعتبار (اختیاری)</label><input type="date" value={welfareEndsAt} onChange={e=>setWelfareEndsAt(e.target.value)}/></div></div>
               <div className="form-actions"><button className="primary-btn" disabled={busy || !welfareName.trim() || !welfareDescription.trim()}>{busy ? 'در حال ذخیره...' : welfareEditingId ? 'ذخیره تغییرات قرارداد' : 'انتشار قرارداد برای کارکنان'}</button>{welfareEditingId && <button type="button" className="small-outline" disabled={busy} onClick={cancelWelfareEdit}>لغو ویرایش</button>}</div>
             </form>}
+            {isAdmin&&<div className="welfare-stats-grid" aria-label="گزارش مدیریتی قراردادهای رفاهی">
+              <div className="welfare-stat"><span>کل قراردادها</span><strong>{welfarePartnerStats.total}</strong></div>
+              <div className="welfare-stat"><span>فعال و معتبر</span><strong>{welfarePartnerStats.active}</strong></div>
+              <div className="welfare-stat"><span>منقضی‌شده</span><strong>{welfarePartnerStats.expired}</strong></div>
+              <div className="welfare-stat"><span>پیش‌نویس</span><strong>{welfarePartnerStats.draft}</strong></div>
+              <div className="welfare-stat"><span>بایگانی‌شده</span><strong>{welfarePartnerStats.archived}</strong></div>
+            </div>}
             <div className="welfare-filter-row"><strong>قراردادهای رفاهی</strong><span className="count-pill">{visibleWelfarePartners.length} مورد</span><input type="search" aria-label="جست‌وجوی امور رفاهی" placeholder="جست‌وجوی نام، خدمات یا نشانی..." value={welfareSearch} onChange={e=>setWelfareSearch(e.target.value)}/><select aria-label="فیلتر دسته‌بندی امور رفاهی" value={welfareCategoryFilter} onChange={e=>setWelfareCategoryFilter(e.target.value)}><option value="all">همه دسته‌ها</option><option value="sports">ورزش و تفریح</option><option value="shopping">فروشگاه و خرید</option><option value="food">رستوران و غذا</option><option value="health">درمان و سلامت</option><option value="travel">سفر و اقامت</option><option value="education">آموزش</option><option value="services">خدمات</option><option value="other">سایر</option></select><select aria-label="فیلتر نوع امتیاز رفاهی" value={welfareBenefitFilter} onChange={e=>setWelfareBenefitFilter(e.target.value)}><option value="all">همه امتیازها</option><option value="discount">تخفیف درصدی</option><option value="installment">فروش اقساطی</option><option value="special_price">قیمت ویژه</option><option value="other">سایر مزایا</option></select><button type="button" className="small-outline" onClick={()=>{setWelfareSearch('');setWelfareCategoryFilter('all');setWelfareBenefitFilter('all')}}>پاک‌کردن فیلترها</button></div>
             {visibleWelfarePartners.length===0 ? <div className="empty-state"><HeartHandshake size={34}/><strong>{filteredWelfarePartners.length===0 ? 'با فیلترهای انتخاب‌شده موردی پیدا نشد' : 'قرارداد فعالی برای نمایش وجود ندارد'}</strong><span>{filteredWelfarePartners.length===0 ? 'عبارت جست‌وجو یا دسته‌بندی را تغییر دهید، یا فیلترها را پاک کنید.' : 'با انتشار قرارداد جدید، امتیازهای رفاهی کارکنان در این بخش نمایش داده می‌شوند.'}</span>{filteredWelfarePartners.length===0&&<button type="button" className="small-outline" onClick={()=>{setWelfareSearch('');setWelfareCategoryFilter('all');setWelfareBenefitFilter('all')}}>پاک‌کردن فیلترها</button>}</div> : <div className="welfare-list">{visibleWelfarePartners.map(item=><article className="welfare-card" key={item.id}><div className="welfare-card-top"><span className="welfare-category">{({sports:'ورزش و تفریح',shopping:'فروشگاه و خرید',food:'رستوران و غذا',health:'درمان و سلامت',travel:'سفر و اقامت',education:'آموزش',services:'خدمات',other:'سایر'} as Record<string,string>)[item.category] || 'امور رفاهی'}</span><span className={item.status==='published'?'welfare-active':'welfare-archived'}>{item.status==='published'?'منتشرشده':item.status==='draft'?'پیش‌نویس':'بایگانی‌شده'}</span></div><h3>{item.name}</h3><p>{item.description}</p><div className="welfare-benefit">{item.benefit_type==='discount' ? `تخفیف ${item.discount_percent}%` : item.benefit_type==='installment' ? `فروش اقساطی: ${item.installment_terms}` : item.offer_details || 'مزیت ویژه کارکنان'}</div>{item.address&&<small>نشانی: {item.address}</small>}{item.phone&&<small>تلفن: {item.phone}</small>}{item.website_url&&<a href={item.website_url} target="_blank" rel="noreferrer">مشاهده وب‌سایت مجموعه</a>}{item.ends_at&&<small>اعتبار تا: {new Date(item.ends_at).toLocaleDateString('fa-IR')}</small>}{isAdmin&&<div className="welfare-admin-actions"><button type="button" className="small-outline" disabled={busy} onClick={()=>beginWelfareEdit(item)}>ویرایش قرارداد</button><button type="button" className="small-outline" disabled={welfareAuditLoading===item.id} onClick={()=>loadWelfareAudit(item.id)}>{welfareAuditOpen===item.id?'بستن تاریخچه':'تاریخچه تغییرات'}</button>{item.status==='published'?<button className="reject-btn" disabled={busy} onClick={()=>setWelfareStatus(item,'archived')}>بایگانی قرارداد</button>:<button className="small-outline" disabled={busy} onClick={()=>setWelfareStatus(item,'published')}>انتشار مجدد</button>}</div>}{isAdmin&&welfareAuditOpen===item.id&&<div className="welfare-audit-history"><strong>تاریخچه تغییرات قرارداد</strong>{welfareAuditLoading===item.id?<span>در حال دریافت تاریخچه...</span>:!welfareAuditLogs[item.id]?.length?<span>هنوز تغییری برای این قرارداد ثبت نشده است.</span>:<ol>{welfareAuditLogs[item.id].map(log=><li key={log.id}><div><b>{log.action==='status_changed'?'تغییر وضعیت قرارداد':'ویرایش جزئیات قرارداد'}</b><time>{new Date(log.created_at).toLocaleString('fa-IR')}</time></div><small>شناسه مدیر: {log.actor_id}</small><ul>{Object.entries(log.changed_fields).map(([field,change])=><li key={field}><b>{field}</b>: {String(change.old ?? '—')} ← {String(change.new ?? '—')}</li>)}</ul></li>)}</ol>}</div>}</article>)}</div>}
           </>}
