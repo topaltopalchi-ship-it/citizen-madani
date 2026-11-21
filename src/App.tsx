@@ -77,6 +77,7 @@ function App() {
   const [staffReports, setStaffReports] = useState<any[]>([])
   const [personnelCases, setPersonnelCases] = useState<any[]>([])
   const [personnelCaseEvents, setPersonnelCaseEvents] = useState<any[]>([])
+  const [personnelCaseAssignments, setPersonnelCaseAssignments] = useState<Record<string, string>>({})
   const [personnelCaseResponses, setPersonnelCaseResponses] = useState<Record<string, string>>({})
   const [caseType, setCaseType] = useState('employment_letter')
   const [caseTitle, setCaseTitle] = useState('')
@@ -554,11 +555,11 @@ function App() {
       const { data: reportData, error: reportError } = await client.from('staff_reports').select('id,reporter_id,report_type,title,body,department,occurred_at,audio_path,status,admin_response,created_at').order('created_at', { ascending: false }).limit(200)
       if (active && reportError) setError('بارگذاری گزارش‌ها انجام نشد؛ Migration ثبت خطا و تجربه را بررسی کنید.')
       if (active && reportData) setStaffReports(reportData)
-      const { data: caseData, error: caseError } = await client.from('personnel_cases').select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
+      const { data: caseData, error: caseError } = await client.from('personnel_cases').select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
       if (active && caseError) setError('بارگذاری پرونده‌های اداری انجام نشد؛ Migration مربوط به پرونده‌ها را بررسی کنید.')
       if (active && caseData) setPersonnelCases(caseData)
       if (active && caseData?.length) {
-        const { data: eventData, error: eventError } = await client.from('personnel_case_events').select('id,case_id,actor_id,event_type,old_status,new_status,note,created_at').in('case_id', caseData.map((item: any) => item.id)).order('created_at', { ascending: false }).limit(500)
+        const { data: eventData, error: eventError } = await client.from('personnel_case_events').select('id,case_id,actor_id,event_type,old_status,new_status,note,assigned_to,created_at').in('case_id', caseData.map((item: any) => item.id)).order('created_at', { ascending: false }).limit(500)
         if (active && eventError) setError('بارگذاری تاریخچه پرونده‌ها انجام نشد.')
         if (active && eventData) setPersonnelCaseEvents(eventData)
       }
@@ -1188,15 +1189,33 @@ function App() {
       employee_id: profile.id, case_type: caseType, title: caseTitle.trim(), description: caseDescription.trim(),
     }).select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,created_at,updated_at').single()
     if (insertError) setError('ثبت پرونده انجام نشد؛ دسترسی پایگاه داده را بررسی کنید.')
-    else { setPersonnelCases(current => [data, ...current]); setPersonnelCaseEvents(current => [{ id: crypto.randomUUID(), case_id: data.id, actor_id: profile.id, event_type: 'created', new_status: 'submitted', note: 'پرونده ایجاد شد', created_at: data.created_at }, ...current]); setCaseTitle(''); setCaseDescription(''); setMessage('درخواست اداری شما ثبت شد و برای بررسی ارسال گردید.') }
+    else { setPersonnelCases(current => [data, ...current]); setPersonnelCaseEvents(current => [{ id: crypto.randomUUID(), case_id: data.id, actor_id: profile.id, event_type: 'created', new_status: 'submitted', note: 'پرونده ایجاد شد', assigned_to: null, created_at: data.created_at }, ...current]); setCaseTitle(''); setCaseDescription(''); setMessage('درخواست اداری شما ثبت شد و برای بررسی ارسال گردید.') }
     setBusy(false)
   }
 
   const refreshPersonnelCaseEvents = async (caseId: string) => {
     if (!supabase) return
-    const { data, error: historyError } = await supabase.from('personnel_case_events').select('id,case_id,actor_id,event_type,old_status,new_status,note,created_at').eq('case_id', caseId).order('created_at', { ascending: false }).limit(100)
+    const { data, error: historyError } = await supabase.from('personnel_case_events').select('id,case_id,actor_id,event_type,old_status,new_status,note,assigned_to,created_at').eq('case_id', caseId).order('created_at', { ascending: false }).limit(100)
     if (historyError) setError('تاریخچه پرونده به‌روزرسانی نشد.')
     else if (data) setPersonnelCaseEvents(current => [...current.filter(item => item.case_id !== caseId), ...data])
+  }
+
+  const assignPersonnelCase = async (id: string, assigneeId: string) => {
+    if (!supabase || !profile || !isAdmin || busy) return
+    setBusy(true)
+    const { error: assignError } = await supabase.from('personnel_cases').update({
+      assigned_to: assigneeId || null,
+      reviewed_by: profile.id,
+      reviewed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', id)
+    if (assignError) setError('ارجاع پرونده به مسئول انتخاب‌شده انجام نشد.')
+    else {
+      setPersonnelCases(current => current.map(item => item.id === id ? { ...item, assigned_to: assigneeId || null } : item))
+      setMessage(assigneeId ? 'پرونده به مسئول انتخاب‌شده ارجاع شد.' : 'ارجاع پرونده برداشته شد.')
+      await refreshPersonnelCaseEvents(id)
+    }
+    setBusy(false)
   }
 
   const reviewPersonnelCase = async (id: string, status: 'reviewing' | 'waiting_employee' | 'completed' | 'rejected') => {
@@ -1551,7 +1570,7 @@ function App() {
               <button className="primary-btn" disabled={busy || !caseTitle.trim() || !caseDescription.trim()}>{busy?'در حال ثبت...':'ثبت و ارسال درخواست'}</button>
             </form>}
             <div className="shift-roster-heading"><h3>{isAdmin?'صف پرونده‌های اداری کارکنان':'درخواست‌های اداری من'}</h3><span className="count-pill">{personnelCases.length} پرونده</span></div>
-            {personnelCases.length===0 ? <div className="empty-state"><FileText size={32}/><strong>پرونده‌ای ثبت نشده است</strong><span>درخواست‌های ثبت‌شده در این قسمت نمایش داده می‌شوند.</span></div> : <div className="request-list">{personnelCases.map(item=><article className="staff-report-row" key={item.id}><div className="request-symbol"><FileText size={18}/></div><div className="request-info"><strong>{item.title}</strong><span>{({employment_letter:'گواهی اشتغال',insurance:'امور بیمه',leave:'مرخصی و مأموریت',training:'آموزش',payroll:'حقوق و مزایا',other:'سایر'} as Record<string,string>)[item.case_type] || 'درخواست اداری'}{isAdmin?' · '+(colleagues.find(person=>person.id===item.employee_id)?.display_name || 'کارمند'):''} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</span><small>{item.description}</small>{item.admin_response&&<small className="report-admin-response">پاسخ امور اداری: {item.admin_response}</small>}<details className="personnel-case-history"><summary>تاریخچه اقدامات ({personnelCaseEvents.filter(event=>event.case_id===item.id).length})</summary>{personnelCaseEvents.filter(event=>event.case_id===item.id).map(event=><div key={event.id}><time>{new Date(event.created_at).toLocaleString('fa-IR')}</time><span>{event.event_type==='created'?'ثبت اولیه پرونده':event.event_type==='status_changed'?'تغییر وضعیت پرونده':'به‌روزرسانی پاسخ مدیر'}{event.new_status?' · '+(({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[event.new_status] || event.new_status):''}</span>{event.note&&<small>{event.note}</small>}</div>)}</details>{isAdmin&&<><textarea rows={2} maxLength={3000} value={personnelCaseResponses[item.id] ?? item.admin_response ?? ''} onChange={e=>setPersonnelCaseResponses(current=>({...current,[item.id]:e.target.value}))} placeholder="پاسخ به کارمند..."/><button className="small-outline" disabled={busy || !(personnelCaseResponses[item.id] ?? item.admin_response ?? '').trim()} onClick={()=>respondPersonnelCase(item.id,personnelCaseResponses[item.id] ?? item.admin_response ?? '')}>ثبت پاسخ</button></>}</div><span className={item.status==='completed'?'status-approved':item.status==='rejected'?'status-rejected':'status-pending'}>{({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[item.status] || item.status}</span>{isAdmin&&<div className="review-actions"><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'reviewing')}>در حال بررسی</button><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'waiting_employee')}>نیازمند پاسخ</button><button className="approve-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'completed')}>تکمیل</button><button className="reject-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'rejected')}>رد</button></div>}</article>)}</div>}
+            {personnelCases.length===0 ? <div className="empty-state"><FileText size={32}/><strong>پرونده‌ای ثبت نشده است</strong><span>درخواست‌های ثبت‌شده در این قسمت نمایش داده می‌شوند.</span></div> : <div className="request-list">{personnelCases.map(item=><article className="staff-report-row" key={item.id}><div className="request-symbol"><FileText size={18}/></div><div className="request-info"><strong>{item.title}</strong><span>{({employment_letter:'گواهی اشتغال',insurance:'امور بیمه',leave:'مرخصی و مأموریت',training:'آموزش',payroll:'حقوق و مزایا',other:'سایر'} as Record<string,string>)[item.case_type] || 'درخواست اداری'}{isAdmin?' · '+(colleagues.find(person=>person.id===item.employee_id)?.display_name || 'کارمند'):''} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</span><small>{item.description}</small>{item.admin_response&&<small className="report-admin-response">پاسخ امور اداری: {item.admin_response}</small>}<details className="personnel-case-history"><summary>تاریخچه اقدامات ({personnelCaseEvents.filter(event=>event.case_id===item.id).length})</summary>{personnelCaseEvents.filter(event=>event.case_id===item.id).map(event=><div key={event.id}><time>{new Date(event.created_at).toLocaleString('fa-IR')}</time><span>{event.event_type==='created'?'ثبت اولیه پرونده':event.event_type==='status_changed'?'تغییر وضعیت پرونده':event.event_type==='assigned'?'ارجاع یا تغییر مسئول پرونده':'به‌روزرسانی پاسخ مدیر'}{event.new_status?' · '+(({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[event.new_status] || event.new_status):''}</span>{event.assigned_to&&<small>مسئول: {colleagues.find(person=>person.id===event.assigned_to)?.display_name || 'کارمند ارجاع‌شده'}</small>}{event.note&&<small>{event.note}</small>}</div>)}</details>{isAdmin&&<><textarea rows={2} maxLength={3000} value={personnelCaseResponses[item.id] ?? item.admin_response ?? ''} onChange={e=>setPersonnelCaseResponses(current=>({...current,[item.id]:e.target.value}))} placeholder="پاسخ به کارمند..."/><button className="small-outline" disabled={busy || !(personnelCaseResponses[item.id] ?? item.admin_response ?? '').trim()} onClick={()=>respondPersonnelCase(item.id,personnelCaseResponses[item.id] ?? item.admin_response ?? '')}>ثبت پاسخ</button></>}</div><span className={item.status==='completed'?'status-approved':item.status==='rejected'?'status-rejected':'status-pending'}>{({submitted:'ثبت‌شده',reviewing:'در حال بررسی',waiting_employee:'نیازمند پاسخ کارمند',completed:'تکمیل‌شده',rejected:'ردشده'} as Record<string,string>)[item.status] || item.status}</span>{item.assigned_to&&<small className="personnel-case-assignee">مسئول رسیدگی: {colleagues.find(person=>person.id===item.assigned_to)?.display_name || 'مسئول ارجاع‌شده'}</small>}{isAdmin&&<div className="personnel-case-assign"><label htmlFor={'case-assignee-'+item.id}>ارجاع به مسئول</label><select id={'case-assignee-'+item.id} value={personnelCaseAssignments[item.id] ?? item.assigned_to ?? ''} disabled={busy} onChange={e=>{setPersonnelCaseAssignments(current=>({...current,[item.id]:e.target.value}));void assignPersonnelCase(item.id,e.target.value)}}><option value="">بدون مسئول مشخص</option>{colleagues.filter(person=>person.is_active!==false).map(person=><option key={person.id} value={person.id}>{person.display_name}{person.department?' · '+person.department:''}</option>)}</select></div>}{isAdmin&&<div className="review-actions"><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'reviewing')}>در حال بررسی</button><button className="small-outline" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'waiting_employee')}>نیازمند پاسخ</button><button className="approve-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'completed')}>تکمیل</button><button className="reject-btn" disabled={busy} onClick={()=>reviewPersonnelCase(item.id,'rejected')}>رد</button></div>}</article>)}</div>}
           </>}
         </section>}
 
