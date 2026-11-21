@@ -1,6 +1,8 @@
 -- Let assigned case handlers process their queue through narrowly scoped RPCs.
 -- Direct table updates are disabled; assignment and review actions are validated server-side.
 revoke update on public.personnel_cases from authenticated;
+revoke update (status, admin_response, reviewed_by, reviewed_at, updated_at, assigned_to)
+  on public.personnel_cases from authenticated;
 
 drop policy if exists "Admins review personnel cases" on public.personnel_cases;
 drop policy if exists "Admins and assigned employees process personnel cases" on public.personnel_cases;
