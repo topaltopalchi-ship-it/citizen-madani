@@ -8,6 +8,7 @@ type Page = 'مدیریت سامانه' | 'تبلیغات' | 'خانه' | 'هم�
 type Profile = { id: string; display_name: string; department: string | null; job_title: string | null; role?: string; is_active?: boolean }
 type ExchangeRequest = { id: string; employee_id?: string; request_type: string; from_unit: string; to_unit: string; note: string | null; status: string; review_note?: string | null; reviewed_by?: string | null; reviewed_at?: string | null; created_at: string }
 type Announcement = { id: string; title: string; body: string; priority: 'normal' | 'important'; is_published: boolean; created_at: string; published_at: string | null }
+type PortalSettings = { singleton: boolean; app_name: string; app_tagline: string; welcome_title: string; welcome_message: string; contact_phone: string | null; contact_email: string | null; contact_address: string | null; updated_by: string | null; updated_at: string }
 type MessageAttachment = { path: string; name: string; type: string; size: number }
 type DirectMessage = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null; attachment_path?: string | null; attachment_name?: string | null; attachment_type?: string | null; attachment_size?: number | null; attachments?: MessageAttachment[] | null; deleted_at?: string | null }
 type AuditEntry = { id: number; actor_id: string | null; target_id: string | null; entity_type: string; action: string; details: Record<string, unknown>; created_at: string }
@@ -48,6 +49,14 @@ function App() {
   const [requestReviewNotes, setRequestReviewNotes] = useState<Record<string, string>>({})
   const [employeeNames, setEmployeeNames] = useState<Record<string, string>>({})
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
+  const [portalSettings, setPortalSettings] = useState<PortalSettings | null>(null)
+  const [portalAppName, setPortalAppName] = useState('شهروند مدنی')
+  const [portalAppTagline, setPortalAppTagline] = useState('جامعه دیجیتال کارکنان بیمارستان مدنی')
+  const [portalWelcomeTitle, setPortalWelcomeTitle] = useState('یک جامعه؛ هزاران فرصت همکاری')
+  const [portalWelcomeMessage, setPortalWelcomeMessage] = useState('با همکاران خود ارتباط بگیرید، درخواست‌های همکاری ثبت کنید و از تازه‌ترین اطلاعیه‌ها باخبر شوید.')
+  const [portalContactPhone, setPortalContactPhone] = useState('')
+  const [portalContactEmail, setPortalContactEmail] = useState('')
+  const [portalContactAddress, setPortalContactAddress] = useState('')
   const [staffPromotions, setStaffPromotions] = useState<StaffPromotion[]>([])
   const [promotionTitle, setPromotionTitle] = useState('')
   const [promotionBody, setPromotionBody] = useState('')
@@ -628,6 +637,19 @@ function App() {
       const { data: announcementData, error: announcementError } = await client.from('announcements').select('id,title,body,priority,is_published,created_at,published_at').order('created_at', { ascending: false })
       if (active && announcementError) setError(announcementError.message)
       if (active && announcementData) setAnnouncements(announcementData)
+      const { data: portalSettingsData, error: portalSettingsError } = await client.from('portal_settings').select('singleton,app_name,app_tagline,welcome_title,welcome_message,contact_phone,contact_email,contact_address,updated_by,updated_at').eq('singleton', true).maybeSingle()
+      if (active && portalSettingsError) setError('بارگذاری تنظیمات سامانه انجام نشد.')
+      if (active && portalSettingsData) {
+        const settings = portalSettingsData as PortalSettings
+        setPortalSettings(settings)
+        setPortalAppName(settings.app_name)
+        setPortalAppTagline(settings.app_tagline)
+        setPortalWelcomeTitle(settings.welcome_title)
+        setPortalWelcomeMessage(settings.welcome_message)
+        setPortalContactPhone(settings.contact_phone || '')
+        setPortalContactEmail(settings.contact_email || '')
+        setPortalContactAddress(settings.contact_address || '')
+      }
       const { data: promotionData, error: promotionError } = await client.from('staff_promotions').select('id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
       if (active && promotionError) setError('بارگذاری تبلیغات انجام نشد؛ Migration تبلیغات کارکنان را بررسی کنید.')
       if (active && promotionData) {
@@ -1595,13 +1617,44 @@ function App() {
     setBusy(false)
   }
 
+  const savePortalSettings = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!supabase || !isAdmin || busy) return
+    setBusy(true); setError(''); setMessage('')
+    const { data, error: saveError } = await supabase.rpc('update_portal_settings', {
+      p_app_name: portalAppName.trim(),
+      p_app_tagline: portalAppTagline.trim(),
+      p_welcome_title: portalWelcomeTitle.trim(),
+      p_welcome_message: portalWelcomeMessage.trim(),
+      p_contact_phone: portalContactPhone.trim() || null,
+      p_contact_email: portalContactEmail.trim() || null,
+      p_contact_address: portalContactAddress.trim() || null,
+    })
+    if (saveError) setError('ذخیره تنظیمات انجام نشد؛ اطلاعات و دسترسی مدیر را بررسی کنید.')
+    else {
+      const saved = (Array.isArray(data) ? data[0] : data) as PortalSettings
+      if (saved) {
+        setPortalSettings(saved)
+        setPortalAppName(saved.app_name)
+        setPortalAppTagline(saved.app_tagline)
+        setPortalWelcomeTitle(saved.welcome_title)
+        setPortalWelcomeMessage(saved.welcome_message)
+        setPortalContactPhone(saved.contact_phone || '')
+        setPortalContactEmail(saved.contact_email || '')
+        setPortalContactAddress(saved.contact_address || '')
+      }
+      setMessage('تنظیمات سامانه با موفقیت ذخیره شد و برای کارکنان نمایش داده می‌شود.')
+    }
+    setBusy(false)
+  }
+
   const go = (next: Page) => { setPage(next); setMobileNav(false); setError(''); if (next === 'مرکز اعلان‌ها') setNotificationReadFilter(defaultNotificationFilter) }
 
   return <div className={compactMode ? 'app-shell compact-mode' : 'app-shell'}>
     <header className="topbar">
       <button className="mobile-menu icon-btn" onClick={() => setMobileNav(!mobileNav)} aria-label="منو"><Menu /></button>
       <div className="brand-mark"><Building2 size={23} /></div>
-      <div className="brand"><strong>شهروند مدنی</strong><span>جامعه دیجیتال کارکنان بیمارستان مدنی</span></div>
+      <div className="brand"><strong>{portalSettings?.app_name || portalAppName}</strong><span>{portalSettings?.app_tagline || portalAppTagline}</span></div>
       <div className="top-actions">
         {userEmail && <button className="icon-btn notification-center-trigger" onClick={() => go('مرکز اعلان‌ها')} aria-label="مرکز اعلان‌ها" title="مرکز اعلان‌ها"><Bell size={18} />{unreadNotificationCount > 0 && <span>{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}</button>}
         {isAdmin && <button className="login-btn admin-mode-toggle" onClick={() => go(page === 'مدیریت سامانه' ? 'خانه' : 'مدیریت سامانه')}><ShieldCheck size={17}/>{page === 'مدیریت سامانه' ? 'نسخه کارکنان' : 'نسخه مدیریت'}</button>}
@@ -1684,9 +1737,9 @@ function App() {
             </article>)}</div>}
           </>}
         </section>}
-        {page === 'مدیریت سامانه' && <section className="panel admin-workspace-panel"><div className="panel-title"><div><h2>پنل مدیریت سامانه</h2><p>محیط اختصاصی مدیران برای اداره محتوا و خدمات شهروند مدنی</p></div><ShieldCheck size={26}/></div>{!userEmail ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : !isAdmin ? <div className="empty-state"><ShieldCheck size={34}/><strong>دسترسی مدیریتی ندارید</strong><span>این بخش فقط برای حساب‌های مدیریتی مجاز فعال است.</span></div> : <><div className="admin-workspace-welcome"><strong>خوش آمدید، {profile?.display_name || 'مدیر سامانه'}</strong><span>از این بخش می‌توانید نسخه کارکنان را مشاهده کنید یا وارد مدیریت هر قسمت شوید.</span><button className="secondary-btn" onClick={() => go('خانه')}>رفتن به نسخه کارکنان <ChevronLeft size={16}/></button></div><div className="stats-grid admin-workspace-stats"><Stat icon={Users} value={String(activeEmployeeCount)} label="کارکنان فعال" hint="بر اساس فهرست بارگذاری‌شده" /><Stat icon={ClipboardList} value={String(pendingExchangeRequests.length)} label="درخواست تبادل در انتظار" hint="نیازمند بررسی مدیر" /><Stat icon={Megaphone} value={String(publishedAnnouncementCount)} label="اطلاعیه منتشرشده" hint="قابل مشاهده برای کارکنان" /><Stat icon={Bell} value={String(unreadNotificationCount)} label="اعلان خوانده‌نشده" hint="اعلان‌های حساب مدیر" /></div><div className="section-heading"><div><h3>مدیریت بخش‌های سامانه</h3><p>دسترسی مستقیم به ابزارهای مدیریتی</p></div></div><section className="quick-grid admin-workspace-grid"><Quick icon={Users} title="مدیریت کارکنان" text="مشاهده، جست‌وجو و مدیریت حساب‌های کارکنان" onClick={() => go('مدیریت کارکنان')}/><Quick icon={ClipboardList} title="درخواست‌ها و گزارش‌ها" text="بررسی درخواست‌ها و مشاهده آمار رسیدگی" onClick={() => go('مدیریت درخواست‌ها')}/><Quick icon={Megaphone} title="مدیریت تبلیغات" text="ثبت، ویرایش، زمان‌بندی و انتشار تبلیغات کارکنان" onClick={() => go('تبلیغات')}/><Quick icon={Megaphone} title="اطلاعیه‌های بیمارستان" text="ثبت پیش‌نویس و انتشار پیام‌های رسمی" onClick={() => go('اطلاعیه‌ها')}/><Quick icon={HeartHandshake} title="امور رفاهی" text="مدیریت قراردادها، تخفیف‌ها و پیشنهادها" onClick={() => go('امور رفاهی')}/><Quick icon={Megaphone} title="بازارچه و آگهی‌ها" text="بررسی، تأیید و مدیریت آگهی‌های کارکنان" onClick={() => go('بازارچه و آگهی‌ها')}/><Quick icon={FileText} title="حقوق و کارانه" text="مدیریت اطلاعیه‌های مالی و مزایا" onClick={() => go('حقوق و کارانه')}/><Quick icon={FileText} title="پرونده‌های اداری" text="رسیدگی و ارجاع پرونده‌های کارکنان" onClick={() => go('پرونده‌های اداری')}/><Quick icon={History} title="سجل فعالیت مدیران" text="پیگیری تغییرات و اقدامات مدیریتی" onClick={() => go('سجل فعالیت‌ها')}/></section><div className="admin-workspace-note"><ShieldCheck size={18}/><span>امکانات مدیریتی فقط با حسابی که نقش مدیر مجاز دارد قابل استفاده است؛ کارکنان عادی این پنل را مشاهده نمی‌کنند.</span></div></>}</section>}
+        {page === 'مدیریت سامانه' && <section className="panel admin-workspace-panel"><div className="panel-title"><div><h2>پنل مدیریت سامانه</h2><p>محیط اختصاصی مدیران برای اداره محتوا و خدمات شهروند مدنی</p></div><ShieldCheck size={26}/></div>{!userEmail ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : !isAdmin ? <div className="empty-state"><ShieldCheck size={34}/><strong>دسترسی مدیریتی ندارید</strong><span>این بخش فقط برای حساب‌های مدیریتی مجاز فعال است.</span></div> : <><div className="admin-workspace-welcome"><strong>خوش آمدید، {profile?.display_name || 'مدیر سامانه'}</strong><span>از این بخش می‌توانید نسخه کارکنان را مشاهده کنید یا وارد مدیریت هر قسمت شوید.</span><button className="secondary-btn" onClick={() => go('خانه')}>رفتن به نسخه کارکنان <ChevronLeft size={16}/></button></div><form className="portal-settings-form" onSubmit={savePortalSettings}><div className="section-heading"><div><h3>تنظیمات هویت و محتوای سامانه</h3><p>تغییرات پس از ذخیره برای همه کارکنان نمایش داده می‌شود.</p></div><Settings size={22}/></div><div className="portal-settings-grid"><label>نام سامانه<input required minLength={3} maxLength={80} value={portalAppName} onChange={e=>setPortalAppName(e.target.value)}/></label><label>شعار کوتاه<input required minLength={3} maxLength={160} value={portalAppTagline} onChange={e=>setPortalAppTagline(e.target.value)}/></label><label>عنوان خوشامدگویی<input required minLength={3} maxLength={140} value={portalWelcomeTitle} onChange={e=>setPortalWelcomeTitle(e.target.value)}/></label><label className="portal-settings-wide">متن صفحه اصلی<textarea required minLength={3} maxLength={1000} rows={3} value={portalWelcomeMessage} onChange={e=>setPortalWelcomeMessage(e.target.value)}/></label><label>تلفن تماس<input maxLength={40} value={portalContactPhone} onChange={e=>setPortalContactPhone(e.target.value)} placeholder="شماره تماس واحد پشتیبانی"/></label><label>ایمیل تماس<input type="email" maxLength={160} value={portalContactEmail} onChange={e=>setPortalContactEmail(e.target.value)} placeholder="support@example.com"/></label><label className="portal-settings-wide">نشانی یا اطلاعات تماس<textarea maxLength={300} rows={2} value={portalContactAddress} onChange={e=>setPortalContactAddress(e.target.value)} placeholder="نشانی واحد یا راهنمای مراجعه"/></label></div><div className="portal-settings-actions"><small>{portalSettings?.updated_at ? 'آخرین ذخیره: '+new Date(portalSettings.updated_at).toLocaleString('fa-IR') : 'تنظیمات پیش‌فرض سامانه'}</small><button className="primary-btn" type="submit" disabled={busy}>ذخیره تنظیمات <ShieldCheck size={17}/></button></div></form><div className="stats-grid admin-workspace-stats"><Stat icon={Users} value={String(activeEmployeeCount)} label="کارکنان فعال" hint="بر اساس فهرست بارگذاری‌شده" /><Stat icon={ClipboardList} value={String(pendingExchangeRequests.length)} label="درخواست تبادل در انتظار" hint="نیازمند بررسی مدیر" /><Stat icon={Megaphone} value={String(publishedAnnouncementCount)} label="اطلاعیه منتشرشده" hint="قابل مشاهده برای کارکنان" /><Stat icon={Bell} value={String(unreadNotificationCount)} label="اعلان خوانده‌نشده" hint="اعلان‌های حساب مدیر" /></div><div className="section-heading"><div><h3>مدیریت بخش‌های سامانه</h3><p>دسترسی مستقیم به ابزارهای مدیریتی</p></div></div><section className="quick-grid admin-workspace-grid"><Quick icon={Users} title="مدیریت کارکنان" text="مشاهده، جست‌وجو و مدیریت حساب‌های کارکنان" onClick={() => go('مدیریت کارکنان')}/><Quick icon={ClipboardList} title="درخواست‌ها و گزارش‌ها" text="بررسی درخواست‌ها و مشاهده آمار رسیدگی" onClick={() => go('مدیریت درخواست‌ها')}/><Quick icon={Megaphone} title="مدیریت تبلیغات" text="ثبت، ویرایش، زمان‌بندی و انتشار تبلیغات کارکنان" onClick={() => go('تبلیغات')}/><Quick icon={Megaphone} title="اطلاعیه‌های بیمارستان" text="ثبت پیش‌نویس و انتشار پیام‌های رسمی" onClick={() => go('اطلاعیه‌ها')}/><Quick icon={HeartHandshake} title="امور رفاهی" text="مدیریت قراردادها، تخفیف‌ها و پیشنهادها" onClick={() => go('امور رفاهی')}/><Quick icon={Megaphone} title="بازارچه و آگهی‌ها" text="بررسی، تأیید و مدیریت آگهی‌های کارکنان" onClick={() => go('بازارچه و آگهی‌ها')}/><Quick icon={FileText} title="حقوق و کارانه" text="مدیریت اطلاعیه‌های مالی و مزایا" onClick={() => go('حقوق و کارانه')}/><Quick icon={FileText} title="پرونده‌های اداری" text="رسیدگی و ارجاع پرونده‌های کارکنان" onClick={() => go('پرونده‌های اداری')}/><Quick icon={History} title="سجل فعالیت مدیران" text="پیگیری تغییرات و اقدامات مدیریتی" onClick={() => go('سجل فعالیت‌ها')}/></section><div className="admin-workspace-note"><ShieldCheck size={18}/><span>امکانات مدیریتی فقط با حسابی که نقش مدیر مجاز دارد قابل استفاده است؛ کارکنان عادی این پنل را مشاهده نمی‌کنند.</span></div></>}</section>}
         {page === 'خانه' && <>
-          <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>یک جامعه؛ هزاران فرصت همکاری</h2><p>با همکاران خود ارتباط بگیرید، درخواست‌های همکاری ثبت کنید و از تازه‌ترین اطلاعیه‌ها باخبر شوید.</p><button onClick={() => go('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17} /></button></div><div className="hero-art"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-building"><Building2 size={74} /><span>مدنی</span></div><div className="float-bubble bubble-a"><Users size={21} /></div><div className="float-bubble bubble-b"><HeartHandshake size={21} /></div></div></section>
+          <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>{portalSettings?.welcome_title || portalWelcomeTitle}</h2><p>{portalSettings?.welcome_message || portalWelcomeMessage}</p><button onClick={() => go('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17} /></button></div><div className="hero-art"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-building"><Building2 size={74} /><span>مدنی</span></div><div className="float-bubble bubble-a"><Users size={21} /></div><div className="float-bubble bubble-b"><HeartHandshake size={21} /></div></div></section>
           <section className="stats-grid"><Stat icon={Users} value={userEmail ? String(activeEmployeeCount) : '—'} label="کارکنان فعال" hint="اعضای فعال جامعه مدنی" /><Stat icon={ArrowLeftRight} value={userEmail ? String(myRequests.length) : '—'} label="درخواست‌های من" hint={userEmail ? pendingMyRequests + ' در انتظار · ' + approvedMyRequests + ' تأییدشده' : 'پس از ورود قابل مشاهده است'} /><Stat icon={Megaphone} value={userEmail ? String(publishedAnnouncementCount) : '—'} label="اطلاعیه‌های منتشرشده" hint="خبرهای قابل مشاهده کارکنان" /><Stat icon={Activity} value={configured ? 'متصل' : 'نیازمند تنظیم'} label="وضعیت سامانه" hint="وضعیت اتصال پایگاه داده" /></section>
           {userEmail && <section className="home-overview-grid">
             <article className="home-overview-card">
