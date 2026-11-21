@@ -516,12 +516,12 @@ test('personnel case assignment is admin-controlled and visible only to case par
 
 test('personnel case handlers use restricted RPCs and cannot directly update case rows', async () => {
   const sql = await readMigration('20261122060000_personnel_case_handler_rpc.sql');
-  assert.match(sql, /revoke update on public\\.personnel_cases from authenticated/i);
-  assert.match(sql, /create or replace function public\\.assign_personnel_case/i);
-  assert.match(sql, /not public\\.is_citizen_madani_admin\\(\\)/i);
-  assert.match(sql, /ep\\.is_active = true/i);
-  assert.match(sql, /create or replace function public\\.process_personnel_case/i);
-  assert.match(sql, /or assigned_to = auth\\.uid\\(\\)/i);
-  assert.match(sql, /revoke all on function public\\.process_personnel_case/i);
-  assert.match(sql, /grant execute on function public\\.process_personnel_case/i);
+  assert.match(sql, /revoke update on public\.personnel_cases from authenticated/i);
+  assert.match(sql, /create or replace function public\.assign_personnel_case/i);
+  assert.match(sql, /not public\.is_citizen_madani_admin\(\)/i);
+  assert.match(sql, /ep\.is_active = true/i);
+  assert.match(sql, /create or replace function public\.process_personnel_case/i);
+  assert.match(sql, /or assigned_to = auth\.uid\(\)/i);
+  assert.match(sql, /revoke all on function public\.process_personnel_case/i);
+  assert.match(sql, /grant execute on function public\.process_personnel_case/i);
 });
