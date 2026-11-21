@@ -48,7 +48,9 @@ test('personnel case queue paginates beyond the initial 200 rows and loads match
 
 
 test('personnel case pagination uses deterministic ordering and always releases loading state', () => {
-  assert.match(app, /const cursor = personnelCases\[personnelCases\.length - 1\]/);\n  assert.match(app, /\.order\('created_at', \{ ascending: false \}\)\.order\('id', \{ ascending: true \}\)\.limit\(200\)/);\n  assert.doesNotMatch(app, /const offset = personnelCases\.length/);
+  assert.match(app, /const cursor = personnelCases\[personnelCases\.length - 1\]/);
+  assert.match(app, /\.order\('created_at', \{ ascending: false \}\)\.order\('id', \{ ascending: true \}\)\.limit\(200\)/);
+  assert.doesNotMatch(app, /const offset = personnelCases\.length/);
   assert.match(app, /finally \{\s*setLoadingMorePersonnelCases\(false\)\s*\}/);
   assert.match(app, /ارتباط برای بارگذاری پرونده‌های بیشتر برقرار نشد/);
 });
