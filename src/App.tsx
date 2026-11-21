@@ -850,6 +850,7 @@ function App() {
       else {
         const { data: refreshed } = await supabase.from('welfare_partners').select('id,created_by,name,category,benefit_type,description,discount_percent,installment_terms,offer_details,address,city,phone,website_url,usage_instructions,starts_at,ends_at,status,published_at,created_at').eq('id', welfareEditingId).single()
         if (refreshed) setWelfarePartners(current => current.map(row => row.id === welfareEditingId ? refreshed as WelfarePartner : row))
+        setWelfareAuditLogs(current => { const next = { ...current }; delete next[welfareEditingId]; return next })
         setWelfareEditingId(null); setWelfareName(''); setWelfareDescription(''); setWelfareDiscount(''); setWelfareInstallments(''); setWelfareAddress(''); setWelfarePhone(''); setWelfareWebsite(''); setWelfareEndsAt('')
         setMessage('قرارداد رفاهی ویرایش شد و تغییرات در تاریخچه ثبت شدند.')
       }
@@ -908,6 +909,7 @@ function App() {
     const { data: updatedPartner, error: updateError } = await supabase.rpc('set_welfare_partner_status', { p_partner_id: item.id, p_status: status })
     if (updateError || !updatedPartner) setError('تغییر وضعیت قرارداد رفاهی انجام نشد.')
     else setWelfarePartners(current => current.map(row => row.id === item.id ? { ...row, status: updatedPartner.status, published_at: updatedPartner.published_at } : row))
+    if (!updateError && updatedPartner) setWelfareAuditLogs(current => { const next = { ...current }; delete next[item.id]; return next })
     setBusy(false)
   }
 
