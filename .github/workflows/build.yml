@@ -1,4 +1,4 @@
-name: Build Citizen Madani
+name: Build Citizen Madani # Includes Android debug APK packaging
 on:
   pull_request:
     branches: [main]
