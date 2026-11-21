@@ -21,6 +21,12 @@ begin
     (recipient_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
      'notification-recipient@citizen-madani.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
+  -- New Auth users are intentionally provisioned inactive; activate these
+  -- controlled fixtures to exercise employee notification behavior.
+  update public.employee_profiles
+     set is_active = true
+   where id in (publisher_id, sender_id, recipient_id);
+
   insert into public.direct_messages (id, sender_id, recipient_id, body)
   values (
     '00000000-0000-0000-0000-000000000041',
