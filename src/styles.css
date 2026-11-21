@@ -964,3 +964,6 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
 .promotion-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border-color,#e2e8f0)}
 @media(max-width:760px){.promotion-list{grid-template-columns:1fr}}
 @media(max-width:520px){.promotion-date-grid{grid-template-columns:1fr}.promotion-form{padding:13px}.promotion-actions>*{flex:1}}
+
+.promotion-form input[type="file"]{padding:10px;background:var(--panel,#fff);border:1px dashed var(--border-color,#94a3b8);border-radius:12px;cursor:pointer}
+.promotion-form input[type="file"]::file-selector-button{margin-inline-end:12px;padding:8px 12px;border:0;border-radius:9px;background:#e0e7ff;color:#3730a3;font-weight:800;cursor:pointer}
