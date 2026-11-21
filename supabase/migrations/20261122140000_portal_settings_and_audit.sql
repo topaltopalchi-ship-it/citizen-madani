@@ -88,8 +88,6 @@ $;
 
 revoke all on function public.audit_portal_settings_changes() from public, anon, authenticated;
 
-revoke all on function public.audit_portal_settings_changes() from public, anon, authenticated;
-
 drop trigger if exists portal_settings_audit_after_update on public.portal_settings;
 create trigger portal_settings_audit_after_update
 after update on public.portal_settings
