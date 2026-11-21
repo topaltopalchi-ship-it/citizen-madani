@@ -104,6 +104,7 @@ function App() {
   const [welfarePhone, setWelfarePhone] = useState('')
   const [welfareWebsite, setWelfareWebsite] = useState('')
   const [welfareEndsAt, setWelfareEndsAt] = useState('')
+  const [welfareEditingId, setWelfareEditingId] = useState<string | null>(null)
   const [communityListings, setCommunityListings] = useState<CommunityListing[]>([])
   const [communityModerationNotes, setCommunityModerationNotes] = useState<Record<string, string>>({})
   const [listingTypeFilter, setListingTypeFilter] = useState<'all' | CommunityListing['listing_type']>('all')
@@ -820,6 +821,27 @@ function App() {
     if (welfareBenefitType === 'discount' && (!welfareDiscount || Number(welfareDiscount) < 0 || Number(welfareDiscount) > 100)) { setError('درصد تخفیف باید بین صفر تا صد باشد.'); return }
     if (welfareBenefitType === 'installment' && !welfareInstallments.trim()) { setError('شرایط فروش اقساطی را وارد کنید.'); return }
     setBusy(true); setError(''); setMessage('')
+    if (welfareEditingId) {
+      const { data, error: updateError } = await supabase.rpc('update_welfare_partner', {
+        p_partner_id: welfareEditingId, p_name: welfareName.trim(), p_category: welfareCategory,
+        p_benefit_type: welfareBenefitType, p_description: welfareDescription.trim(),
+        p_discount_percent: welfareBenefitType === 'discount' ? Number(welfareDiscount) : null,
+        p_installment_terms: welfareBenefitType === 'installment' ? welfareInstallments.trim() : null,
+        p_offer_details: welfareBenefitType === 'discount' ? `تخفیف ${Number(welfareDiscount)}٪` : welfareInstallments.trim() || null,
+        p_address: welfareAddress.trim() || null, p_phone: welfarePhone.trim() || null,
+        p_website_url: welfareWebsite.trim() || null,
+        p_ends_at: welfareEndsAt ? new Date(`${welfareEndsAt}T23:59:59`).toISOString() : null,
+      })
+      if (updateError) setError('ویرایش قرارداد انجام نشد؛ مجوز مدیر و Migration تاریخچه را بررسی کنید.')
+      else {
+        const { data: refreshed } = await supabase.from('welfare_partners').select('id,created_by,name,category,benefit_type,description,discount_percent,installment_terms,offer_details,address,city,phone,website_url,usage_instructions,starts_at,ends_at,status,published_at,created_at').eq('id', welfareEditingId).single()
+        if (refreshed) setWelfarePartners(current => current.map(row => row.id === welfareEditingId ? refreshed as WelfarePartner : row))
+        setWelfareEditingId(null); setWelfareName(''); setWelfareDescription(''); setWelfareDiscount(''); setWelfareInstallments(''); setWelfareAddress(''); setWelfarePhone(''); setWelfareWebsite(''); setWelfareEndsAt('')
+        setMessage('قرارداد رفاهی ویرایش شد و تغییرات در تاریخچه ثبت شدند.')
+      }
+      setBusy(false)
+      return
+    }
     const { data, error: insertError } = await supabase.from('welfare_partners').insert({
       created_by: profile.id, name: welfareName.trim(), category: welfareCategory, benefit_type: welfareBenefitType,
       description: welfareDescription.trim(), discount_percent: welfareBenefitType === 'discount' ? Number(welfareDiscount) : null,
@@ -831,6 +853,24 @@ function App() {
     if (insertError) setError('ثبت قرارداد رفاهی انجام نشد؛ مجوز مدیر و Migration را بررسی کنید.')
     else { setWelfarePartners(current => [data as WelfarePartner, ...current]); setWelfareName(''); setWelfareDescription(''); setWelfareDiscount(''); setWelfareInstallments(''); setWelfareAddress(''); setWelfarePhone(''); setWelfareWebsite(''); setWelfareEndsAt(''); setMessage('قرارداد رفاهی منتشر شد.') }
     setBusy(false)
+  }
+
+  const beginWelfareEdit = (item: WelfarePartner) => {
+    if (!isAdmin) return
+    setWelfareEditingId(item.id); setWelfareName(item.name); setWelfareCategory(item.category)
+    setWelfareBenefitType(item.benefit_type); setWelfareDescription(item.description)
+    setWelfareDiscount(item.discount_percent == null ? '' : String(item.discount_percent))
+    setWelfareInstallments(item.installment_terms || item.offer_details || '')
+    setWelfareAddress(item.address || ''); setWelfarePhone(item.phone || '')
+    setWelfareWebsite(item.website_url || '')
+    setWelfareEndsAt(item.ends_at ? dateKey(new Date(item.ends_at)) : '')
+    setMessage('قرارداد برای ویرایش در فرم بالا بارگذاری شد.')
+  }
+
+  const cancelWelfareEdit = () => {
+    setWelfareEditingId(null); setWelfareName(''); setWelfareDescription('')
+    setWelfareDiscount(''); setWelfareInstallments(''); setWelfareAddress('')
+    setWelfarePhone(''); setWelfareWebsite(''); setWelfareEndsAt('')
   }
 
   const setWelfareStatus = async (item: WelfarePartner, status: 'published' | 'archived') => {
@@ -1438,16 +1478,16 @@ function App() {
           <div className="panel-title"><div><h2>امور رفاهی کارکنان</h2><p>قراردادها و امتیازهای معتبر مجموعه‌های طرف قرارداد با بیمارستان</p></div><HeartHandshake size={25}/></div>
           {!userEmail ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : <>
             {isAdmin && <form className="welfare-admin-form" onSubmit={submitWelfarePartner}>
-              <h3>ثبت قرارداد یا پیشنهاد جدید</h3>
+              <h3>{welfareEditingId ? 'ویرایش قرارداد رفاهی' : 'ثبت قرارداد یا پیشنهاد جدید'}</h3>
               <div className="field-grid"><div><label>نام مجموعه</label><input required minLength={2} maxLength={160} value={welfareName} onChange={e=>setWelfareName(e.target.value)} placeholder="مثلاً استخر ..."/></div><div><label>دسته‌بندی</label><select value={welfareCategory} onChange={e=>setWelfareCategory(e.target.value)}><option value="sports">ورزش و تفریح</option><option value="shopping">فروشگاه و خرید اقساطی</option><option value="food">رستوران و غذا</option><option value="health">درمان و سلامت</option><option value="travel">سفر و اقامت</option><option value="education">آموزش</option><option value="services">خدمات</option><option value="other">سایر</option></select></div></div>
               <div className="field-grid"><div><label>نوع امتیاز</label><select value={welfareBenefitType} onChange={e=>setWelfareBenefitType(e.target.value)}><option value="discount">تخفیف درصدی</option><option value="installment">فروش اقساطی</option><option value="special_price">قیمت ویژه</option><option value="other">سایر مزایا</option></select></div>{welfareBenefitType==='discount' ? <div><label>درصد تخفیف</label><input type="number" min="0" max="100" step="0.01" required value={welfareDiscount} onChange={e=>setWelfareDiscount(e.target.value)} placeholder="مثلاً ۴۰"/></div> : welfareBenefitType==='installment' ? <div><label>شرایط اقساط</label><input required maxLength={1000} value={welfareInstallments} onChange={e=>setWelfareInstallments(e.target.value)} placeholder="مثلاً ۶ قسط بدون پیش‌پرداخت"/></div> : <div><label>جزئیات امتیاز</label><input value={welfareInstallments} onChange={e=>setWelfareInstallments(e.target.value)} placeholder="شرایط استفاده"/></div>}</div>
               <label>شرح قرارداد و خدمات</label><textarea required minLength={5} maxLength={3000} rows={3} value={welfareDescription} onChange={e=>setWelfareDescription(e.target.value)} placeholder="خدمات قابل ارائه و شرایط استفاده برای کارکنان..."/>
               <div className="field-grid"><div><label>نشانی</label><input maxLength={500} value={welfareAddress} onChange={e=>setWelfareAddress(e.target.value)} placeholder="نشانی مجموعه"/></div><div><label>تلفن</label><input maxLength={40} value={welfarePhone} onChange={e=>setWelfarePhone(e.target.value)} placeholder="شماره تماس"/></div></div>
               <div className="field-grid"><div><label>وب‌سایت (اختیاری)</label><input type="url" value={welfareWebsite} onChange={e=>setWelfareWebsite(e.target.value)} placeholder="https://..."/></div><div><label>تاریخ پایان اعتبار (اختیاری)</label><input type="date" value={welfareEndsAt} onChange={e=>setWelfareEndsAt(e.target.value)}/></div></div>
-              <button className="primary-btn" disabled={busy || !welfareName.trim() || !welfareDescription.trim()}>انتشار قرارداد برای کارکنان</button>
+              <div className="form-actions"><button className="primary-btn" disabled={busy || !welfareName.trim() || !welfareDescription.trim()}>{busy ? 'در حال ذخیره...' : welfareEditingId ? 'ذخیره تغییرات قرارداد' : 'انتشار قرارداد برای کارکنان'}</button>{welfareEditingId && <button type="button" className="small-outline" disabled={busy} onClick={cancelWelfareEdit}>لغو ویرایش</button>}</div>
             </form>}
             <div className="welfare-filter-row"><strong>قراردادهای رفاهی</strong><span className="count-pill">{visibleWelfarePartners.length} مورد</span><input type="search" aria-label="جست‌وجوی امور رفاهی" placeholder="جست‌وجوی نام، خدمات یا نشانی..." value={welfareSearch} onChange={e=>setWelfareSearch(e.target.value)}/><select aria-label="فیلتر دسته‌بندی امور رفاهی" value={welfareCategoryFilter} onChange={e=>setWelfareCategoryFilter(e.target.value)}><option value="all">همه دسته‌ها</option><option value="sports">ورزش و تفریح</option><option value="shopping">فروشگاه و خرید</option><option value="food">رستوران و غذا</option><option value="health">درمان و سلامت</option><option value="travel">سفر و اقامت</option><option value="education">آموزش</option><option value="services">خدمات</option><option value="other">سایر</option></select><select aria-label="فیلتر نوع امتیاز رفاهی" value={welfareBenefitFilter} onChange={e=>setWelfareBenefitFilter(e.target.value)}><option value="all">همه امتیازها</option><option value="discount">تخفیف درصدی</option><option value="installment">فروش اقساطی</option><option value="special_price">قیمت ویژه</option><option value="other">سایر مزایا</option></select><button type="button" className="small-outline" onClick={()=>{setWelfareSearch('');setWelfareCategoryFilter('all');setWelfareBenefitFilter('all')}}>پاک‌کردن فیلترها</button></div>
-            {visibleWelfarePartners.length===0 ? <div className="empty-state"><HeartHandshake size={34}/><strong>{filteredWelfarePartners.length===0 ? 'با فیلترهای انتخاب‌شده موردی پیدا نشد' : 'قرارداد فعالی برای نمایش وجود ندارد'}</strong><span>{filteredWelfarePartners.length===0 ? 'عبارت جست‌وجو یا دسته‌بندی را تغییر دهید، یا فیلترها را پاک کنید.' : 'با انتشار قرارداد جدید، امتیازهای رفاهی کارکنان در این بخش نمایش داده می‌شوند.'}</span>{filteredWelfarePartners.length===0&&<button type="button" className="small-outline" onClick={()=>{setWelfareSearch('');setWelfareCategoryFilter('all');setWelfareBenefitFilter('all')}}>پاک‌کردن فیلترها</button>}</div> : <div className="welfare-list">{visibleWelfarePartners.map(item=><article className="welfare-card" key={item.id}><div className="welfare-card-top"><span className="welfare-category">{({sports:'ورزش و تفریح',shopping:'فروشگاه و خرید',food:'رستوران و غذا',health:'درمان و سلامت',travel:'سفر و اقامت',education:'آموزش',services:'خدمات',other:'سایر'} as Record<string,string>)[item.category] || 'امور رفاهی'}</span><span className={item.status==='published'?'welfare-active':'welfare-archived'}>{item.status==='published'?'منتشرشده':item.status==='draft'?'پیش‌نویس':'بایگانی‌شده'}</span></div><h3>{item.name}</h3><p>{item.description}</p><div className="welfare-benefit">{item.benefit_type==='discount' ? `تخفیف ${item.discount_percent}%` : item.benefit_type==='installment' ? `فروش اقساطی: ${item.installment_terms}` : item.offer_details || 'مزیت ویژه کارکنان'}</div>{item.address&&<small>نشانی: {item.address}</small>}{item.phone&&<small>تلفن: {item.phone}</small>}{item.website_url&&<a href={item.website_url} target="_blank" rel="noreferrer">مشاهده وب‌سایت مجموعه</a>}{item.ends_at&&<small>اعتبار تا: {new Date(item.ends_at).toLocaleDateString('fa-IR')}</small>}{isAdmin&&<div className="welfare-admin-actions">{item.status==='published'?<button className="reject-btn" disabled={busy} onClick={()=>setWelfareStatus(item,'archived')}>بایگانی قرارداد</button>:<button className="small-outline" disabled={busy} onClick={()=>setWelfareStatus(item,'published')}>انتشار مجدد</button>}</div>}</article>)}</div>}
+            {visibleWelfarePartners.length===0 ? <div className="empty-state"><HeartHandshake size={34}/><strong>{filteredWelfarePartners.length===0 ? 'با فیلترهای انتخاب‌شده موردی پیدا نشد' : 'قرارداد فعالی برای نمایش وجود ندارد'}</strong><span>{filteredWelfarePartners.length===0 ? 'عبارت جست‌وجو یا دسته‌بندی را تغییر دهید، یا فیلترها را پاک کنید.' : 'با انتشار قرارداد جدید، امتیازهای رفاهی کارکنان در این بخش نمایش داده می‌شوند.'}</span>{filteredWelfarePartners.length===0&&<button type="button" className="small-outline" onClick={()=>{setWelfareSearch('');setWelfareCategoryFilter('all');setWelfareBenefitFilter('all')}}>پاک‌کردن فیلترها</button>}</div> : <div className="welfare-list">{visibleWelfarePartners.map(item=><article className="welfare-card" key={item.id}><div className="welfare-card-top"><span className="welfare-category">{({sports:'ورزش و تفریح',shopping:'فروشگاه و خرید',food:'رستوران و غذا',health:'درمان و سلامت',travel:'سفر و اقامت',education:'آموزش',services:'خدمات',other:'سایر'} as Record<string,string>)[item.category] || 'امور رفاهی'}</span><span className={item.status==='published'?'welfare-active':'welfare-archived'}>{item.status==='published'?'منتشرشده':item.status==='draft'?'پیش‌نویس':'بایگانی‌شده'}</span></div><h3>{item.name}</h3><p>{item.description}</p><div className="welfare-benefit">{item.benefit_type==='discount' ? `تخفیف ${item.discount_percent}%` : item.benefit_type==='installment' ? `فروش اقساطی: ${item.installment_terms}` : item.offer_details || 'مزیت ویژه کارکنان'}</div>{item.address&&<small>نشانی: {item.address}</small>}{item.phone&&<small>تلفن: {item.phone}</small>}{item.website_url&&<a href={item.website_url} target="_blank" rel="noreferrer">مشاهده وب‌سایت مجموعه</a>}{item.ends_at&&<small>اعتبار تا: {new Date(item.ends_at).toLocaleDateString('fa-IR')}</small>}{isAdmin&&<div className="welfare-admin-actions"><button type="button" className="small-outline" disabled={busy} onClick={()=>beginWelfareEdit(item)}>ویرایش قرارداد</button>{item.status==='published'?<button className="reject-btn" disabled={busy} onClick={()=>setWelfareStatus(item,'archived')}>بایگانی قرارداد</button>:<button className="small-outline" disabled={busy} onClick={()=>setWelfareStatus(item,'published')}>انتشار مجدد</button>}</div>}</article>)}</div>}
           </>}
         </section>}
         {page === 'بازارچه و آگهی‌ها' && <section className="panel community-panel">
