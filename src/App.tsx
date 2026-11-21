@@ -1112,7 +1112,7 @@ function App() {
     const publishedAt = status === 'published' ? (item.published_at || new Date().toISOString()) : item.published_at
     const { data, error: updateError } = await supabase.from('staff_promotions').update({ status, published_at: publishedAt }).eq('id', item.id).select('id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').single()
     if (updateError) setError('تغییر وضعیت تبلیغ انجام نشد.')
-    else { setStaffPromotions(current => current.map(row => row.id === item.id ? data as StaffPromotion : row)); setMessage(status === 'published' ? 'تبلیغ منتشر شد.' : status === 'archived' ? 'تبلیغ بایگانی شد.' : 'تبلیغ به پیش‌نویس برگشت.') }
+    else { setStaffPromotions(current => current.map(row => row.id === item.id ? { ...(data as StaffPromotion), image_signed_url: item.image_signed_url || null } : row)); setMessage(status === 'published' ? 'تبلیغ منتشر شد.' : status === 'archived' ? 'تبلیغ بایگانی شد.' : 'تبلیغ به پیش‌نویس برگشت.') }
     setBusy(false)
   }
 
