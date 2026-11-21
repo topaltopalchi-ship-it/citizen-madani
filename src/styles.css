@@ -1063,3 +1063,22 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
 }
 .login-btn:disabled,.primary-btn:disabled{opacity:.58;filter:saturate(.65);cursor:not-allowed}
 @media(max-width:600px){.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick-card{padding:13px 10px;gap:8px;min-width:0}.quick-card strong{font-size:11px}.quick-card span{font-size:9px}.quick-icon{width:39px;height:39px}}
+
+
+/* Matching rose palette for secondary and review actions */
+.small-outline,.choice{
+  border:1px solid #f1b6cb;color:#b52b5d;
+  background:linear-gradient(145deg,#fff8fb,#ffe8f1);
+  box-shadow:0 3px 0 #efc0d1,inset 0 1px 0 #fff;
+}
+.small-outline:hover,.choice:hover{background:linear-gradient(145deg,#ffeaf2,#ffd6e5);color:#9d174d;transform:translateY(-2px)}
+.choice.selected{border-color:#e94c83;background:linear-gradient(135deg,#ffe1ec,#ffc2d8);color:#9d174d;box-shadow:0 4px 0 #e7a1bc,inset 0 1px 0 #fff}
+.approve-btn,.reject-btn{
+  border:1px solid rgba(255,255,255,.6);color:#fff;
+  box-shadow:0 3px 0 #9f123f,0 6px 12px rgba(190,20,76,.16),inset 0 1px 0 rgba(255,255,255,.5);
+  text-shadow:0 1px 2px rgba(95,0,35,.2);
+}
+.approve-btn{background:linear-gradient(135deg,#f47eaa,#df286c 60%,#bd164f)}
+.reject-btn{background:linear-gradient(135deg,#ed5573,#c91f4d 60%,#981235)}
+.approve-btn:hover,.reject-btn:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 5px 0 #9f123f,0 9px 15px rgba(190,20,76,.23)}
+.approve-btn:active,.reject-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #9f123f}
