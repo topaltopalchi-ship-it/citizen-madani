@@ -564,3 +564,13 @@ test('promotion image upload validates file types and sizes and uses private sig
   assert.ok(app.includes('promotionImageInputRef'));
   assert.ok(app.includes('image_signed_url || item.image_url'));
 });
+
+test('ordinary employees cannot promote themselves to administrator', async () => {
+  const initial = await readFile(new URL('../supabase/migrations/202611200001_initial_schema.sql', import.meta.url), 'utf8')
+  const manager = await readFile(new URL('../supabase/migrations/20261121010000_manager_review.sql', import.meta.url), 'utf8')
+  const grants = await readFile(new URL('../supabase/migrations/20261121120000_active_account_access.sql', import.meta.url), 'utf8')
+  assert.match(initial, /with check \(id = \(select auth\.uid\(\)\) and role = 'staff'\)/i)
+  assert.match(manager, /role text not null default 'employee'[\s\S]*?check \(role in \('employee', 'admin'\)\)/i)
+  assert.match(grants, /grant update \(display_name, department, job_title, employee_code, is_active\)[\s\S]*?on public\.employee_profiles to authenticated/i)
+  assert.doesNotMatch(grants, /grant update \([^)]*\brole\b[^)]*\)\s*on public\.employee_profiles/i)
+})
