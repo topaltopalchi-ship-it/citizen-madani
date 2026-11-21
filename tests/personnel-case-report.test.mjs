@@ -52,3 +52,11 @@ test('personnel case pagination uses deterministic ordering and always releases 
   assert.match(app, /finally \{\s*setLoadingMorePersonnelCases\(false\)\s*\}/);
   assert.match(app, /ارتباط برای بارگذاری پرونده‌های بیشتر برقرار نشد/);
 });
+
+
+test('personnel case queue filters by case type and clears the filter', () => {
+  assert.match(app, /\[personnelCaseTypeFilter, setPersonnelCaseTypeFilter\] = useState\('all'\)/);
+  assert.match(app, /personnelCaseTypeFilter === 'all' \|\| item\.case_type === personnelCaseTypeFilter/);
+  assert.match(app, /aria-label="فیلتر نوع پرونده"/);
+  assert.match(app, /setPersonnelCaseTypeFilter\('all'\)/);
+});
