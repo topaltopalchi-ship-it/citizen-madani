@@ -868,7 +868,7 @@ function App() {
       .select('id,actor_id,action,changed_fields,created_at')
       .eq('partner_id', partnerId).order('created_at', { ascending: false }).limit(50)
     if (auditError) setError('دریافت تاریخچه تغییرات قرارداد ممکن نشد.')
-    else setWelfareAuditLogs(current => ({ ...current, [partnerId]: (data || []) as typeof current[string] }))
+    else setWelfareAuditLogs(current => ({ ...current, [partnerId]: (data || []) as { id: number; actor_id: string; action: string; changed_fields: Record<string, { old: unknown; new: unknown }>; created_at: string }[] }))
     setWelfareAuditLoading(null)
   }
 
