@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 33, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 34, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -614,4 +614,19 @@ test('admin authorization additionally requires a confirmed Auth email', async (
   assert.match(sql, /lower\(u\.email\) = 'tabrizlialtay@gmail\.com'/i);
   assert.match(sql, /u\.email_confirmed_at is not null/i);
   assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
+});
+
+
+test('portal settings are employee-readable but manager-editable only through a validated RPC with audit history', async () => {
+  const sql = await readMigration('20261122140000_portal_settings_and_audit.sql');
+  assert.match(sql, /create table if not exists public\.portal_settings/i);
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /public\.is_citizen_madani_active_employee\(\)/i);
+  assert.match(sql, /create or replace function public\.update_portal_settings/i);
+  assert.match(sql, /not public\.is_citizen_madani_admin\(\)/i);
+  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
+  assert.match(sql, /create table if not exists public\.portal_settings_audit/i);
+  assert.match(sql, /after update on public\.portal_settings/i);
+  assert.match(sql, /revoke all on function public\.update_portal_settings/i);
+  assert.match(sql, /grant execute on function public\.update_portal_settings/i);
 });
