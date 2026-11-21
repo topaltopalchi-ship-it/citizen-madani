@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 30, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 31, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -580,3 +580,17 @@ test('ordinary employees cannot promote themselves to administrator', async () =
   assert.match(grants, /grant update \(display_name, department, job_title, employee_code, is_active\)[\s\S]*?on public\.employee_profiles to authenticated/i)
   assert.doesNotMatch(grants, /grant update \([^)]*\brole\b[^)]*\)\s*on public\.employee_profiles/i)
 })
+
+
+test('promotion audit history is written by a protected trigger and readable only by managers', async () => {
+  const sql = await readMigration('20261122110000_staff_promotion_audit.sql');
+  assert.match(sql, /create table if not exists public\.staff_promotion_audit/i);
+  assert.match(sql, /alter table public\.staff_promotion_audit enable row level security/i);
+  assert.match(sql, /using \(public\.is_citizen_madani_admin\(\)\)/i);
+  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
+  assert.match(sql, /after insert or update on public\.staff_promotions/i);
+  assert.match(sql, /old\.title is distinct from new\.title/i);
+  assert.match(sql, /old\.status is distinct from new\.status/i);
+  assert.match(sql, /grant select on public\.staff_promotion_audit to authenticated/i);
+  assert.match(sql, /revoke all on public\.staff_promotion_audit from anon, authenticated/i);
+});
