@@ -98,7 +98,7 @@ GitHub Actions این مراحل را در job جداگانه `database-integrat
 
 ## دستورات
 - `npm run dev` — اجرای محیط توسعه
-- `npm test` — اجرای تست‌های خودکار کنترل Migration و امنیت پیوست‌ها
+- `npm test` — اجرای تست‌های خودکار Migration، امنیت پیوست‌ها و فیلتر/خروجی گزارش پرونده‌های اداری
 - `npm run build` — بررسی TypeScript و ساخت نسخه انتشار
 - `npm run preview` — پیش‌نمایش نسخه ساخته‌شده
 - `supabase db reset` — بازسازی دیتابیس محلی و اجرای Migrationها
