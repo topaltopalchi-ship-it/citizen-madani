@@ -811,7 +811,7 @@ function App() {
     if (!supabase || !isAdmin || busy) return
     setBusy(true); setError('')
     const publishedAt = status === 'published' ? new Date().toISOString() : null
-    const { error: updateError } = await supabase.from('compensation_updates').update({ status, published_at: publishedAt }).eq('id', item.id)
+    const { error: updateError } = await supabase.from('compensation_updates').update({ status, published_at: publishedAt, updated_at: new Date().toISOString() }).eq('id', item.id)
     if (updateError) setError('تغییر وضعیت اطلاعیه انجام نشد.')
     else setCompensationUpdates(current => current.map(row => row.id === item.id ? { ...row, status, published_at: publishedAt } : row))
     setBusy(false)
@@ -1053,8 +1053,8 @@ function App() {
   const beginPromotionEdit = (item: StaffPromotion) => {
     if (!isAdmin) return
     setEditingPromotionId(item.id); setPromotionTitle(item.title); setPromotionBody(item.body); setPromotionImageUrl(item.image_url || ''); setPromotionDestinationUrl(item.destination_url || '')
-    setPromotionStartsAt(item.starts_at ? new Date(item.starts_at).toISOString().slice(0,16) : '')
-    setPromotionEndsAt(item.ends_at ? new Date(item.ends_at).toISOString().slice(0,16) : '')
+    setPromotionStartsAt(item.starts_at ? new Date(new Date(item.starts_at).getTime() - new Date(item.starts_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '')
+    setPromotionEndsAt(item.ends_at ? new Date(new Date(item.ends_at).getTime() - new Date(item.ends_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '')
     setError(''); setMessage('')
   }
 
@@ -1068,7 +1068,7 @@ function App() {
     if (destinationUrl && !/^https?:\\/\\//i.test(destinationUrl)) { setError('لینک مقصد باید با http:// یا https:// شروع شود.'); return }
     if (promotionStartsAt && promotionEndsAt && new Date(promotionEndsAt) <= new Date(promotionStartsAt)) { setError('زمان پایان باید بعد از زمان شروع باشد.'); return }
     setBusy(true); setError(''); setMessage('')
-    const payload = { title, body, image_url: imageUrl || null, destination_url: destinationUrl || null, starts_at: promotionStartsAt ? new Date(promotionStartsAt).toISOString() : null, ends_at: promotionEndsAt ? new Date(promotionEndsAt).toISOString() : null }
+    const payload = { title, body, image_url: imageUrl || null, destination_url: destinationUrl || null, updated_at: new Date().toISOString(), starts_at: promotionStartsAt ? new Date(promotionStartsAt).toISOString() : null, ends_at: promotionEndsAt ? new Date(promotionEndsAt).toISOString() : null }
     const query = editingPromotionId
       ? supabase.from('staff_promotions').update(payload).eq('id', editingPromotionId)
       : supabase.from('staff_promotions').insert({ ...payload, created_by: profile.id, status: 'draft' })
