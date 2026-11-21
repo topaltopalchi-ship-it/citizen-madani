@@ -50,3 +50,12 @@ test('welfare directory shows result count and a filter-specific empty state', (
   assert.match(app, /با فیلترهای انتخاب‌شده موردی پیدا نشد/);
   assert.match(app, /عبارت جست‌وجو یا دسته‌بندی را تغییر دهید/);
 });
+
+test('welfare audit history is fetched only by admins and rendered per partner', () => {
+  assert.match(app, /if \(!isAdmin\) return[\s\S]{0,180}welfareAuditOpen/);
+  assert.match(app, /from\('welfare_partner_audit'\)/);
+  assert.match(app, /\.eq\('partner_id', partnerId\)\.order\('created_at', \{ ascending: false \}\)\.limit\(50\)/);
+  assert.match(app, /تاریخچه تغییرات قرارداد/);
+  assert.match(app, /شناسه مدیر:/);
+  assert.match(app, /welfareAuditLogs\[item\.id\]\.map\(log=>/);
+});
