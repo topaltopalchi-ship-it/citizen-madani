@@ -53,6 +53,7 @@ function App() {
   const [promotionBody, setPromotionBody] = useState('')
   const [promotionImageUrl, setPromotionImageUrl] = useState('')
   const [promotionImageFile, setPromotionImageFile] = useState<File | null>(null)
+  const [promotionRemoveImage, setPromotionRemoveImage] = useState(false)
   const promotionImageInputRef = useRef<HTMLInputElement | null>(null)
   const [promotionDestinationUrl, setPromotionDestinationUrl] = useState('')
   const [promotionStartsAt, setPromotionStartsAt] = useState('')
@@ -1081,11 +1082,11 @@ function App() {
     setBusy(false)
   }
 
-  const resetPromotionForm = () => { setEditingPromotionId(null); setPromotionTitle(''); setPromotionBody(''); setPromotionImageUrl(''); setPromotionImageFile(null); if (promotionImageInputRef.current) promotionImageInputRef.current.value = ''; setPromotionDestinationUrl(''); setPromotionStartsAt(''); setPromotionEndsAt('') }
+  const resetPromotionForm = () => { setEditingPromotionId(null); setPromotionTitle(''); setPromotionBody(''); setPromotionImageUrl(''); setPromotionImageFile(null); setPromotionRemoveImage(false); if (promotionImageInputRef.current) promotionImageInputRef.current.value = ''; setPromotionDestinationUrl(''); setPromotionStartsAt(''); setPromotionEndsAt('') }
 
   const beginPromotionEdit = (item: StaffPromotion) => {
     if (!isAdmin) return
-    setEditingPromotionId(item.id); setPromotionTitle(item.title); setPromotionBody(item.body); setPromotionImageUrl(item.image_url || ''); setPromotionImageFile(null); if (promotionImageInputRef.current) promotionImageInputRef.current.value = ''; setPromotionDestinationUrl(item.destination_url || '')
+    setEditingPromotionId(item.id); setPromotionTitle(item.title); setPromotionBody(item.body); setPromotionImageUrl(item.image_url || ''); setPromotionImageFile(null); setPromotionRemoveImage(false); if (promotionImageInputRef.current) promotionImageInputRef.current.value = ''; setPromotionDestinationUrl(item.destination_url || '')
     setPromotionStartsAt(item.starts_at ? new Date(new Date(item.starts_at).getTime() - new Date(item.starts_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '')
     setPromotionEndsAt(item.ends_at ? new Date(new Date(item.ends_at).getTime() - new Date(item.ends_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '')
     setError(''); setMessage('')
@@ -1110,7 +1111,7 @@ function App() {
       const { error: uploadError } = await supabase.storage.from('staff-promotion-images').upload(uploadedImagePath, promotionImageFile, { contentType: promotionImageFile.type, upsert: false })
       if (uploadError) { setError('آپلود تصویر انجام نشد؛ دسترسی فضای ذخیره‌سازی را بررسی کنید.'); setBusy(false); return }
     }
-    const payload = { title, body, image_url: imageUrl || null, image_path: uploadedImagePath || previousImagePath, destination_url: destinationUrl || null, updated_at: new Date().toISOString(), starts_at: promotionStartsAt ? new Date(promotionStartsAt).toISOString() : null, ends_at: promotionEndsAt ? new Date(promotionEndsAt).toISOString() : null }
+    const payload = { title, body, image_url: imageUrl || null, image_path: uploadedImagePath || (promotionRemoveImage ? null : previousImagePath), destination_url: destinationUrl || null, updated_at: new Date().toISOString(), starts_at: promotionStartsAt ? new Date(promotionStartsAt).toISOString() : null, ends_at: promotionEndsAt ? new Date(promotionEndsAt).toISOString() : null }
     const selectedFields = 'id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at'
     const query = editingPromotionId
       ? supabase.from('staff_promotions').update(payload).eq('id', editingPromotionId)
@@ -1124,7 +1125,7 @@ function App() {
       const { data: signed } = saved.image_path ? await supabase.storage.from('staff-promotion-images').createSignedUrl(saved.image_path, 3600) : { data: null }
       const next = { ...saved, image_signed_url: signed?.signedUrl || null }
       setStaffPromotions(current => editingPromotionId ? current.map(item => item.id === data.id ? next : item) : [next, ...current])
-      if (uploadedImagePath && previousImagePath && uploadedImagePath !== previousImagePath) await supabase.storage.from('staff-promotion-images').remove([previousImagePath])
+      if (previousImagePath && (uploadedImagePath || promotionRemoveImage)) await supabase.storage.from('staff-promotion-images').remove([previousImagePath])
       resetPromotionForm(); setMessage(editingPromotionId ? 'تبلیغ ویرایش شد.' : 'تبلیغ به‌صورت پیش‌نویس ذخیره شد.')
     }
     setBusy(false)
@@ -1714,7 +1715,7 @@ function App() {
             {isAdmin && <form className="promotion-form" onSubmit={savePromotion}><div className="promotion-form-heading"><h3>{editingPromotionId ? 'ویرایش تبلیغ' : 'ثبت تبلیغ جدید'}</h3>{editingPromotionId && <button type="button" className="small-outline" onClick={resetPromotionForm}>لغو ویرایش</button>}</div>
               <label htmlFor="promotion-title">عنوان تبلیغ</label><input id="promotion-title" required minLength={3} maxLength={160} value={promotionTitle} onChange={e=>setPromotionTitle(e.target.value)} placeholder="مثلاً تخفیف ویژه فروشگاه همکار"/>
               <label htmlFor="promotion-body">توضیحات</label><textarea id="promotion-body" required maxLength={3000} rows={3} value={promotionBody} onChange={e=>setPromotionBody(e.target.value)} placeholder="جزئیات پیشنهاد و شرایط استفاده..."/>
-              <label htmlFor="promotion-image-file">آپلود تصویر از گوشی یا رایانه (JPG، PNG، WebP تا ۵ مگابایت)</label><input ref={promotionImageInputRef} id="promotion-image-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPromotionImageFile(e.target.files?.[0] || null)}/>{promotionImageFile && <small>تصویر انتخاب‌شده: {promotionImageFile.name}</small>}
+              <label htmlFor="promotion-image-file">آپلود تصویر از گوشی یا رایانه (JPG، PNG، WebP تا ۵ مگابایت)</label><input ref={promotionImageInputRef} id="promotion-image-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setPromotionImageFile(e.target.files?.[0] || null);setPromotionRemoveImage(false)}}/>{promotionImageFile && <small>تصویر انتخاب‌شده: {promotionImageFile.name}</small>}{editingPromotionId && staffPromotions.find(item=>item.id===editingPromotionId)?.image_path && <label className="promotion-remove-image"><input type="checkbox" checked={promotionRemoveImage} onChange={e=>setPromotionRemoveImage(e.target.checked)}/> حذف تصویر فعلی هنگام ذخیره</label>}
               <label htmlFor="promotion-image">یا لینک تصویر (اختیاری)</label><input id="promotion-image" type="url" maxLength={2048} value={promotionImageUrl} onChange={e=>setPromotionImageUrl(e.target.value)} placeholder="https://example.com/banner.jpg"/>
               <label htmlFor="promotion-link">لینک مقصد (اختیاری)</label><input id="promotion-link" type="url" maxLength={2048} value={promotionDestinationUrl} onChange={e=>setPromotionDestinationUrl(e.target.value)} placeholder="https://example.com"/>
               <div className="promotion-date-grid"><label htmlFor="promotion-start">شروع نمایش (اختیاری)<input id="promotion-start" type="datetime-local" value={promotionStartsAt} onChange={e=>setPromotionStartsAt(e.target.value)}/></label><label htmlFor="promotion-end">پایان نمایش (اختیاری)<input id="promotion-end" type="datetime-local" value={promotionEndsAt} onChange={e=>setPromotionEndsAt(e.target.value)}/></label></div>
