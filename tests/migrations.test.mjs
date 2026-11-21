@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 25, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 26, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -511,4 +511,17 @@ test('personnel case assignment is admin-controlled and visible only to case par
   assert.match(sql, /event_type in \\('created','status_changed','response_updated','assigned'\\)/i);
   assert.match(sql, /old\\.assigned_to is distinct from new\\.assigned_to/i);
   assert.match(sql, /security definer[\\s\\S]*?set search_path = ''/i);
+});
+
+
+test('personnel case handlers use restricted RPCs and cannot directly update case rows', async () => {
+  const sql = await readMigration('20261122060000_personnel_case_handler_rpc.sql');
+  assert.match(sql, /revoke update on public\\.personnel_cases from authenticated/i);
+  assert.match(sql, /create or replace function public\\.assign_personnel_case/i);
+  assert.match(sql, /not public\\.is_citizen_madani_admin\\(\\)/i);
+  assert.match(sql, /ep\\.is_active = true/i);
+  assert.match(sql, /create or replace function public\\.process_personnel_case/i);
+  assert.match(sql, /or assigned_to = auth\\.uid\\(\\)/i);
+  assert.match(sql, /revoke all on function public\\.process_personnel_case/i);
+  assert.match(sql, /grant execute on function public\\.process_personnel_case/i);
 });
