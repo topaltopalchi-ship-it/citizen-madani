@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 28, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 29, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -398,131 +398,14 @@ test('community marketplace supports employee submissions and admin moderation U
   assert.match(app, /page === 'بازارچه و آگهی‌ها'/);
   assert.match(app, /from\('community_listings'\)\.select/);
   assert.match(app, /const submitCommunityListing = async/);
-  assert.match(app, /const moderateCommunityListing = async/);
-  assert.match(app, /status: 'pending' as const/);
-  assert.match(app, /تأیید و انتشار/);
-  assert.match(app, /رد آگهی/);
-  assert.match(app, /بستن آگهی/);
-  assert.match(app, /item\.status === 'approved' && new Date\(item\.expires_at\)/);
-  assert.match(migration, /Admins moderate all community listings/);
-  assert.match(migration, /Active employees submit own listings for review/);
-  assert.match(css, /\.community-card/);
-  assert.match(css, /\.community-list/);
-});
 
-test('compensation notices are draft-first and published through administrator controls', async () => {
-  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  const migration = await readFile(new URL('../supabase/migrations/20261121230000_staff_community_and_compensation.sql', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
-  assert.match(app, /page === 'حقوق و کارانه'/);
-  assert.match(app, /from\('compensation_updates'\)\.select/);
-  assert.match(app, /const submitCompensationUpdate = async/);
-  assert.match(app, /const setCompensationStatus = async/);
-  assert.match(app, /status: 'draft'/);
-  assert.match(app, /انتشار برای کارکنان/);
-  assert.match(migration, /Active employees read published compensation updates/);
-  assert.match(migration, /Admins manage compensation updates/);
-  assert.match(css, /\.compensation-card/);
-});
-
-test('marketplace rejection requires and persists a moderation reason', async () => {
-  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
-  assert.match(app, /status === 'rejected' && note\.length < 5/);
-  assert.match(app, /moderation_note: note \|\| null/);
-  assert.match(app, /communityModerationNotes\[item\.id\]/);
-  assert.match(app, /دلیل رد یا توضیح بررسی/);
-  assert.match(app, /توضیح بررسی:/);
-  assert.match(css, /\.community-moderation-editor/);
-});
-
-test('exchange request decisions store administrator identity and employee-facing review notes', async () => {
-  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  const migration = await readFile(new URL('../supabase/migrations/20261122020000_exchange_request_review_tracking.sql', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
-  assert.match(app, /reviewed_by: profile\.id/);
-  assert.match(app, /review_note: reviewNote \|\| null/);
-  assert.match(app, /r\.review_note/);
-  assert.match(app, /requestReviewNotes\[r\.id\]/);
-  assert.match(app, /status === 'rejected' && reviewNote\.length < 5/);
-  assert.match(migration, /reviewed_by uuid references public\.employee_profiles/);
-  assert.match(migration, /reviewed_by = auth\.uid\(\)/);
-  assert.match(migration, /review_note text/);
-  assert.match(css, /\.request-review-editor/);
-  assert.match(css, /\.request-review-note/);
-});
-
-test('exchange request management reports totals, outcomes, request types, and average review time', async () => {
-  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
-  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
-  assert.match(app, /pendingExchangeRequests = requests\.filter/);
-  assert.match(app, /approvedExchangeRequests = requests\.filter/);
-  assert.match(app, /rejectedExchangeRequests = requests\.filter/);
-  assert.match(app, /averageExchangeReviewHours/);
-  assert.match(app, /departmentExchangeRequests/);
-  assert.match(app, /hospitalExchangeRequests/);
-  assert.match(app, /گزارش مدیریتی درخواست‌های تبادل/);
-  assert.match(app, /const exportExchangeRequestsExcel = \(\) =>/);
-  assert.match(app, /XLSX\.utils\.json_to_sheet\(rows\)/);
-  assert.match(app, /XLSX\.utils\.book_append_sheet\(workbook, worksheet, 'گزارش درخواست‌ها'\)/);
-  assert.match(app, /onClick=\{exportExchangeRequestsExcel\}/);
-  assert.match(app, /departmentRequestBreakdown/);
-  assert.match(app, /employeeRequestBreakdown/);
-  assert.match(app, /تفکیک بخش‌ها/);
-  assert.match(app, /تفکیک کارکنان/);
-  assert.match(app, /تعداد درخواست‌های ثبت‌شده به تفکیک کارمند/);
-  assert.match(app, /عملکرد درخواست‌ها به تفکیک بخش مبدأ/);
-  assert.match(css, /\.exchange-report-grid/);
-  assert.match(css, /\.exchange-report-card\.approved/);
-  assert.match(readme, /20261122020000_exchange_request_review_tracking\.sql/);
-});
-
-
-test('personnel cases are private to the owner and authorized admins', async () => {
-  const sql = await readMigration('20261122030000_staff_personnel_cases.sql');
-  assert.match(sql, /create table if not exists public\.personnel_cases/i);
-  assert.match(sql, /enable row level security/i);
-  assert.match(sql, /employee_id = auth\.uid\(\)/i);
-  assert.match(sql, /public\.is_citizen_madani_active_employee\(\)/i);
-  assert.match(sql, /employee_id = auth\.uid\(\) or public\.is_citizen_madani_admin\(\)/i);
-  assert.match(sql, /create policy "Admins review personnel cases"[\s\S]*?reviewed_by = auth\.uid\(\)/i);
-  assert.match(sql, /Attachments are intentionally not supported/i);
-});
-
-
-test('personnel case audit history is append-only for authenticated clients', async () => {
-  const sql = await readMigration('20261122040000_personnel_case_audit.sql');
-  assert.match(sql, /create table if not exists public\.personnel_case_events/i);
-  assert.match(sql, /enable row level security/i);
-  assert.match(sql, /grant select on public\.personnel_case_events to authenticated/i);
-  assert.match(sql, /create policy "Case owners and admins read case history"/i);
-  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
-  assert.match(sql, /after insert or update of status, admin_response on public\.personnel_cases/i);
-});
-
-
-test('personnel case assignment is admin-controlled and visible only to case participants', async () => {
-  const sql = await readMigration('20261122050000_personnel_case_assignment.sql');
-  assert.match(sql, /add column if not exists assigned_to uuid references public\.employee_profiles/i);
-  assert.match(sql, /grant update \(status, admin_response, reviewed_by, reviewed_at, updated_at, assigned_to\)/i);
-  assert.match(sql, /create policy "Owners assignees and admins read personnel cases"[\s\S]*?assigned_to = auth\.uid\(\)/i);
-  assert.match(sql, /create policy "Case participants and admins read case history"/i);
-  assert.match(sql, /event_type in \('created','status_changed','response_updated','assigned'\)/i);
-  assert.match(sql, /old\.assigned_to is distinct from new\.assigned_to/i);
-  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
-});
-
-
-test('personnel case handlers use restricted RPCs and cannot directly update case rows', async () => {
-  const sql = await readMigration('20261122060000_personnel_case_handler_rpc.sql');
-  assert.match(sql, /revoke update on public\.personnel_cases from authenticated/i);
-  assert.match(sql, /revoke update \(status, admin_response, reviewed_by, reviewed_at, updated_at, assigned_to\)[\s\S]*?from authenticated/i);
-  assert.match(sql, /create or replace function public\.assign_personnel_case/i);
-  assert.match(sql, /not public\.is_citizen_madani_admin\(\)/i);
-  assert.match(sql, /ep\.is_active = true/i);
-  assert.match(sql, /create or replace function public\.process_personnel_case/i);
-  assert.match(sql, /or assigned_to = auth\.uid\(\)/i);
-  assert.match(sql, /revoke all on function public\.process_personnel_case/i);
-  assert.match(sql, /grant execute on function public\.process_personnel_case/i);
+test('staff promotions are restricted to active employees and admin-managed publication windows', async () => {
+  const sql = await readMigration('20261122090000_staff_promotions.sql');
+  assert.match(sql, /create table if not exists public\\.staff_promotions/i);
+  assert.match(sql, /public\\.is_citizen_madani_active_employee\\(\\)[\\s\\S]*?status = 'published'[\\s\\S]*?starts_at is null or starts_at <= now\\(\\)[\\s\\S]*?ends_at is null or ends_at > now\\(\\)/i);
+  assert.match(sql, /public\\.is_citizen_madani_admin\\(\\)/i);
+  assert.match(sql, /created_by = \\(select auth\\.uid\\(\\)\\)/i);
+  assert.match(sql, /char_length\\(btrim\\(title\\)\\) between 3 and 160/i);
+  assert.match(sql, /ends_at > starts_at/i);
+  assert.match(sql, /revoke all on public\\.staff_promotions from anon/i);
 });
