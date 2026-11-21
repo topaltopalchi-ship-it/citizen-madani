@@ -211,12 +211,12 @@ function App() {
     const refreshPromotionImages = async () => {
       const refreshed = await Promise.all(staffPromotions.map(async item => {
         if (!item.image_path) return item
-        const { data, error: signedUrlError } = await storage.from('staff-promotion-images').createSignedUrl(item.image_path, 3600)
+        const { data, error: signedUrlError } = await storage.from('staff-promotion-images').createSignedUrl(item.image_path, 600)
         return signedUrlError || !data?.signedUrl ? item : { ...item, image_signed_url: data.signedUrl }
       }))
       if (active) setStaffPromotions(current => current.map(item => refreshed.find(next => next.id === item.id) || item))
     }
-    const interval = window.setInterval(() => { void refreshPromotionImages() }, 45 * 60 * 1000)
+    const interval = window.setInterval(() => { void refreshPromotionImages() }, 8 * 60 * 1000)
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') void refreshPromotionImages()
     }
@@ -630,7 +630,7 @@ function App() {
       if (active && promotionData) {
         const withImages = await Promise.all((promotionData as StaffPromotion[]).map(async item => {
           if (!item.image_path) return item
-          const { data: signed } = await client.storage.from('staff-promotion-images').createSignedUrl(item.image_path, 3600)
+          const { data: signed } = await client.storage.from('staff-promotion-images').createSignedUrl(item.image_path, 600)
           return { ...item, image_signed_url: signed?.signedUrl || null }
         }))
         if (active) setStaffPromotions(withImages)
@@ -1123,7 +1123,7 @@ function App() {
       setError('ذخیره تبلیغ انجام نشد؛ دسترسی مدیر و تنظیم پایگاه داده را بررسی کنید.')
     } else {
       const saved = data as StaffPromotion
-      const { data: signed } = saved.image_path ? await supabase.storage.from('staff-promotion-images').createSignedUrl(saved.image_path, 3600) : { data: null }
+      const { data: signed } = saved.image_path ? await supabase.storage.from('staff-promotion-images').createSignedUrl(saved.image_path, 600) : { data: null }
       const next = { ...saved, image_signed_url: signed?.signedUrl || null }
       setStaffPromotions(current => editingPromotionId ? current.map(item => item.id === data.id ? next : item) : [next, ...current])
       if (previousImagePath && (uploadedImagePath || promotionRemoveImage)) await supabase.storage.from('staff-promotion-images').remove([previousImagePath])
@@ -1136,7 +1136,7 @@ function App() {
     if (!supabase || !isAdmin) return
     setBusy(true); setError(''); setMessage('')
     const publishedAt = status === 'published' ? (item.published_at || new Date().toISOString()) : item.published_at
-    const { data, error: updateError } = await supabase.from('staff_promotions').update({ status, published_at: publishedAt }).eq('id', item.id).select('id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').single()
+    const { data, error: updateError } = await supabase.from('staff_promotions').update({ status, published_at: publishedAt, updated_at: new Date().toISOString() }).eq('id', item.id).select('id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').single()
     if (updateError) setError('تغییر وضعیت تبلیغ انجام نشد.')
     else { setStaffPromotions(current => current.map(row => row.id === item.id ? { ...(data as StaffPromotion), image_signed_url: item.image_signed_url || null } : row)); setMessage(status === 'published' ? 'تبلیغ منتشر شد.' : status === 'archived' ? 'تبلیغ بایگانی شد.' : 'تبلیغ به پیش‌نویس برگشت.') }
     setBusy(false)
