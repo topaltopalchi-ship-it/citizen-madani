@@ -864,6 +864,7 @@ function App() {
     setWelfareAuditOpen(partnerId)
     if (welfareAuditLogs[partnerId]) return
     setWelfareAuditLoading(partnerId)
+    if (!supabase) { setError('اتصال پایگاه داده برقرار نیست.'); setWelfareAuditLoading(null); return }
     const { data, error: auditError } = await supabase.from('welfare_partner_audit')
       .select('id,actor_id,action,changed_fields,created_at')
       .eq('partner_id', partnerId).order('created_at', { ascending: false }).limit(50)
