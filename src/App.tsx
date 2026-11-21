@@ -202,6 +202,30 @@ function App() {
   useEffect(() => { try { localStorage.setItem('citizen-madani-compact', String(compactMode)) } catch { /* Preferences remain available for this session. */ } }, [compactMode])
   useEffect(() => { try { localStorage.setItem('citizen-madani-notification-filter', defaultNotificationFilter) } catch { /* Preferences remain available for this session. */ } }, [defaultNotificationFilter])
 
+  // Private promotion image URLs expire after one hour; refresh before expiry and when the app returns to the foreground.
+  useEffect(() => {
+    if (!supabase || !staffPromotions.some(item => item.image_path)) return
+    let active = true
+    const refreshPromotionImages = async () => {
+      const refreshed = await Promise.all(staffPromotions.map(async item => {
+        if (!item.image_path) return item
+        const { data, error: signedUrlError } = await supabase.storage.from('staff-promotion-images').createSignedUrl(item.image_path, 3600)
+        return signedUrlError || !data?.signedUrl ? item : { ...item, image_signed_url: data.signedUrl }
+      }))
+      if (active) setStaffPromotions(current => current.map(item => refreshed.find(next => next.id === item.id) || item))
+    }
+    const interval = window.setInterval(() => { void refreshPromotionImages() }, 45 * 60 * 1000)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void refreshPromotionImages()
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [staffPromotions])
+
   const configured = Boolean(supabase)
   const isAdmin = profile?.role === 'admin'
   const myRequests = requests.filter(r => r.employee_id === profile?.id)
