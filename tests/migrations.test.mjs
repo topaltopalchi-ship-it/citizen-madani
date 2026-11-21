@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 31, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 32, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -593,4 +593,15 @@ test('promotion audit history is written by a protected trigger and readable onl
   assert.match(sql, /old\.status is distinct from new\.status/i);
   assert.match(sql, /grant select on public\.staff_promotion_audit to authenticated/i);
   assert.match(sql, /revoke all on public\.staff_promotion_audit from anon, authenticated/i);
+});
+
+
+test('admin authorization is restricted to the initially approved verified email', async () => {
+  const sql = await readMigration('20261122120000_restrict_admin_to_primary_email.sql');
+  assert.match(sql, /create or replace function public\.is_citizen_madani_admin\(\)/i);
+  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
+  assert.match(sql, /p\.role = 'admin'[\s\S]*?p\.is_active = true/i);
+  assert.match(sql, /lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\) = 'tabrizlialtay@gmail\.com'/i);
+  assert.match(sql, /revoke all on function public\.is_citizen_madani_admin\(\) from public, anon/i);
+  assert.match(sql, /grant execute on function public\.is_citizen_madani_admin\(\) to authenticated/i);
 });
