@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx'
 import mammoth from 'mammoth'
 import { supabase } from './lib/supabase'
 
-type Page = 'مدیریت سامانه' | 'تبلیغات' | 'خانه' | 'همکاران' | 'پروفایل' | 'مدیریت درخواست‌ها' | 'مدیریت کارکنان' | 'سجل فعالیت‌ها' | 'برنامه شیفت‌ها' | 'اطلاعیه‌ها' | 'پیام‌ها' | 'مرکز اعلان‌ها' | 'تنظیمات شخصی' | 'ثبت خطا و تجربه' | 'امور رفاهی' | 'بازارچه و آگهی‌ها' | 'حقوق و کارانه' | 'پرونده‌های اداری'
+type Page = 'چت روم' | 'مدیریت سامانه' | 'تبلیغات' | 'خانه' | 'همکاران' | 'پروفایل' | 'مدیریت درخواست‌ها' | 'مدیریت کارکنان' | 'سجل فعالیت‌ها' | 'برنامه شیفت‌ها' | 'اطلاعیه‌ها' | 'پیام‌ها' | 'مرکز اعلان‌ها' | 'تنظیمات شخصی' | 'ثبت خطا و تجربه' | 'امور رفاهی' | 'بازارچه و آگهی‌ها' | 'حقوق و کارانه' | 'پرونده‌های اداری'
 type Profile = { id: string; display_name: string; department: string | null; job_title: string | null; role?: string; is_active?: boolean }
 type ExchangeRequest = { id: string; employee_id?: string; request_type: string; from_unit: string; to_unit: string; note: string | null; status: string; review_note?: string | null; reviewed_by?: string | null; reviewed_at?: string | null; created_at: string }
 type Announcement = { id: string; title: string; body: string; priority: 'normal' | 'important'; is_published: boolean; created_at: string; published_at: string | null }
@@ -28,7 +28,7 @@ function dateKey(date: Date) {
 }
 const nav: { label: Page; icon: typeof Home }[] = [
   { label: 'خانه', icon: Home }, { label: 'همکاران', icon: Users }, { label: 'امور رفاهی', icon: HeartHandshake }, { label: 'بازارچه و آگهی‌ها', icon: Megaphone }, { label: 'حقوق و کارانه', icon: FileText },
-  { label: 'پروفایل', icon: UserRound }, { label: 'تنظیمات شخصی', icon: Settings }, { label: 'تبلیغات', icon: Megaphone }, { label: 'اطلاعیه‌ها', icon: Megaphone }, { label: 'پیام‌ها', icon: Bell }, { label: 'مرکز اعلان‌ها', icon: Activity }, { label: 'ثبت خطا و تجربه', icon: AlertCircle }, { label: 'پرونده‌های اداری', icon: FileText },
+  { label: 'پروفایل', icon: UserRound }, { label: 'تنظیمات شخصی', icon: Settings }, { label: 'تبلیغات', icon: Megaphone }, { label: 'اطلاعیه‌ها', icon: Megaphone }, { label: 'چت روم', icon: Bell }, { label: 'مرکز اعلان‌ها', icon: Activity }, { label: 'ثبت خطا و تجربه', icon: AlertCircle }, { label: 'پرونده‌های اداری', icon: FileText },
 ]
 
 function App() {
