@@ -73,3 +73,8 @@ test('welfare status changes use an admin-only RPC and show operational counts',
   assert.match(app, /منقضی‌شده/);
   assert.match(app, /بایگانی‌شده/);
 });
+
+test('welfare audit cache is invalidated after edits and status changes', () => {
+  assert.match(app, /delete next\[welfareEditingId\]/);
+  assert.match(app, /delete next\[item\.id\]/);
+});
