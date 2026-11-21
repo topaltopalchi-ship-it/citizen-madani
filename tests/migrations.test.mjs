@@ -601,7 +601,18 @@ test('admin authorization is restricted to the initially approved verified email
   assert.match(sql, /create or replace function public\.is_citizen_madani_admin\(\)/i);
   assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
   assert.match(sql, /p\.role = 'admin'[\s\S]*?p\.is_active = true/i);
-  assert.match(sql, /lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\) = 'tabrizlialtay@gmail\.com'/i);
+  assert.match(sql, /lower\(u\.email\) = 'tabrizlialtay@gmail\.com'/i);
+  assert.match(sql, /u\.email_confirmed_at is not null/i);
   assert.match(sql, /revoke all on function public\.is_citizen_madani_admin\(\) from public, anon/i);
   assert.match(sql, /grant execute on function public\.is_citizen_madani_admin\(\) to authenticated/i);
+});
+
+
+test('admin authorization additionally requires a confirmed Auth email', async () => {
+  const sql = await readMigration('20261122130000_require_confirmed_admin_email.sql');
+  assert.match(sql, /from auth\.users u/i);
+  assert.match(sql, /u\.id = p\.id/i);
+  assert.match(sql, /lower\(u\.email\) = 'tabrizlialtay@gmail\.com'/i);
+  assert.match(sql, /u\.email_confirmed_at is not null/i);
+  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
 });
