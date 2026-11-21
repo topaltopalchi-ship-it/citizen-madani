@@ -608,14 +608,8 @@ function App() {
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (sessionError) setError(sessionError.message)
-      const session = data.session
-      const nextUserId = session?.user.id ?? null
-      authIdentityRef.current = nextUserId
-      setAuthUserId(nextUserId)
-      setUserEmail(session?.user.email ?? null)
-    })
+    // Supabase emits INITIAL_SESSION through this listener; use one ordered auth source
+    // to avoid a late getSession() result overwriting a newer sign-in event.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user.id ?? null
       if (authIdentityRef.current !== nextUserId) {
