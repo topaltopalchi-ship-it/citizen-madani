@@ -33,3 +33,15 @@ test('personnel case queue supports text search and status filtering', () => {
   assert.match(app, /searchText\.includes\(personnelCaseSearch\.trim\(\)\.toLocaleLowerCase\('fa'\)\)/);
   assert.match(app, /aria-label="فیلتر وضعیت پرونده"/);
 });
+
+
+test('personnel case queue paginates beyond the initial 200 rows and loads matching audit events', async () => {
+  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /personnelCasesHasMore/);
+  assert.match(app, /loadingMorePersonnelCases/);
+  assert.match(app, /\.range\(offset, offset \+ 199\)/);
+  assert.match(app, /setPersonnelCasesHasMore\(data\.length === 200\)/);
+  assert.match(app, /\.in\('case_id', data\.map\(item => item\.id\)\)/);
+  assert.match(app, /بارگذاری ۲۰۰ پرونده بعدی/);
+  assert.match(app, /loadMorePersonnelCases/);
+});
