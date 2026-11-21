@@ -26,6 +26,12 @@ begin
     (employee_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
      'integration-b@citizen-madani.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
+  -- The Auth provisioning trigger creates new accounts as inactive. These
+  -- fixtures represent accounts explicitly approved by the manager.
+  update public.employee_profiles
+    set is_active = true
+    where id in (manager_id, employee_a, employee_b);
+
   update public.employee_profiles
     set role = 'admin'
     where id = manager_id;
