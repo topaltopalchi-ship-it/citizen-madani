@@ -597,7 +597,7 @@ function App() {
       const { data: reportData, error: reportError } = await client.from('staff_reports').select('id,reporter_id,report_type,title,body,department,occurred_at,audio_path,status,admin_response,created_at').order('created_at', { ascending: false }).limit(200)
       if (active && reportError) setError('بارگذاری گزارش‌ها انجام نشد؛ Migration ثبت خطا و تجربه را بررسی کنید.')
       if (active && reportData) setStaffReports(reportData)
-      const { data: caseData, error: caseError } = await client.from('personnel_cases').select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
+      const { data: caseData, error: caseError } = await client.from('personnel_cases').select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at').order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200)
       if (active && caseError) setError('بارگذاری پرونده‌های اداری انجام نشد؛ Migration مربوط به پرونده‌ها را بررسی کنید.')
       if (active && caseData) { setPersonnelCases(caseData); setPersonnelCasesHasMore(caseData.length === 200) }
       if (active && caseData?.length) {
@@ -1272,12 +1272,16 @@ function App() {
   const loadMorePersonnelCases = async () => {
     if (!supabase || loadingMorePersonnelCases || !personnelCasesHasMore) return
     setLoadingMorePersonnelCases(true)
-    const offset = personnelCases.length
-    const { data, error: pageError } = await supabase.from('personnel_cases')
-      .select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at')
-      .order('created_at', { ascending: false }).range(offset, offset + 199)
-    if (pageError) setError('بارگذاری پرونده‌های بیشتر انجام نشد؛ دوباره تلاش کنید.')
-    else if (data) {
+    try {
+      const offset = personnelCases.length
+      const { data, error: pageError } = await supabase.from('personnel_cases')
+        .select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at')
+        .order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + 199)
+      if (pageError) {
+        setError('بارگذاری پرونده‌های بیشتر انجام نشد؛ دوباره تلاش کنید.')
+        return
+      }
+      if (!data) return
       setPersonnelCases(current => [...current, ...data.filter(item => !current.some(existing => existing.id === item.id))])
       setPersonnelCasesHasMore(data.length === 200)
       if (data.length) {
@@ -1287,8 +1291,11 @@ function App() {
         if (eventsError) setError('پرونده‌ها بارگذاری شدند، اما تاریخچه برخی پرونده‌ها دریافت نشد.')
         else if (events) setPersonnelCaseEvents(current => [...current, ...events.filter(event => !current.some(existing => existing.id === event.id))])
       }
+    } catch {
+      setError('ارتباط برای بارگذاری پرونده‌های بیشتر برقرار نشد؛ دوباره تلاش کنید.')
+    } finally {
+      setLoadingMorePersonnelCases(false)
     }
-    setLoadingMorePersonnelCases(false)
   }
 
   const assignPersonnelCase = async (id: string, assigneeId: string) => {
