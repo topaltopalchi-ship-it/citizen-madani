@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(12);
 
 -- Exercise the real auth.users trigger, manager authorization, request trigger,
 -- deferred unique constraint, and two-row atomic assignment swap.
@@ -48,6 +48,9 @@ begin
 end;
 $setup$;
 
+update auth.users set email_confirmed_at = null where id = '00000000-0000-0000-0000-000000000001';
+select ok(not public.is_citizen_madani_admin(), 'the primary manager is denied while the Auth email is unconfirmed');
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-000000000001';
 select ok(public.is_citizen_madani_admin(), 'the approved, confirmed primary manager is authorized');
 
 update public.employee_profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000002';
