@@ -1275,10 +1275,12 @@ function App() {
     if (!supabase || loadingMorePersonnelCases || !personnelCasesHasMore) return
     setLoadingMorePersonnelCases(true)
     try {
-      const offset = personnelCases.length
+      const cursor = personnelCases[personnelCases.length - 1]
+      if (!cursor) return
       const { data, error: pageError } = await supabase.from('personnel_cases')
         .select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at')
-        .order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + 199)
+        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.gt.${cursor.id})`)
+        .order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200)
       if (pageError) {
         setError('بارگذاری پرونده‌های بیشتر انجام نشد؛ دوباره تلاش کنید.')
         return
