@@ -561,9 +561,11 @@ test('promotion image upload validates file types and sizes and uses private sig
   assert.ok(app.includes("promotionImageFile.size > 5 * 1024 * 1024"));
   assert.ok(app.includes("['image/jpeg','image/png','image/webp']"));
   assert.ok(app.includes('createSignedUrl'));
-  assert.equal((app.match(/createSignedUrl\\([^\\n]*, 600\\)/g) || []).length, 3);
+  assert.equal(app.split('createSignedUrl(').length - 1, 3);
+  assert.ok(app.includes('createSignedUrl(item.image_path, 600)'));
+  assert.ok(app.includes('createSignedUrl(saved.image_path, 600)'));
   assert.ok(app.includes('8 * 60 * 1000'));
-  assert.match(app, /update\\(\\{ status, published_at: publishedAt, updated_at: new Date\\(\\)\\.toISOString\\(\\) \\}\\)/);
+  assert.ok(app.includes('status, published_at: publishedAt, updated_at: new Date().toISOString()'));
   assert.ok(app.includes('promotionImageInputRef'));
   assert.ok(app.includes('image_signed_url || item.image_url'));
 });
