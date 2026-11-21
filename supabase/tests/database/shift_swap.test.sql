@@ -51,10 +51,10 @@ $setup$;
 select ok(public.is_citizen_madani_admin(), 'the approved, confirmed primary manager is authorized');
 
 update public.employee_profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000002';
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+do $ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true); end $;
 select ok(not public.is_citizen_madani_admin(), 'a different active admin profile is denied');
 update public.employee_profiles set role = 'employee' where id = '00000000-0000-0000-0000-000000000002';
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+do $ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true); end $;
 
 select ok(
   (select condeferrable
