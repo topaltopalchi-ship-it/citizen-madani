@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 29, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 30, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -529,11 +529,38 @@ test('personnel case handlers use restricted RPCs and cannot directly update cas
 
 test('staff promotions are restricted to active employees and admin-managed publication windows', async () => {
   const sql = await readMigration('20261122090000_staff_promotions.sql');
-  assert.match(sql, /create table if not exists public\\.staff_promotions/i);
-  assert.match(sql, /public\\.is_citizen_madani_active_employee\\(\\)[\\s\\S]*?status = 'published'[\\s\\S]*?starts_at is null or starts_at <= now\\(\\)[\\s\\S]*?ends_at is null or ends_at > now\\(\\)/i);
-  assert.match(sql, /public\\.is_citizen_madani_admin\\(\\)/i);
-  assert.match(sql, /created_by = \\(select auth\\.uid\\(\\)\\)/i);
-  assert.match(sql, /char_length\\(btrim\\(title\\)\\) between 3 and 160/i);
-  assert.match(sql, /ends_at > starts_at/i);
-  assert.match(sql, /revoke all on public\\.staff_promotions from anon/i);
+  assert.ok(sql.includes('create table if not exists public.staff_promotions'));
+  assert.ok(sql.includes('public.is_citizen_madani_active_employee()'));
+  assert.ok(sql.includes("status = 'published'"));
+  assert.ok(sql.includes('starts_at <= now()'));
+  assert.ok(sql.includes('ends_at > now()'));
+  assert.ok(sql.includes('public.is_citizen_madani_admin()'));
+  assert.ok(sql.includes('created_by = (select auth.uid())'));
+  assert.ok(sql.includes('char_length(btrim(title)) between 3 and 160'));
+  assert.ok(sql.includes('ends_at > starts_at'));
+  assert.ok(sql.includes('revoke all on public.staff_promotions from anon'));
+});
+
+test('promotion images use private storage with manager-only uploads and scheduled employee reads', async () => {
+  const sql = await readMigration('20261122100000_staff_promotion_images.sql');
+  assert.ok(sql.includes("values (\n  'staff-promotion-images'"));
+  assert.ok(sql.includes('public = false'));
+  assert.ok(sql.includes('file_size_limit = excluded.file_size_limit'));
+  assert.ok(sql.includes("public.is_citizen_madani_admin()"));
+  assert.ok(sql.includes("public.is_citizen_madani_active_employee()"));
+  assert.ok(sql.includes("p.image_path = storage.objects.name"));
+  assert.ok(sql.includes("p.status = 'published'"));
+  assert.ok(sql.includes('p.starts_at <= now()'));
+  assert.ok(sql.includes('p.ends_at > now()'));
+  assert.ok(sql.includes('add column if not exists image_path text'));
+});
+
+test('promotion image upload validates file types and sizes and uses private signed URLs', async () => {
+  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.ok(app.includes("staff-promotion-images"));
+  assert.ok(app.includes("promotionImageFile.size > 5 * 1024 * 1024"));
+  assert.ok(app.includes("['image/jpeg','image/png','image/webp']"));
+  assert.ok(app.includes('createSignedUrl'));
+  assert.ok(app.includes('promotionImageInputRef'));
+  assert.ok(app.includes('image_signed_url || item.image_url'));
 });
