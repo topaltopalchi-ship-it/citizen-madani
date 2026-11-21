@@ -10,6 +10,11 @@ test('switching authenticated identities clears the previous account role and pr
   assert.match(app, /if \(authIdentityRef\.current !== nextUserId\) \{[\s\S]*?setProfile\(null\)[\s\S]*?setRequests\(\[\]\)[\s\S]*?setInboxMessages\(\[\]\)[\s\S]*?setAuditEntries\(\[\]\)/)
 })
 
+test('auth initialization uses the ordered Supabase session listener without a stale getSession race', () => {
+  assert.match(app, /supabase\.auth\.onAuthStateChange/)
+  assert.doesNotMatch(app, /supabase\.auth\.getSession\(\)/)
+})
+
 test('profile and role data loads are tied to the verified current auth identity', () => {
   assert.match(app, /if \(!supabase \|\| !authUserId\) return/)
   assert.match(app, /if \(!userId \|\| userId !== authUserId\) return/)
