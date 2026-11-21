@@ -44,6 +44,8 @@ function App() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [authUserId, setAuthUserId] = useState<string | null>(null)
+  const authIdentityRef = useRef<string | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [colleagues, setColleagues] = useState<Profile[]>([])
   const [requests, setRequests] = useState<ExchangeRequest[]>([])
@@ -608,23 +610,56 @@ function App() {
     if (!supabase) return
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (sessionError) setError(sessionError.message)
-      setUserEmail(data.session?.user.email ?? null)
+      const session = data.session
+      const nextUserId = session?.user.id ?? null
+      authIdentityRef.current = nextUserId
+      setAuthUserId(nextUserId)
+      setUserEmail(session?.user.email ?? null)
     })
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user.id ?? null
+      if (authIdentityRef.current !== nextUserId) {
+        authIdentityRef.current = nextUserId
+        // Never carry a previous account's role or private data into a new session.
+        setProfile(null)
+        setPage('خانه')
+        setRequests([])
+        setColleagues([])
+        setSelectedContact(null)
+        setThreadMessages([])
+        setInboxMessages([])
+        setNotifications([])
+        setStaffReports([])
+        setPersonnelCases([])
+        setPersonnelCaseEvents([])
+        setAuditEntries([])
+        setPortalSettingsAudit([])
+        setStaffPromotions([])
+        setWelfarePartners([])
+        setCommunityListings([])
+        setCompensationUpdates([])
+        setWorkShifts([])
+        setShiftChangeRequests([])
+        seenIncomingMessageIds.current.clear()
+        setMessageDraft('')
+        setUnreadCount(0)
+        threadLoadSequence.current += 1
+        setThreadLoading(false)
+      }
+      setAuthUserId(nextUserId)
       setUserEmail(session?.user.email ?? null)
-      if (!session) { setProfile(null); setRequests([]); setSelectedContact(null); setThreadMessages([]); setInboxMessages([]); setNotifications([]); seenIncomingMessageIds.current.clear(); setMessageDraft(''); setUnreadCount(0); threadLoadSequence.current += 1; setThreadLoading(false) }
     })
     return () => listener.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
-    if (!supabase || !userEmail) return
+    if (!supabase || !authUserId) return
     const client = supabase
     let active = true
     const load = async () => {
       const { data: userData } = await client.auth.getUser()
       const userId = userData.user?.id
-      if (!userId) return
+      if (!userId || userId !== authUserId) return
       const [profileResult, peopleResult, requestResult] = await Promise.all([
         client.from('employee_profiles').select('id,display_name,department,job_title,role,is_active').eq('id', userId).maybeSingle(),
         client.from('employee_profiles').select('id,display_name,department,job_title,is_active').order('display_name'),
@@ -728,7 +763,7 @@ function App() {
     }
     load()
     return () => { active = false }
-  }, [userEmail, profile?.role])
+  }, [authUserId, profile?.role])
 
   useEffect(() => {
     if (!supabase || !profile?.id) return
