@@ -40,6 +40,12 @@ function App() {
   const [showLogin, setShowLogin] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [registerFirstName, setRegisterFirstName] = useState('')
+  const [registerLastName, setRegisterLastName] = useState('')
+  const [registerDepartment, setRegisterDepartment] = useState('')
+  const [registerJobTitle, setRegisterJobTitle] = useState('')
+  const [registerPhoto, setRegisterPhoto] = useState<File | null>(null)
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -864,6 +870,62 @@ function App() {
     if (loginError) setError('ورود انجام نشد. ایمیل و رمز عبور را بررسی کنید.')
     else { setShowLogin(false); setPassword(''); setMessage('با موفقیت وارد سامانه شدید.') }
     setBusy(false)
+  }
+
+  const registerEmployee = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+    if (!registerPhoto) { setError('انتخاب عکس پروفایل الزامی است.'); return }
+    if (!registerPhoto.type.match(/^image\\/(jpeg|png|webp)$/) || registerPhoto.size > 5 * 1024 * 1024) {
+      setError('عکس باید JPG، PNG یا WebP و حداکثر ۵ مگابایت باشد.'); return
+    }
+    if (registerFirstName.trim().length < 1 || registerLastName.trim().length < 1 || registerDepartment.trim().length < 2 || registerJobTitle.trim().length < 2 || password.length < 8) {
+      setError('همه فیلدها را کامل کنید؛ رمز عبور حداقل ۸ نویسه باشد.'); return
+    }
+    setBusy(true); setError(''); setMessage('')
+    try {
+      let userId: string | undefined
+      const { data: current } = await supabase.auth.getSession()
+      if (current.session?.user) {
+        userId = current.session.user.id
+      } else {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { display_name: registerFirstName.trim() + ' ' + registerLastName.trim() }, emailRedirectTo: window.location.origin },
+        })
+        if (signUpError) throw signUpError
+        userId = data.user?.id
+        if (!data.session) {
+          setMessage('حساب اولیه ساخته شد. ایمیل تأیید را باز کنید؛ سپس با همین ایمیل و رمز وارد شوید و فرم ثبت‌نام را دوباره برای تکمیل اطلاعات ارسال کنید.')
+          setAuthMode('register')
+          setBusy(false)
+          return
+        }
+      }
+      if (!userId) throw new Error('شناسه حساب دریافت نشد.')
+      const extension = registerPhoto.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const photoPath = userId + '/profile-' + Date.now() + '.' + extension
+      const { error: uploadError } = await supabase.storage.from('employee-profile-photos').upload(photoPath, registerPhoto, { contentType: registerPhoto.type, upsert: false })
+      if (uploadError) throw uploadError
+      const { error: submitError } = await supabase.rpc('submit_employee_registration', {
+        p_first_name: registerFirstName.trim(),
+        p_last_name: registerLastName.trim(),
+        p_department: registerDepartment.trim(),
+        p_job_title: registerJobTitle.trim(),
+        p_avatar_path: photoPath,
+      })
+      if (submitError) throw submitError
+      setMessage('ثبت‌نام شما تکمیل شد و برای تأیید مدیر ارسال شد. تا زمان تأیید، دسترسی به بخش‌های داخلی فعال نیست.')
+      setAuthMode('login')
+      setRegisterPhoto(null)
+      setPassword('')
+      setShowLogin(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ثبت‌نام انجام نشد. اطلاعات و اتصال را بررسی کنید.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const changePassword = async (e: FormEvent) => {
@@ -1982,7 +2044,7 @@ function App() {
         <footer className="footer">شهروند مدنی <span>·</span> سامانه جامعه دیجیتال کارکنان بیمارستان مدنی</footer>
       </main>
     </div>
-    {showLogin && <div className="modal-backdrop" onClick={() => setShowLogin(false)}><form className="login-modal" onSubmit={login} onClick={e => e.stopPropagation()}><button type="button" className="close-btn" onClick={() => setShowLogin(false)} aria-label="بستن"><X /></button><div className="login-visual"><div className="login-visual-mark"><Building2 size={34}/></div><span>جامعه دیجیتال کارکنان</span><strong>شهروند مدنی</strong><small>ارتباط آسان‌تر، همکاری مؤثرتر</small><div className="login-orbit login-orbit-one"/><div className="login-orbit login-orbit-two"/></div><div className="login-form-heading"><div className="modal-icon"><ShieldCheck /></div><div><h2>خوش آمدید</h2><p>برای ورود به فضای اختصاصی کارکنان، اطلاعات حساب سازمانی خود را وارد کنید.</p></div></div><label htmlFor="login-email">ایمیل سازمانی</label><input id="login-email" type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@hospital.ir" /><label htmlFor="login-password">رمز عبور</label><input id="login-password" type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور" /><button className="primary-btn full" disabled={busy || !configured}>{busy ? 'در حال بررسی...' : 'ورود امن به سامانه'}</button><small>ساخت و تأیید حساب کارکنان توسط مسئول سامانه انجام می‌شود.</small></form></div>}
+    {showLogin && <div className="modal-backdrop" onClick={() => setShowLogin(false)}><form className="login-modal" onSubmit={authMode === 'login' ? login : registerEmployee} onClick={e => e.stopPropagation()}><button type="button" className="close-btn" onClick={() => setShowLogin(false)} aria-label="بستن"><X /></button><div className="login-visual"><div className="login-visual-mark"><Building2 size={34}/></div><span>جامعه دیجیتال کارکنان</span><strong>شهروند مدنی</strong><small>ارتباط آسان‌تر، همکاری مؤثرتر</small><div className="login-orbit login-orbit-one"/><div className="login-orbit login-orbit-two"/></div><div className="login-form-heading"><div className="modal-icon"><ShieldCheck /></div><div><h2>{authMode === 'login' ? 'خوش آمدید' : 'ثبت‌نام همکار جدید'}</h2><p>{authMode === 'login' ? 'برای ورود به فضای اختصاصی کارکنان، اطلاعات حساب خود را وارد کنید.' : 'همه اطلاعات و عکس پروفایل الزامی است. حساب پس از تأیید مدیر فعال می‌شود.'}</p></div></div><label htmlFor="login-email">ایمیل</label><input id="login-email" type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@hospital.ir" />{authMode === 'register' && <><label htmlFor="register-first-name">نام</label><input id="register-first-name" required maxLength={80} value={registerFirstName} onChange={e=>setRegisterFirstName(e.target.value)} /><label htmlFor="register-last-name">نام خانوادگی</label><input id="register-last-name" required maxLength={100} value={registerLastName} onChange={e=>setRegisterLastName(e.target.value)} /><label htmlFor="register-department">بخش بیمارستانی</label><input id="register-department" required minLength={2} maxLength={120} value={registerDepartment} onChange={e=>setRegisterDepartment(e.target.value)} placeholder="مثلاً اورژانس" /><label htmlFor="register-job-title">سمت</label><input id="register-job-title" required minLength={2} maxLength={120} value={registerJobTitle} onChange={e=>setRegisterJobTitle(e.target.value)} placeholder="مثلاً پرستار" /><label htmlFor="register-photo">عکس پروفایل (اجباری، حداکثر ۵ مگابایت)</label><input id="register-photo" type="file" accept="image/jpeg,image/png,image/webp" required={!registerPhoto} onChange={e=>setRegisterPhoto(e.target.files?.[0] || null)} /></>}<label htmlFor="login-password">رمز عبور {authMode === 'register' ? '(حداقل ۸ نویسه)' : ''}</label><input id="login-password" type="password" required minLength={authMode === 'register' ? 8 : undefined} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور" /><button className="primary-btn full" disabled={busy || !configured}>{busy ? 'لطفاً صبر کنید...' : authMode === 'login' ? 'ورود امن به سامانه' : 'ثبت‌نام و ارسال برای تأیید'}</button><button type="button" className="small-outline full" onClick={()=>{setAuthMode(authMode === 'login' ? 'register' : 'login');setError('');setMessage('')}}>{authMode === 'login' ? 'ساخت حساب کارکنان' : 'بازگشت به ورود'}</button>{error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}<small>حساب‌های تازه تا تأیید مدیر غیرفعال می‌مانند.</small></form></div>}
   </div>
 }
 
