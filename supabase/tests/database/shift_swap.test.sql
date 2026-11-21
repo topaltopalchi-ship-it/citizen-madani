@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(11);
 
 -- Exercise the real auth.users trigger, manager authorization, request trigger,
 -- deferred unique constraint, and two-row atomic assignment swap.
@@ -20,7 +20,7 @@ begin
     email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
   ) values
     (manager_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-     'integration-manager@citizen-madani.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
+     'tabrizlialtay@gmail.com', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
     (employee_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
      'integration-a@citizen-madani.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
     (employee_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -47,6 +47,14 @@ begin
     where id = request_id;
 end;
 $setup$;
+
+select ok(public.is_citizen_madani_admin(), 'the approved, confirmed primary manager is authorized');
+
+update public.employee_profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000002';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select ok(not public.is_citizen_madani_admin(), 'a different active admin profile is denied');
+update public.employee_profiles set role = 'employee' where id = '00000000-0000-0000-0000-000000000002';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 
 select ok(
   (select condeferrable
