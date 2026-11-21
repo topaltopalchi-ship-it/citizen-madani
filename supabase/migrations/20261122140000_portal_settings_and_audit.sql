@@ -84,7 +84,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.audit_portal_settings_changes() from public, anon, authenticated;
 
