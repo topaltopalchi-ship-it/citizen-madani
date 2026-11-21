@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 35, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 36, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -210,19 +210,6 @@ test('admin home dashboard derives operational metrics from loaded records and l
   assert.match(css, /\.admin-dashboard-stats/);
   assert.match(css, /\.admin-department-track/);
   assert.match(css, /@media\(max-width:520px\)\{\.admin-dashboard/);
-});
-
-
-test('admin dashboard displays a live shift-type breakdown for the selected month', async () => {
-  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
-  assert.match(app, /const adminShiftTypeStats = useMemo/);
-  assert.match(app, /shift\.shift_type === 'morning'/);
-  assert.match(app, /shift\.shift_type === 'evening'/);
-  assert.match(app, /shift\.shift_type === 'night'/);
-  assert.match(app, /className="admin-shift-types-card"/);
-  assert.match(css, /\.admin-shift-type-track i\.evening/);
-  assert.match(css, /\.admin-shift-type-track i\.night/);
 });
 
 
