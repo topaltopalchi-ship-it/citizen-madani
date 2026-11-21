@@ -38,3 +38,17 @@ test('management workspace shows live operational summary cards', () => {
   assert.match(app, /value=\{String\(unreadNotificationCount\)\}/)
   assert.match(app, /بر اساس فهرست بارگذاری‌شده/)
 })
+
+
+test('authorized managers can edit portal identity, homepage copy and contact details', () => {
+  assert.match(app, /className="portal-settings-form"/);
+  assert.match(app, /savePortalSettings/);
+  assert.match(app, /update_portal_settings/);
+  assert.match(app, /portalSettings\?\.app_name/);
+  assert.match(app, /portalSettings\?\.welcome_title/);
+  assert.match(app, /portalSettings\?\.welcome_message/);
+  assert.match(app, /portalContactPhone/);
+  assert.match(app, /portalContactEmail/);
+  assert.match(app, /portalContactAddress/);
+  assert.match(styles, /\.portal-settings-grid/);
+});
