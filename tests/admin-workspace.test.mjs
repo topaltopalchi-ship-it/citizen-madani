@@ -28,3 +28,13 @@ test('management workspace has responsive visual styling', () => {
   assert.match(styles, /\.admin-workspace-grid/)
   assert.match(styles, /@media\(max-width:650px\)[\s\S]*?\.admin-mode-toggle/)
 })
+
+
+test('management workspace shows live operational summary cards', () => {
+  assert.match(app, /className="stats-grid admin-workspace-stats"/)
+  assert.match(app, /value=\{String\(activeEmployeeCount\)\}/)
+  assert.match(app, /value=\{String\(pendingExchangeRequests\.length\)\}/)
+  assert.match(app, /value=\{String\(publishedAnnouncementCount\)\}/)
+  assert.match(app, /value=\{String\(unreadNotificationCount\)\}/)
+  assert.match(app, /بر اساس فهرست بارگذاری‌شده/)
+})
