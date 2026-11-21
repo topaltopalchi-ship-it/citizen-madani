@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+
+test('management workspace is available only through the admin role', () => {
+  assert.match(app, /const isAdmin = profile\?\.role === 'admin'/)
+  assert.match(app, /\Q{page === 'مدیریت سامانه' &&\E[\s\S]*?!isAdmin[\s\S]*?دسترسی مدیریتی ندارید/)
+  assert.match(app, /\Q...(isAdmin ? [{ label: 'مدیریت سامانه' as Page, icon: ShieldCheck }] : [])\E/)
+})
+
+test('authorized managers can switch between management and employee home', () => {
+  assert.match(app, /page === 'مدیریت سامانه' \? 'خانه' : 'مدیریت سامانه'/)
+  assert.match(app, /رفتن به نسخه کارکنان/)
+})
+
+test('management workspace links to existing administration modules', () => {
+  for (const page of ['مدیریت کارکنان', 'مدیریت درخواست‌ها', 'اطلاعیه‌ها', 'امور رفاهی', 'بازارچه و آگهی‌ها', 'حقوق و کارانه', 'پرونده‌های اداری', 'سجل فعالیت‌ها']) {
+    assert.ok(app.includes(`go('${page}')`), `missing management shortcut: ${page}`)
+  }
+})
+
+test('management workspace has responsive visual styling', () => {
+  assert.match(styles, /\.admin-workspace-panel/)
+  assert.match(styles, /\.admin-workspace-grid/)
+  assert.match(styles, /@media\(max-width:650px\)[\s\S]*?\.admin-mode-toggle/)
+})
