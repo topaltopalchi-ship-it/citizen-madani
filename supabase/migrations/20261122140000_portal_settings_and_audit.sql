@@ -47,6 +47,8 @@ create policy "Admins can read portal settings audit"
 on public.portal_settings_audit for select to authenticated
 using (public.is_citizen_madani_admin());
 
+revoke all on function public.audit_portal_settings_changes() from public, anon, authenticated;
+
 create or replace function public.audit_portal_settings_changes()
 returns trigger
 language plpgsql
