@@ -504,13 +504,13 @@ test('personnel case audit history is append-only for authenticated clients', as
 
 test('personnel case assignment is admin-controlled and visible only to case participants', async () => {
   const sql = await readMigration('20261122050000_personnel_case_assignment.sql');
-  assert.match(sql, /add column if not exists assigned_to uuid references public\\.employee_profiles/i);
-  assert.match(sql, /grant update \\(status, admin_response, reviewed_by, reviewed_at, updated_at, assigned_to\\)/i);
-  assert.match(sql, /create policy "Owners assignees and admins read personnel cases"[\\s\\S]*?assigned_to = auth\\.uid\\(\\)/i);
+  assert.match(sql, /add column if not exists assigned_to uuid references public\.employee_profiles/i);
+  assert.match(sql, /grant update \(status, admin_response, reviewed_by, reviewed_at, updated_at, assigned_to\)/i);
+  assert.match(sql, /create policy "Owners assignees and admins read personnel cases"[\s\S]*?assigned_to = auth\.uid\(\)/i);
   assert.match(sql, /create policy "Case participants and admins read case history"/i);
-  assert.match(sql, /event_type in \\('created','status_changed','response_updated','assigned'\\)/i);
-  assert.match(sql, /old\\.assigned_to is distinct from new\\.assigned_to/i);
-  assert.match(sql, /security definer[\\s\\S]*?set search_path = ''/i);
+  assert.match(sql, /event_type in \('created','status_changed','response_updated','assigned'\)/i);
+  assert.match(sql, /old\.assigned_to is distinct from new\.assigned_to/i);
+  assert.match(sql, /security definer[\s\S]*?set search_path = ''/i);
 });
 
 
