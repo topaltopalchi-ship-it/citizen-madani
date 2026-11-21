@@ -629,4 +629,5 @@ test('portal settings are employee-readable but manager-editable only through a 
   assert.match(sql, /after update on public\.portal_settings/i);
   assert.match(sql, /revoke all on function public\.update_portal_settings/i);
   assert.match(sql, /grant execute on function public\.update_portal_settings/i);
+  assert.match(sql, /revoke all on function public\.audit_portal_settings_changes\(\) from public, anon, authenticated/i);
 });
