@@ -15,7 +15,7 @@ begin
     raise exception 'admin access required' using errcode = '42501';
   end if;
 
-  if p_status not in ('draft', 'published', 'archived') then
+  if p_status is null or p_status not in ('draft', 'published', 'archived') then
     raise exception 'invalid welfare partner status' using errcode = '22023';
   end if;
 
