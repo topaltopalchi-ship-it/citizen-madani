@@ -1074,8 +1074,8 @@ function App() {
     const imageUrl = promotionImageUrl.trim(), destinationUrl = promotionDestinationUrl.trim()
     if (promotionImageFile && (!['image/jpeg','image/png','image/webp'].includes(promotionImageFile.type) || promotionImageFile.size > 5 * 1024 * 1024)) { setError('تصویر باید JPG، PNG یا WebP و حداکثر ۵ مگابایت باشد.'); return }
     if (title.length < 3 || !body) { setError('عنوان و توضیحات تبلیغ را کامل کنید.'); return }
-    if (imageUrl && !/^https?:\\/\\//i.test(imageUrl)) { setError('آدرس تصویر باید با http:// یا https:// شروع شود.'); return }
-    if (destinationUrl && !/^https?:\\/\\//i.test(destinationUrl)) { setError('لینک مقصد باید با http:// یا https:// شروع شود.'); return }
+    if (imageUrl && !/^https?:\/\//i.test(imageUrl)) { setError('آدرس تصویر باید با http:// یا https:// شروع شود.'); return }
+    if (destinationUrl && !/^https?:\/\//i.test(destinationUrl)) { setError('لینک مقصد باید با http:// یا https:// شروع شود.'); return }
     if (promotionStartsAt && promotionEndsAt && new Date(promotionEndsAt) <= new Date(promotionStartsAt)) { setError('زمان پایان باید بعد از زمان شروع باشد.'); return }
     setBusy(true); setError(''); setMessage('')
     const previousImagePath = editingPromotionId ? staffPromotions.find(item => item.id === editingPromotionId)?.image_path || null : null
