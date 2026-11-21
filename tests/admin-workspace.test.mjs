@@ -52,3 +52,12 @@ test('authorized managers can edit portal identity, homepage copy and contact de
   assert.match(app, /portalContactAddress/);
   assert.match(styles, /\.portal-settings-grid/);
 });
+
+
+test('employees see administrator-configured support contact details on the homepage', () => {
+  assert.match(app, /portal-contact-card/);
+  assert.match(app, /راه‌های ارتباط با پشتیبانی/);
+  assert.match(app, /mailto:/);
+  assert.match(app, /tel:/);
+  assert.match(styles, /\.portal-contact-card/);
+});
