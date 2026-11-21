@@ -17,7 +17,7 @@ type EmployeeNotification = { id: string; recipient_id: string; notification_typ
 type WelfarePartner = { id: string; created_by: string; name: string; category: string; benefit_type: string; description: string; discount_percent: number | null; installment_terms: string | null; offer_details: string | null; address: string | null; city: string | null; phone: string | null; website_url: string | null; usage_instructions: string | null; starts_at: string | null; ends_at: string | null; status: 'draft' | 'published' | 'archived'; published_at: string | null; created_at: string }
 type CommunityListing = { id: string; owner_id: string; listing_type: 'advertisement' | 'used_item' | 'department_transfer' | 'marketplace'; title: string; description: string; category: string; price_toman: number | null; item_condition: 'new' | 'used' | 'like_new' | null; current_department: string | null; desired_department: string | null; preferred_shift: 'morning' | 'evening' | 'night' | 'any' | null; status: 'pending' | 'approved' | 'rejected' | 'closed'; moderation_note: string | null; created_at: string; updated_at: string; expires_at: string }
 type CompensationUpdate = { id: string; created_by: string; update_type: 'salary' | 'karaneh' | 'overtime' | 'benefits' | 'other'; title: string; body: string; related_month: string | null; status: 'draft' | 'published'; published_at: string | null; created_at: string }
-type StaffPromotion = { id: string; created_by: string; title: string; body: string; image_url: string | null; destination_url: string | null; starts_at: string | null; ends_at: string | null; status: 'draft' | 'published' | 'archived'; published_at: string | null; created_at: string; updated_at: string }
+type StaffPromotion = { id: string; created_by: string; title: string; body: string; image_url: string | null; image_path: string | null; image_signed_url?: string | null; destination_url: string | null; starts_at: string | null; ends_at: string | null; status: 'draft' | 'published' | 'archived'; published_at: string | null; created_at: string; updated_at: string }
 
 const units = ['اورژانس', 'داخلی', 'جراحی', 'ICU', 'آزمایشگاه', 'رادیولوژی', 'داروخانه', 'پذیرش', 'سایر']
 
@@ -52,6 +52,8 @@ function App() {
   const [promotionTitle, setPromotionTitle] = useState('')
   const [promotionBody, setPromotionBody] = useState('')
   const [promotionImageUrl, setPromotionImageUrl] = useState('')
+  const [promotionImageFile, setPromotionImageFile] = useState<File | null>(null)
+  const promotionImageInputRef = useRef<HTMLInputElement | null>(null)
   const [promotionDestinationUrl, setPromotionDestinationUrl] = useState('')
   const [promotionStartsAt, setPromotionStartsAt] = useState('')
   const [promotionEndsAt, setPromotionEndsAt] = useState('')
@@ -597,9 +599,16 @@ function App() {
       const { data: announcementData, error: announcementError } = await client.from('announcements').select('id,title,body,priority,is_published,created_at,published_at').order('created_at', { ascending: false })
       if (active && announcementError) setError(announcementError.message)
       if (active && announcementData) setAnnouncements(announcementData)
-      const { data: promotionData, error: promotionError } = await client.from('staff_promotions').select('id,created_by,title,body,image_url,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
+      const { data: promotionData, error: promotionError } = await client.from('staff_promotions').select('id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').order('created_at', { ascending: false }).limit(200)
       if (active && promotionError) setError('بارگذاری تبلیغات انجام نشد؛ Migration تبلیغات کارکنان را بررسی کنید.')
-      if (active && promotionData) setStaffPromotions(promotionData as StaffPromotion[])
+      if (active && promotionData) {
+        const withImages = await Promise.all((promotionData as StaffPromotion[]).map(async item => {
+          if (!item.image_path) return item
+          const { data: signed } = await client.storage.from('staff-promotion-images').createSignedUrl(item.image_path, 3600)
+          return { ...item, image_signed_url: signed?.signedUrl || null }
+        }))
+        if (active) setStaffPromotions(withImages)
+      }
       const { data: welfareData, error: welfareError } = await client.from('welfare_partners').select('id,created_by,name,category,benefit_type,description,discount_percent,installment_terms,offer_details,address,city,phone,website_url,usage_instructions,starts_at,ends_at,status,published_at,created_at').order('created_at', { ascending: false }).limit(300)
       if (active && welfareError) setError('بارگذاری قراردادهای رفاهی انجام نشد؛ Migration امور رفاهی را بررسی کنید.')
       if (active && welfareData) setWelfarePartners(welfareData as WelfarePartner[])
@@ -1048,11 +1057,11 @@ function App() {
     setBusy(false)
   }
 
-  const resetPromotionForm = () => { setEditingPromotionId(null); setPromotionTitle(''); setPromotionBody(''); setPromotionImageUrl(''); setPromotionDestinationUrl(''); setPromotionStartsAt(''); setPromotionEndsAt('') }
+  const resetPromotionForm = () => { setEditingPromotionId(null); setPromotionTitle(''); setPromotionBody(''); setPromotionImageUrl(''); setPromotionImageFile(null); if (promotionImageInputRef.current) promotionImageInputRef.current.value = ''; setPromotionDestinationUrl(''); setPromotionStartsAt(''); setPromotionEndsAt('') }
 
   const beginPromotionEdit = (item: StaffPromotion) => {
     if (!isAdmin) return
-    setEditingPromotionId(item.id); setPromotionTitle(item.title); setPromotionBody(item.body); setPromotionImageUrl(item.image_url || ''); setPromotionDestinationUrl(item.destination_url || '')
+    setEditingPromotionId(item.id); setPromotionTitle(item.title); setPromotionBody(item.body); setPromotionImageUrl(item.image_url || ''); setPromotionImageFile(null); if (promotionImageInputRef.current) promotionImageInputRef.current.value = ''; setPromotionDestinationUrl(item.destination_url || '')
     setPromotionStartsAt(item.starts_at ? new Date(new Date(item.starts_at).getTime() - new Date(item.starts_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '')
     setPromotionEndsAt(item.ends_at ? new Date(new Date(item.ends_at).getTime() - new Date(item.ends_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '')
     setError(''); setMessage('')
@@ -1063,18 +1072,37 @@ function App() {
     if (!supabase || !isAdmin || !profile) return
     const title = promotionTitle.trim(), body = promotionBody.trim()
     const imageUrl = promotionImageUrl.trim(), destinationUrl = promotionDestinationUrl.trim()
+    if (promotionImageFile && (!['image/jpeg','image/png','image/webp'].includes(promotionImageFile.type) || promotionImageFile.size > 5 * 1024 * 1024)) { setError('تصویر باید JPG، PNG یا WebP و حداکثر ۵ مگابایت باشد.'); return }
     if (title.length < 3 || !body) { setError('عنوان و توضیحات تبلیغ را کامل کنید.'); return }
     if (imageUrl && !/^https?:\\/\\//i.test(imageUrl)) { setError('آدرس تصویر باید با http:// یا https:// شروع شود.'); return }
     if (destinationUrl && !/^https?:\\/\\//i.test(destinationUrl)) { setError('لینک مقصد باید با http:// یا https:// شروع شود.'); return }
     if (promotionStartsAt && promotionEndsAt && new Date(promotionEndsAt) <= new Date(promotionStartsAt)) { setError('زمان پایان باید بعد از زمان شروع باشد.'); return }
     setBusy(true); setError(''); setMessage('')
-    const payload = { title, body, image_url: imageUrl || null, destination_url: destinationUrl || null, updated_at: new Date().toISOString(), starts_at: promotionStartsAt ? new Date(promotionStartsAt).toISOString() : null, ends_at: promotionEndsAt ? new Date(promotionEndsAt).toISOString() : null }
+    const previousImagePath = editingPromotionId ? staffPromotions.find(item => item.id === editingPromotionId)?.image_path || null : null
+    let uploadedImagePath: string | null = null
+    if (promotionImageFile) {
+      const extension = promotionImageFile.type === 'image/jpeg' ? 'jpg' : promotionImageFile.type === 'image/png' ? 'png' : 'webp'
+      uploadedImagePath = `${profile.id}/${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage.from('staff-promotion-images').upload(uploadedImagePath, promotionImageFile, { contentType: promotionImageFile.type, upsert: false })
+      if (uploadError) { setError('آپلود تصویر انجام نشد؛ دسترسی فضای ذخیره‌سازی را بررسی کنید.'); setBusy(false); return }
+    }
+    const payload = { title, body, image_url: imageUrl || null, image_path: uploadedImagePath || previousImagePath, destination_url: destinationUrl || null, updated_at: new Date().toISOString(), starts_at: promotionStartsAt ? new Date(promotionStartsAt).toISOString() : null, ends_at: promotionEndsAt ? new Date(promotionEndsAt).toISOString() : null }
+    const selectedFields = 'id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at'
     const query = editingPromotionId
       ? supabase.from('staff_promotions').update(payload).eq('id', editingPromotionId)
       : supabase.from('staff_promotions').insert({ ...payload, created_by: profile.id, status: 'draft' })
-    const { data, error: saveError } = await query.select('id,created_by,title,body,image_url,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').single()
-    if (saveError) setError('ذخیره تبلیغ انجام نشد؛ دسترسی مدیر و تنظیم پایگاه داده را بررسی کنید.')
-    else { setStaffPromotions(current => editingPromotionId ? current.map(item => item.id === data.id ? data as StaffPromotion : item) : [data as StaffPromotion, ...current]); resetPromotionForm(); setMessage(editingPromotionId ? 'تبلیغ ویرایش شد.' : 'تبلیغ به‌صورت پیش‌نویس ذخیره شد.') }
+    const { data, error: saveError } = await query.select(selectedFields).single()
+    if (saveError) {
+      if (uploadedImagePath) await supabase.storage.from('staff-promotion-images').remove([uploadedImagePath])
+      setError('ذخیره تبلیغ انجام نشد؛ دسترسی مدیر و تنظیم پایگاه داده را بررسی کنید.')
+    } else {
+      const saved = data as StaffPromotion
+      const { data: signed } = saved.image_path ? await supabase.storage.from('staff-promotion-images').createSignedUrl(saved.image_path, 3600) : { data: null }
+      const next = { ...saved, image_signed_url: signed?.signedUrl || null }
+      setStaffPromotions(current => editingPromotionId ? current.map(item => item.id === data.id ? next : item) : [next, ...current])
+      if (uploadedImagePath && previousImagePath && uploadedImagePath !== previousImagePath) await supabase.storage.from('staff-promotion-images').remove([previousImagePath])
+      resetPromotionForm(); setMessage(editingPromotionId ? 'تبلیغ ویرایش شد.' : 'تبلیغ به‌صورت پیش‌نویس ذخیره شد.')
+    }
     setBusy(false)
   }
 
@@ -1082,7 +1110,7 @@ function App() {
     if (!supabase || !isAdmin) return
     setBusy(true); setError(''); setMessage('')
     const publishedAt = status === 'published' ? (item.published_at || new Date().toISOString()) : item.published_at
-    const { data, error: updateError } = await supabase.from('staff_promotions').update({ status, published_at: publishedAt }).eq('id', item.id).select('id,created_by,title,body,image_url,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').single()
+    const { data, error: updateError } = await supabase.from('staff_promotions').update({ status, published_at: publishedAt }).eq('id', item.id).select('id,created_by,title,body,image_url,image_path,destination_url,starts_at,ends_at,status,published_at,created_at,updated_at').single()
     if (updateError) setError('تغییر وضعیت تبلیغ انجام نشد.')
     else { setStaffPromotions(current => current.map(row => row.id === item.id ? data as StaffPromotion : row)); setMessage(status === 'published' ? 'تبلیغ منتشر شد.' : status === 'archived' ? 'تبلیغ بایگانی شد.' : 'تبلیغ به پیش‌نویس برگشت.') }
     setBusy(false)
@@ -1662,12 +1690,13 @@ function App() {
             {isAdmin && <form className="promotion-form" onSubmit={savePromotion}><div className="promotion-form-heading"><h3>{editingPromotionId ? 'ویرایش تبلیغ' : 'ثبت تبلیغ جدید'}</h3>{editingPromotionId && <button type="button" className="small-outline" onClick={resetPromotionForm}>لغو ویرایش</button>}</div>
               <label htmlFor="promotion-title">عنوان تبلیغ</label><input id="promotion-title" required minLength={3} maxLength={160} value={promotionTitle} onChange={e=>setPromotionTitle(e.target.value)} placeholder="مثلاً تخفیف ویژه فروشگاه همکار"/>
               <label htmlFor="promotion-body">توضیحات</label><textarea id="promotion-body" required maxLength={3000} rows={3} value={promotionBody} onChange={e=>setPromotionBody(e.target.value)} placeholder="جزئیات پیشنهاد و شرایط استفاده..."/>
-              <label htmlFor="promotion-image">لینک تصویر تبلیغ (اختیاری)</label><input id="promotion-image" type="url" maxLength={2048} value={promotionImageUrl} onChange={e=>setPromotionImageUrl(e.target.value)} placeholder="https://example.com/banner.jpg"/>
+              <label htmlFor="promotion-image-file">آپلود تصویر از گوشی یا رایانه (JPG، PNG، WebP تا ۵ مگابایت)</label><input ref={promotionImageInputRef} id="promotion-image-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPromotionImageFile(e.target.files?.[0] || null)}/>{promotionImageFile && <small>تصویر انتخاب‌شده: {promotionImageFile.name}</small>}
+              <label htmlFor="promotion-image">یا لینک تصویر (اختیاری)</label><input id="promotion-image" type="url" maxLength={2048} value={promotionImageUrl} onChange={e=>setPromotionImageUrl(e.target.value)} placeholder="https://example.com/banner.jpg"/>
               <label htmlFor="promotion-link">لینک مقصد (اختیاری)</label><input id="promotion-link" type="url" maxLength={2048} value={promotionDestinationUrl} onChange={e=>setPromotionDestinationUrl(e.target.value)} placeholder="https://example.com"/>
               <div className="promotion-date-grid"><label htmlFor="promotion-start">شروع نمایش (اختیاری)<input id="promotion-start" type="datetime-local" value={promotionStartsAt} onChange={e=>setPromotionStartsAt(e.target.value)}/></label><label htmlFor="promotion-end">پایان نمایش (اختیاری)<input id="promotion-end" type="datetime-local" value={promotionEndsAt} onChange={e=>setPromotionEndsAt(e.target.value)}/></label></div>
               <button className="primary-btn" disabled={busy || !promotionTitle.trim() || !promotionBody.trim()}>{busy ? 'در حال ذخیره...' : editingPromotionId ? 'ذخیره ویرایش' : 'ذخیره به‌صورت پیش‌نویس'}</button><small>تبلیغ ابتدا پیش‌نویس ذخیره می‌شود و پس از انتشار مدیران برای کارکنان فعال و قابل مشاهده خواهد شد.</small>
             </form>}
-            <div className="promotion-list">{staffPromotions.filter(item => isAdmin || (item.status === 'published' && (!item.starts_at || new Date(item.starts_at).getTime() <= Date.now()) && (!item.ends_at || new Date(item.ends_at).getTime() > Date.now()))).map(item=><article className="promotion-card" key={item.id}>{item.image_url && <img className="promotion-image" src={item.image_url} alt={item.title} loading="lazy"/>}<div className="promotion-card-content"><div className="promotion-card-top"><span className="promotion-label">پیشنهاد ویژه کارکنان</span>{isAdmin && <span className={item.status === 'published' ? 'status-approved' : 'status-pending'}>{item.status === 'published' ? 'منتشرشده' : item.status === 'archived' ? 'بایگانی' : 'پیش‌نویس'}</span>}</div><h3>{item.title}</h3><p>{item.body}</p>{(item.starts_at || item.ends_at) && <small>زمان نمایش: {item.starts_at ? new Date(item.starts_at).toLocaleString('fa-IR') : 'بدون محدودیت شروع'} تا {item.ends_at ? new Date(item.ends_at).toLocaleString('fa-IR') : 'بدون محدودیت پایان'}</small>}{item.destination_url && <a className="promotion-link" href={item.destination_url} target="_blank" rel="noopener noreferrer">مشاهده پیشنهاد و جزئیات <ChevronLeft size={15}/></a>}{isAdmin && <div className="promotion-actions"><button type="button" className="small-outline" disabled={busy} onClick={()=>beginPromotionEdit(item)}>ویرایش</button>{item.status === 'published' ? <button type="button" className="reject-btn" disabled={busy} onClick={()=>setPromotionStatus(item,'draft')}>لغو انتشار</button> : <button type="button" className="small-outline" disabled={busy} onClick={()=>setPromotionStatus(item,'published')}>انتشار</button>}{item.status !== 'archived' && <button type="button" className="reject-btn" disabled={busy} onClick={()=>setPromotionStatus(item,'archived')}>بایگانی</button>}</div>}</div></article>)}</div>
+            <div className="promotion-list">{staffPromotions.filter(item => isAdmin || (item.status === 'published' && (!item.starts_at || new Date(item.starts_at).getTime() <= Date.now()) && (!item.ends_at || new Date(item.ends_at).getTime() > Date.now()))).map(item=><article className="promotion-card" key={item.id}>{(item.image_signed_url || item.image_url) && <img className="promotion-image" src={item.image_signed_url || item.image_url || ''} alt={item.title} loading="lazy"/>}<div className="promotion-card-content"><div className="promotion-card-top"><span className="promotion-label">پیشنهاد ویژه کارکنان</span>{isAdmin && <span className={item.status === 'published' ? 'status-approved' : 'status-pending'}>{item.status === 'published' ? 'منتشرشده' : item.status === 'archived' ? 'بایگانی' : 'پیش‌نویس'}</span>}</div><h3>{item.title}</h3><p>{item.body}</p>{(item.starts_at || item.ends_at) && <small>زمان نمایش: {item.starts_at ? new Date(item.starts_at).toLocaleString('fa-IR') : 'بدون محدودیت شروع'} تا {item.ends_at ? new Date(item.ends_at).toLocaleString('fa-IR') : 'بدون محدودیت پایان'}</small>}{item.destination_url && <a className="promotion-link" href={item.destination_url} target="_blank" rel="noopener noreferrer">مشاهده پیشنهاد و جزئیات <ChevronLeft size={15}/></a>}{isAdmin && <div className="promotion-actions"><button type="button" className="small-outline" disabled={busy} onClick={()=>beginPromotionEdit(item)}>ویرایش</button>{item.status === 'published' ? <button type="button" className="reject-btn" disabled={busy} onClick={()=>setPromotionStatus(item,'draft')}>لغو انتشار</button> : <button type="button" className="small-outline" disabled={busy} onClick={()=>setPromotionStatus(item,'published')}>انتشار</button>}{item.status !== 'archived' && <button type="button" className="reject-btn" disabled={busy} onClick={()=>setPromotionStatus(item,'archived')}>بایگانی</button>}</div>}</div></article>)}</div>
             {staffPromotions.filter(item => isAdmin || (item.status === 'published' && (!item.starts_at || new Date(item.starts_at).getTime() <= Date.now()) && (!item.ends_at || new Date(item.ends_at).getTime() > Date.now()))).length === 0 && <div className="empty-state"><Megaphone size={34}/><strong>{isAdmin ? 'هنوز تبلیغی ثبت نشده است' : 'فعلاً پیشنهاد فعالی وجود ندارد'}</strong><span>{isAdmin ? 'اولین تبلیغ را ثبت کنید؛ سپس آن را منتشر کنید.' : 'تبلیغات جدید پس از انتشار در این قسمت نمایش داده می‌شوند.'}</span></div>}
           </>}</section>}
 
