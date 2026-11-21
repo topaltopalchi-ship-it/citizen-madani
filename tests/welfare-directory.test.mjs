@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 
 test('welfare partner edits are admin-only RPC operations with immutable owner and audit history', async () => {
-  const sql = await readMigration('20261122070000_welfare_partner_edit_audit.sql');
+  const sql = await readFile(new URL('../supabase/migrations/20261122070000_welfare_partner_edit_audit.sql', import.meta.url), 'utf8');
   assert.match(sql, /create table if not exists public\.welfare_partner_audit/i);
   assert.match(sql, /alter table public\.welfare_partner_audit enable row level security/i);
   assert.match(sql, /using \(public\.is_citizen_madani_admin\(\)\)/i);
