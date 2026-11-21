@@ -59,3 +59,17 @@ test('welfare audit history is fetched only by admins and rendered per partner',
   assert.match(app, /شناسه مدیر:/);
   assert.match(app, /welfareAuditLogs\[item\.id\]\.map\(log=>/);
 });
+
+test('welfare status changes use an admin-only RPC and show operational counts', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/20261122080000_welfare_partner_status_rpc.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create or replace function public\\.set_welfare_partner_status\\([\\s\\S]*?security definer[\\s\\S]*?set search_path = ''/i);
+  assert.match(sql, /if not public\\.is_citizen_madani_admin\\(\\) then/i);
+  assert.match(sql, /p_status not in \\('draft', 'published', 'archived'\\)/i);
+  assert.match(sql, /revoke all on function public\\.set_welfare_partner_status\\(uuid, text\\) from public, anon/i);
+  assert.match(sql, /grant execute on function public\\.set_welfare_partner_status\\(uuid, text\\) to authenticated/i);
+  assert.match(app, /supabase\\.rpc\\('set_welfare_partner_status'/);
+  assert.match(app, /welfarePartnerStats/);
+  assert.match(app, /فعال و معتبر/);
+  assert.match(app, /منقضی‌شده/);
+  assert.match(app, /بایگانی‌شده/);
+});
