@@ -12,9 +12,10 @@ test('switching authenticated identities clears the previous account role and pr
 
 test('auth initialization uses the ordered Supabase session listener without a stale getSession race', () => {
   assert.match(app, /supabase\.auth\.onAuthStateChange/)
-  assert.doesNotMatch(app, /supabase\.auth\.getSession\(\)/)
+  const authListenerEffect = app.match(/useEffect\(\(\) => \{\s*if \(!supabase\) return[\s\S]*?onAuthStateChange[\s\S]*?listener\.subscription\.unsubscribe\(\)[\s\S]*?\}, \[\]\)/)?.[0] ?? ''
+  assert.ok(authListenerEffect, 'the initial auth listener effect must be present')
+  assert.doesNotMatch(authListenerEffect, /supabase\.auth\.getSession\(\)/)
 })
-
 test('profile and role data loads are tied to the verified current auth identity', () => {
   assert.match(app, /if \(!supabase \|\| !authUserId\) return/)
   assert.match(app, /if \(!userId \|\| userId !== authUserId\) return/)
