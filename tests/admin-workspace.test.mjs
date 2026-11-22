@@ -18,9 +18,13 @@ test('authorized managers can switch between management and employee home', () =
 })
 
 test('management workspace links to existing administration modules', () => {
-  for (const page of ['مدیریت کارکنان', 'مدیریت درخواست‌ها', 'اطلاعیه‌ها', 'امور رفاهی', 'بازارچه و آگهی‌ها', 'حقوق و کارانه', 'پرونده‌های اداری', 'سجل فعالیت‌ها']) {
+  for (const page of ['مدیریت کارکنان', 'مدیریت درخواست‌ها', 'اطلاعیه‌ها', 'امور رفاهی', 'بازارچه و آگهی‌ها', 'حقوق و کارانه', 'سجل فعالیت‌ها']) {
     assert.ok(app.includes(`go('${page}')`), `missing management shortcut: ${page}`)
   }
+})
+
+test('management workspace does not expose the removed administrative case module', () => {
+  assert.doesNotMatch(app, /پرونده‌های اداری|go\('پرونده‌های اداری'\)/)
 })
 
 test('management workspace has responsive visual styling', () => {
