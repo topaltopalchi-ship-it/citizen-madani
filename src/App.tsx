@@ -109,21 +109,6 @@ function App() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifications, setNotifications] = useState<EmployeeNotification[]>([])
   const [staffReports, setStaffReports] = useState<any[]>([])
-  const [personnelCases, setPersonnelCases] = useState<any[]>([])
-  const [personnelCasesHasMore, setPersonnelCasesHasMore] = useState(false)
-  const [loadingMorePersonnelCases, setLoadingMorePersonnelCases] = useState(false)
-  const [personnelCaseEvents, setPersonnelCaseEvents] = useState<any[]>([])
-  const [personnelCaseAssignments, setPersonnelCaseAssignments] = useState<Record<string, string>>({})
-  const [personnelCaseResponses, setPersonnelCaseResponses] = useState<Record<string, string>>({})
-  const [personnelCaseFrom, setPersonnelCaseFrom] = useState('')
-  const [personnelCaseTo, setPersonnelCaseTo] = useState('')
-  const [personnelCaseAssigneeFilter, setPersonnelCaseAssigneeFilter] = useState('all')
-  const [personnelCaseSearch, setPersonnelCaseSearch] = useState('')
-  const [personnelCaseStatusFilter, setPersonnelCaseStatusFilter] = useState('all')
-  const [personnelCaseTypeFilter, setPersonnelCaseTypeFilter] = useState('all')
-  const [caseType, setCaseType] = useState('employment_letter')
-  const [caseTitle, setCaseTitle] = useState('')
-  const [caseDescription, setCaseDescription] = useState('')
   const [welfarePartners, setWelfarePartners] = useState<WelfarePartner[]>([])
   const [welfareCategoryFilter, setWelfareCategoryFilter] = useState('all')
   const [welfareBenefitFilter, setWelfareBenefitFilter] = useState('all')
@@ -288,42 +273,6 @@ function App() {
     employeeName: employeeNames[item.employeeId] || 'کارمند نامشخص',
     averageReviewHours: item.reviewedCount ? item.reviewHours / item.reviewedCount : null,
   })).sort((a, b) => b.total - a.total || a.employeeName.localeCompare(b.employeeName, 'fa'))
-  const filteredPersonnelCases = personnelCases.filter(item => {
-    const createdDate = String(item.created_at || '').slice(0, 10)
-    const dateMatch = (!personnelCaseFrom || createdDate >= personnelCaseFrom) && (!personnelCaseTo || createdDate <= personnelCaseTo)
-    const assigneeMatch = personnelCaseAssigneeFilter === 'all' || (personnelCaseAssigneeFilter === 'unassigned' ? !item.assigned_to : item.assigned_to === personnelCaseAssigneeFilter)
-    const statusMatch = personnelCaseStatusFilter === 'all' || item.status === personnelCaseStatusFilter
-    const typeMatch = personnelCaseTypeFilter === 'all' || item.case_type === personnelCaseTypeFilter
-    const employeeName = colleagues.find(person => person.id === item.employee_id)?.display_name || ''
-    const searchText = [item.title, item.description, employeeName].filter(Boolean).join(' ').toLocaleLowerCase('fa')
-    const searchMatch = !personnelCaseSearch.trim() || searchText.includes(personnelCaseSearch.trim().toLocaleLowerCase('fa'))
-    return dateMatch && assigneeMatch && statusMatch && typeMatch && searchMatch
-  })
-  const personnelCaseHandlerReport = Object.values(filteredPersonnelCases.reduce<Record<string, { assigneeId: string; total: number; open: number; completed: number; overdue: number; completedHours: number; completedWithDuration: number }>>((groups, item) => {
-    const assigneeId = item.assigned_to || 'unassigned'
-    const group = groups[assigneeId] ?? (groups[assigneeId] = { assigneeId, total: 0, open: 0, completed: 0, overdue: 0, completedHours: 0, completedWithDuration: 0 })
-    group.total += 1
-    const isClosed = item.status === 'completed' || item.status === 'rejected'
-    if (!isClosed) {
-      group.open += 1
-      if (Date.now() - new Date(item.created_at).getTime() > 72 * 3600000) group.overdue += 1
-    }
-    if (item.status === 'completed') {
-      group.completed += 1
-      const completionEvent = personnelCaseEvents
-        .filter(event => event.case_id === item.id && event.event_type === 'status_changed' && event.new_status === 'completed')
-        .sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())[0]
-      if (completionEvent) {
-        group.completedHours += Math.max(0, new Date(completionEvent.created_at).getTime() - new Date(item.created_at).getTime()) / 3600000
-        group.completedWithDuration += 1
-      }
-    }
-    return groups
-  }, {})).map(group => ({
-    ...group,
-    assigneeName: group.assigneeId === 'unassigned' ? 'بدون مسئول' : colleagues.find(person => person.id === group.assigneeId)?.display_name || 'مسئول نامشخص',
-    averageCompletionHours: group.completedWithDuration ? group.completedHours / group.completedWithDuration : null,
-  })).sort((left, right) => right.open - left.open || right.overdue - left.overdue || right.total - left.total)
   const filtered = useMemo(() => colleagues.filter(c =>
     [c.display_name, c.job_title, c.department].filter(Boolean).join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
@@ -613,8 +562,7 @@ function App() {
 
   useEffect(() => {
     if (!supabase) return
-    // Supabase emits INITIAL_SESSION through this listener; use one ordered auth source
-    // to avoid a late getSession() result overwriting a newer sign-in event.
+    // Supabase emits INITIAL_SESSION through this listener; use one ordered auth source.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user.id ?? null
       if (authIdentityRef.current !== nextUserId) {
@@ -634,11 +582,6 @@ function App() {
         setInboxMessages([])
         setNotifications([])
         setStaffReports([])
-        setPersonnelCases([])
-        setPersonnelCasesHasMore(false)
-        setPersonnelCaseEvents([])
-        setPersonnelCaseAssignments({})
-        setPersonnelCaseResponses({})
         setAuditEntries([])
         setStaffPromotions([])
         setPromotionAuditLogs({})
@@ -1548,114 +1491,6 @@ function App() {
   const stopReportRecording = () => {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
     setRecording(false)
-  }
-
-  const exportPersonnelCaseReportExcel = () => {
-    if (!isAdmin || filteredPersonnelCases.length === 0) return
-    const rows = filteredPersonnelCases.map(item => {
-      const completionEvent = personnelCaseEvents.filter(event => event.case_id === item.id && event.event_type === 'status_changed' && event.new_status === 'completed').sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())[0]
-      const durationHours = completionEvent ? Math.max(0, new Date(completionEvent.created_at).getTime() - new Date(item.created_at).getTime()) / 3600000 : null
-      return {
-        'عنوان پرونده': item.title,
-        'نام کارمند': colleagues.find(person => person.id === item.employee_id)?.display_name || 'کارمند',
-        'نوع درخواست': ({ employment_letter: 'گواهی اشتغال', insurance: 'امور بیمه', leave: 'مرخصی و مأموریت', training: 'آموزش', payroll: 'حقوق و مزایا', other: 'سایر' } as Record<string, string>)[item.case_type] || item.case_type,
-        'مسئول رسیدگی': colleagues.find(person => person.id === item.assigned_to)?.display_name || 'بدون مسئول',
-        'وضعیت': ({ submitted: 'ثبت‌شده', reviewing: 'در حال بررسی', waiting_employee: 'نیازمند پاسخ کارمند', completed: 'تکمیل‌شده', rejected: 'ردشده' } as Record<string, string>)[item.status] || item.status,
-        'توضیحات': item.description,
-        'پاسخ امور اداری': item.admin_response || '',
-        'تاریخ ثبت': new Date(item.created_at).toLocaleString('fa-IR'),
-        'تاریخ تکمیل': completionEvent ? new Date(completionEvent.created_at).toLocaleString('fa-IR') : '',
-        'مدت تا تکمیل (ساعت)': durationHours === null ? '' : Number(durationHours.toFixed(1)),
-      }
-    })
-    const workbook = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), 'پرونده‌ها')
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(personnelCaseHandlerReport.map(row => ({
-      'مسئول رسیدگی': row.assigneeName, 'کل پرونده': row.total, 'باز': row.open, 'تکمیل‌شده': row.completed,
-      'معوق بالای ۷۲ ساعت': row.overdue, 'میانگین زمان تکمیل (ساعت)': row.averageCompletionHours === null ? '' : Number(row.averageCompletionHours.toFixed(1)),
-    }))), 'خلاصه مسئولان')
-    XLSX.writeFile(workbook, 'گزارش-پرونده‌های-اداری.xlsx')
-  }
-
-  const submitPersonnelCase = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!supabase || !profile || !caseTitle.trim() || !caseDescription.trim() || busy) return
-    setBusy(true); setError(''); setMessage('')
-    const { data, error: insertError } = await supabase.from('personnel_cases').insert({
-      employee_id: profile.id, case_type: caseType, title: caseTitle.trim(), description: caseDescription.trim(),
-    }).select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,created_at,updated_at').single()
-    if (insertError) setError('ثبت پرونده انجام نشد؛ دسترسی پایگاه داده را بررسی کنید.')
-    else { setPersonnelCases(current => [data, ...current]); setPersonnelCaseEvents(current => [{ id: crypto.randomUUID(), case_id: data.id, actor_id: profile.id, event_type: 'created', new_status: 'submitted', note: 'پرونده ایجاد شد', assigned_to: null, created_at: data.created_at }, ...current]); setCaseTitle(''); setCaseDescription(''); setMessage('درخواست اداری شما ثبت شد و برای بررسی ارسال گردید.') }
-    setBusy(false)
-  }
-
-  const refreshPersonnelCaseEvents = async (caseId: string) => {
-    if (!supabase) return
-    const { data, error: historyError } = await supabase.from('personnel_case_events').select('id,case_id,actor_id,event_type,old_status,new_status,note,assigned_to,created_at').eq('case_id', caseId).order('created_at', { ascending: false }).limit(100)
-    if (historyError) setError('تاریخچه پرونده به‌روزرسانی نشد.')
-    else if (data) setPersonnelCaseEvents(current => [...current.filter(item => item.case_id !== caseId), ...data])
-  }
-
-  const loadMorePersonnelCases = async () => {
-    if (!supabase || loadingMorePersonnelCases || !personnelCasesHasMore) return
-    setLoadingMorePersonnelCases(true)
-    try {
-      const cursor = personnelCases[personnelCases.length - 1]
-      if (!cursor) return
-      const { data, error: pageError } = await supabase.from('personnel_cases')
-        .select('id,employee_id,case_type,title,description,status,admin_response,reviewed_by,reviewed_at,assigned_to,created_at,updated_at')
-        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.gt.${cursor.id})`)
-        .order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200)
-      if (pageError) {
-        setError('بارگذاری پرونده‌های بیشتر انجام نشد؛ دوباره تلاش کنید.')
-        return
-      }
-      if (!data) return
-      setPersonnelCases(current => [...current, ...data.filter(item => !current.some(existing => existing.id === item.id))])
-      setPersonnelCasesHasMore(data.length === 200)
-      if (data.length) {
-        const { data: events, error: eventsError } = await supabase.from('personnel_case_events')
-          .select('id,case_id,actor_id,event_type,old_status,new_status,note,assigned_to,created_at')
-          .in('case_id', data.map(item => item.id)).order('created_at', { ascending: false }).limit(500)
-        if (eventsError) setError('پرونده‌ها بارگذاری شدند، اما تاریخچه برخی پرونده‌ها دریافت نشد.')
-        else if (events) setPersonnelCaseEvents(current => [...current, ...events.filter(event => !current.some(existing => existing.id === event.id))])
-      }
-    } catch {
-      setError('ارتباط برای بارگذاری پرونده‌های بیشتر برقرار نشد؛ دوباره تلاش کنید.')
-    } finally {
-      setLoadingMorePersonnelCases(false)
-    }
-  }
-
-  const assignPersonnelCase = async (id: string, assigneeId: string) => {
-    if (!supabase || !profile || !isAdmin || busy) return
-    setBusy(true)
-    const { error: assignError } = await supabase.rpc('assign_personnel_case', { p_case_id: id, p_assigned_to: assigneeId || null })
-    if (assignError) setError('ارجاع پرونده به مسئول انتخاب‌شده انجام نشد.')
-    else {
-      setPersonnelCases(current => current.map(item => item.id === id ? { ...item, assigned_to: assigneeId || null } : item))
-      setMessage(assigneeId ? 'پرونده به مسئول انتخاب‌شده ارجاع شد.' : 'ارجاع پرونده برداشته شد.')
-      await refreshPersonnelCaseEvents(id)
-    }
-    setBusy(false)
-  }
-
-  const reviewPersonnelCase = async (id: string, status: 'reviewing' | 'waiting_employee' | 'completed' | 'rejected') => {
-    if (!supabase || !profile || busy || (!isAdmin && !personnelCases.some(item => item.id === id && item.assigned_to === profile.id))) return
-    setBusy(true)
-    const { error: updateError } = await supabase.rpc('process_personnel_case', { p_case_id: id, p_status: status, p_response: null })
-    if (updateError) setError('به‌روزرسانی پرونده انجام نشد.')
-    else { setPersonnelCases(current => current.map(item => item.id === id ? { ...item, status, reviewed_by: profile.id, reviewed_at: new Date().toISOString() } : item)); await refreshPersonnelCaseEvents(id) }
-    setBusy(false)
-  }
-
-  const respondPersonnelCase = async (id: string, response: string) => {
-    if (!supabase || !profile || busy || !response.trim() || (!isAdmin && !personnelCases.some(item => item.id === id && item.assigned_to === profile.id))) return
-    setBusy(true)
-    const { error: updateError } = await supabase.rpc('process_personnel_case', { p_case_id: id, p_status: null, p_response: response.trim() })
-    if (updateError) setError('ثبت پاسخ پرونده انجام نشد.')
-    else { setPersonnelCases(current => current.map(item => item.id === id ? { ...item, admin_response: response.trim(), reviewed_by: profile.id, reviewed_at: new Date().toISOString() } : item)); await refreshPersonnelCaseEvents(id) }
-    setBusy(false)
   }
 
   const submitStaffReport = async (event: FormEvent) => {
