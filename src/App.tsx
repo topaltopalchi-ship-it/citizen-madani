@@ -819,7 +819,7 @@ function App() {
     e.preventDefault()
     if (!supabase) return
     if (!registerPhoto) { setError('انتخاب عکس پروفایل الزامی است.'); return }
-    if (!registerPhoto.type.match(/^image\\/(jpeg|png|webp)$/) || registerPhoto.size > 5 * 1024 * 1024) {
+    if (!registerPhoto.type.match(/^image\/(jpeg|png|webp)$/) || registerPhoto.size > 5 * 1024 * 1024) {
       setError('عکس باید JPG، PNG یا WebP و حداکثر ۵ مگابایت باشد.'); return
     }
     if (registerFirstName.trim().length < 1 || registerLastName.trim().length < 1 || registerDepartment.trim().length < 2 || registerJobTitle.trim().length < 2 || password.length < 8) {
