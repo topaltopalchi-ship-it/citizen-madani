@@ -86,6 +86,49 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor Android
         run: npx cap sync android
+      - name: Apply Android launcher icon
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          source = Path("public/icons/app-icon-512.png")
+          if not source.is_file():
+              raise SystemExit(f"Launcher icon source not found: {source}")
+
+          resource_root = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          with Image.open(source) as original:
+              icon = original.convert("RGBA")
+              if icon.width != icon.height:
+                  raise SystemExit("Launcher icon must be square.")
+
+              for folder, size in sizes.items():
+                  target_dir = resource_root / folder
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  resized = icon.resize((size, size), Image.Resampling.LANCZOS)
+                  for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                      resized.save(target_dir / name, format="PNG")
+
+          # Remove generated adaptive-icon XML so Android uses the custom
+          # raster launcher icon in all Android versions.
+          for folder in ("mipmap-anydpi-v26", "mipmap-anydpi"):
+              target_dir = resource_root / folder
+              for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  target = target_dir / name
+                  if target.exists():
+                      target.unlink()
+
+          print("Custom Citizen Madani launcher icons installed in Android resources.")
+          PY
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload debug APK
