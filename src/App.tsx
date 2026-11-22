@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowLeftRight, Bell, Building2, CalendarDays, ChevronLeft, ClipboardList, Download, FileText, HeartHandshake, Home, LogIn, LogOut, Menu, Search, ShieldCheck, UserRound, Users, X, Megaphone, History, Settings, Mic, Square, AlertCircle, Lightbulb, Play } from 'lucide-react'
+import { Activity, ArrowRight, ArrowLeftRight, Bell, Building2, CalendarDays, ChevronLeft, ClipboardList, Download, FileText, HeartHandshake, Home, LogIn, LogOut, Menu, Search, ShieldCheck, UserRound, Users, X, Megaphone, History, Settings, Mic, Square, AlertCircle, Lightbulb, Play } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import mammoth from 'mammoth'
 import { supabase } from './lib/supabase'
@@ -33,6 +33,8 @@ const nav: { label: Page; icon: typeof Home }[] = [
 
 function App() {
   const [page, setPage] = useState<Page>(() => { try { const saved = localStorage.getItem('citizen-madani-home-page'); return saved === 'همکاران' || saved === 'اطلاعیه‌ها' ? saved : 'خانه' } catch { return 'خانه' } })
+  const pageHistoryRef = useRef<Page[]>([])
+  const [canGoBack, setCanGoBack] = useState(false)
   const [preferredHomePage, setPreferredHomePage] = useState<'خانه' | 'همکاران' | 'اطلاعیه‌ها'>(() => { try { const saved = localStorage.getItem('citizen-madani-home-page'); return saved === 'همکاران' || saved === 'اطلاعیه‌ها' ? saved : 'خانه' } catch { return 'خانه' } })
   const [compactMode, setCompactMode] = useState(() => { try { return localStorage.getItem('citizen-madani-compact') === 'true' } catch { return false } })
   const [defaultNotificationFilter, setDefaultNotificationFilter] = useState<'all' | 'unread' | 'read'>(() => { try { const saved = localStorage.getItem('citizen-madani-notification-filter'); return saved === 'unread' || saved === 'read' ? saved : 'all' } catch { return 'all' } })
@@ -194,6 +196,20 @@ function App() {
   const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
   const [sendFailed, setSendFailed] = useState(false)
   const sendingMessageRef = useRef(false)
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const previousPage = pageHistoryRef.current.pop()
+      if (previousPage) {
+        setPage(previousPage)
+        setCanGoBack(pageHistoryRef.current.length > 0)
+        setMobileNav(false)
+        setError('')
+      }
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true)
@@ -1588,11 +1604,23 @@ function App() {
     setBusy(false)
   }
 
-  const go = (next: Page) => { if (next === 'برنامه شیفت‌ها' || next === 'درخواست تبادل' || next === 'درخواست‌های من') next = 'خانه'; setPage(next); setMobileNav(false); setError(''); if (next === 'مرکز اعلان‌ها') setNotificationReadFilter(defaultNotificationFilter) }
+  const go = (next: Page) => {
+    if (next === 'برنامه شیفت‌ها' || next === 'درخواست تبادل' || next === 'درخواست‌های من') next = 'خانه'
+    if (next !== page) {
+      pageHistoryRef.current.push(page)
+      window.history.pushState({ citizenMadaniPage: true }, '', window.location.href)
+      setCanGoBack(true)
+    }
+    setPage(next)
+    setMobileNav(false)
+    setError('')
+    if (next === 'مرکز اعلان‌ها') setNotificationReadFilter(defaultNotificationFilter)
+  }
 
   return <div className={compactMode ? 'app-shell compact-mode' : 'app-shell'}>
     <header className="topbar">
       <button className="mobile-menu icon-btn" onClick={() => setMobileNav(!mobileNav)} aria-label="منو"><Menu /></button>
+      {canGoBack && <button className="icon-btn page-back-btn" onClick={() => window.history.back()} aria-label="بازگشت به صفحه قبل" title="بازگشت"><ArrowRight size={18} /></button>
       <div className="brand-mark"><Building2 size={23} /></div>
       <div className="brand"><strong>{portalSettings?.app_name || portalAppName}</strong><span>{portalSettings?.app_tagline || portalAppTagline}</span></div>
       <div className="top-actions">
