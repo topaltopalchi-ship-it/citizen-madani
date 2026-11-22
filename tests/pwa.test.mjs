@@ -12,12 +12,12 @@ test('PWA manifest defines a Persian standalone installable app', () => {
   assert.equal(manifest.lang, 'fa')
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.display, 'standalone')
-  assert.ok(manifest.icons.some((icon) => icon.src === '/icons/app-icon.svg'))
+  assert.ok(manifest.icons.some((icon) => icon.src === '/icons/app-icon-192.png'))
 })
 
 test('HTML links the web app manifest and app icon', () => {
   assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/)
-  assert.match(html, /rel="icon"[^>]+href="\/icons\/app-icon\.svg"/)
+  assert.match(html, /rel="icon"[^>]+href="\/icons\/app-icon-512\.png"/)
 })
 
 test('service worker is registered only in production builds', () => {
