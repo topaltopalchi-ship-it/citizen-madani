@@ -1,8 +1,9 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
-import { ShieldCheck, Users, LogOut, CheckCircle2, Clock3, RefreshCw, Camera, LockKeyhole } from 'lucide-react'
+import { ShieldCheck, Users, LogOut, CheckCircle2, Clock3, RefreshCw } from 'lucide-react'
 
 type Profile = {
   id: string
