@@ -54,6 +54,31 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
+      - name: Configure Android auth deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          if "com.citizenmadani.app" in source and "auth/callback" in source:
+              print("Android auth deep link already configured.")
+          else:
+              pattern = r'(<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)'
+              match = re.search(pattern, source)
+              if not match:
+                  raise SystemExit("MainActivity declaration not found in AndroidManifest.xml")
+              intent_filter = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.citizenmadani.app" android:host="auth" android:path="/callback" />
+                      </intent-filter>"""
+              source = source[:match.end()] + intent_filter + source[match.end():]
+              manifest.write_text(source)
+              print("Configured com.citizenmadani.app://auth/callback deep link.")
+          PY
       - name: Sync Capacitor Android
         run: npx cap sync android
       - name: Apply restored icon to Android launcher
