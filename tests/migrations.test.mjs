@@ -11,7 +11,7 @@ test('Supabase migrations have unique, chronological version prefixes', async ()
   assert.deepEqual(files, sorted, 'migration filenames must already be chronological');
   const versions = files.map((name) => name.split('_')[0]);
   assert.equal(new Set(versions).size, versions.length, 'migration versions must be unique');
-  assert.equal(files.length, 40, 'README setup checklist must match the migration count');
+  assert.equal(files.length, 41, 'README setup checklist must match the migration count');
 });
 
 test('attachment metadata validation is bound to the authenticated sender and recipient path', async () => {
@@ -82,15 +82,19 @@ test('shift scheduling defaults and past-date validation use the browser local c
 });
 
 
-test('private message attachment picker enforces count, size and type before upload', async () => {
+test('direct chat UI is replaced by private text and voice heartfelt messages for hospital leadership', async () => {
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /const next = \[\.\.\.messageAttachments, \.\.\.picked\]/);
-  assert.match(app, /if \(next\.length > 5\)/);
-  assert.match(app, /total > 10 \* 1024 \* 1024/);
-  assert.match(app, /picked\.some\(file => !allowed\.includes\(file\.type\) \|\| file\.size === 0\)/);
-  assert.match(app, /setMessageAttachments\(next\)/);
+  const migration = await readMigration('20261122210000_heartfelt_messages_for_hospital_leadership.sql');
+  assert.doesNotMatch(app, /page === 'چت روم'/);
+  assert.match(app, /label: 'درد دل'/);
+  assert.match(app, /const submitHeartfeltMessage = async/);
+  assert.match(app, /from\('heartfelt_messages'\)/);
+  assert.match(app, /from\('staff-heartfelt-audio'\)/);
+  assert.match(app, /canReviewHeartfelt/);
+  assert.match(migration, /role in \('hospital_management', 'hospital_president'\)/);
+  assert.match(migration, /create policy "Hospital leadership reads heartfelt messages"/);
+  assert.match(migration, /create policy "Hospital leadership reads heartfelt audio"/);
 });
-
 test('replayed realtime message inserts do not duplicate inbox unread counts', async () => {
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /const seenIncomingMessageIds = useRef\(new Set<string>\(\)\)/);
