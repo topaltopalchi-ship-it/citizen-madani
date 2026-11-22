@@ -84,6 +84,152 @@ jobs:
                       target.unlink()
           print("Restored Citizen Madani Android launcher icon.")
           PY
+      - name: Set higher Android version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          source, code_count = re.subn(r'(?m)^(\\s*versionCode\\s+)\\d+\\s*
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Prepare Android release signing
+        id: release-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing existing Android signing keystore secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing Android keystore password secret"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing Android key alias secret"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing Android key password secret"; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+      - name: Configure Android release signing
+        if: steps.release-signing.outputs.enabled == 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if marker not in source:
+              raise SystemExit("Could not locate Android buildTypes block.")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type.")
+          if "signingConfig signingConfigs.release" not in source:
+              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
+          path.write_text(source)
+          PY
+      - name: Build signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Upload signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+, r'\\g<1>2', source, count=1)
+          source, name_count = re.subn(r'(?m)^(\\s*versionName\\s+)[\'\"][^\'\"]+[\'\"]\\s*
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Prepare Android release signing
+        id: release-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing existing Android signing keystore secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing Android keystore password secret"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing Android key alias secret"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing Android key password secret"; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+      - name: Configure Android release signing
+        if: steps.release-signing.outputs.enabled == 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if marker not in source:
+              raise SystemExit("Could not locate Android buildTypes block.")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type.")
+          if "signingConfig signingConfigs.release" not in source:
+              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
+          path.write_text(source)
+          PY
+      - name: Build signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Upload signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+, r'\\g<1>"0.2.1"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely update Android versionCode/versionName.")
+          path.write_text(source)
+          print("Android versionCode=2, versionName=0.2.1")
+          PY
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload debug APK
