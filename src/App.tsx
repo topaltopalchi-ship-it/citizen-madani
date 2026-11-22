@@ -1698,7 +1698,7 @@ function App() {
   return <div className={compactMode ? 'app-shell compact-mode' : 'app-shell'}>
     <header className="topbar">
       <button className="mobile-menu icon-btn" onClick={() => setMobileNav(!mobileNav)} aria-label="منو"><Menu /></button>
-      {canGoBack && <button className="icon-btn page-back-btn" onClick={() => window.history.back()} aria-label="بازگشت به صفحه قبل" title="بازگشت"><ArrowRight size={18} /></button>
+      {canGoBack && <button className="icon-btn page-back-btn" onClick={() => window.history.back()} aria-label="بازگشت به صفحه قبل" title="بازگشت"><ArrowRight size={18} /></button>}
       <div className="brand-mark"><Building2 size={23} /></div>
       <div className="brand"><strong>{portalSettings?.app_name || portalAppName}</strong><span>{portalSettings?.app_tagline || portalAppTagline}</span></div>
       <div className="top-actions">
