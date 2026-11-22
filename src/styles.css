@@ -1082,3 +1082,29 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
 .reject-btn{background:linear-gradient(135deg,#ed5573,#c91f4d 60%,#981235)}
 .approve-btn:hover,.reject-btn:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 5px 0 #9f123f,0 9px 15px rgba(190,20,76,.23)}
 .approve-btn:active,.reject-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #9f123f}
+
+
+/* Mobile registration modal: keep the form scrollable and the submit action reachable. */
+.login-modal{
+  max-height:calc(100dvh - 24px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.login-modal .primary-btn.full{
+  position:sticky;
+  bottom:0;
+  z-index:2;
+  flex-shrink:0;
+  box-shadow:0 0 0 8px #fff;
+}
+.page-back-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+@media(max-width:600px){
+  .modal-backdrop{padding:8px;align-items:center}
+  .login-modal{max-height:calc(100dvh - 16px);padding:22px 18px}
+}
