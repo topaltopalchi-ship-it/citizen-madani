@@ -4,13 +4,14 @@ import * as XLSX from 'xlsx'
 import mammoth from 'mammoth'
 import { supabase } from './lib/supabase'
 
-type Page = 'چت روم' | 'مدیریت سامانه' | 'تبلیغات' | 'خانه' | 'همکاران' | 'پروفایل' | 'مدیریت درخواست‌ها' | 'مدیریت کارکنان' | 'سجل فعالیت‌ها' | 'برنامه شیفت‌ها' | 'اطلاعیه‌ها' | 'پیام‌ها' | 'مرکز اعلان‌ها' | 'تنظیمات شخصی' | 'ثبت خطا و تجربه' | 'امور رفاهی' | 'بازارچه و آگهی‌ها' | 'حقوق و کارانه' | 'درخواست تبادل' | 'درخواست‌های من'
+type Page = 'مدیریت سامانه' | 'تبلیغات' | 'خانه' | 'همکاران' | 'پروفایل' | 'مدیریت درخواست‌ها' | 'مدیریت کارکنان' | 'سجل فعالیت‌ها' | 'برنامه شیفت‌ها' | 'اطلاعیه‌ها' | 'پیام‌ها' | 'مرکز اعلان‌ها' | 'تنظیمات شخصی' | 'درد دل' | 'ثبت خطا و تجربه' | 'امور رفاهی' | 'بازارچه و آگهی‌ها' | 'حقوق و کارانه' | 'درخواست تبادل' | 'درخواست‌های من'
 type Profile = { id: string; display_name: string; department: string | null; job_title: string | null; role?: string; is_active?: boolean }
 type ExchangeRequest = { id: string; employee_id?: string; request_type: string; from_unit: string; to_unit: string; note: string | null; status: string; review_note?: string | null; reviewed_by?: string | null; reviewed_at?: string | null; created_at: string }
 type Announcement = { id: string; title: string; body: string; priority: 'normal' | 'important'; is_published: boolean; created_at: string; published_at: string | null }
 type PortalSettings = { singleton: boolean; app_name: string; app_tagline: string; welcome_title: string; welcome_message: string; contact_phone: string | null; contact_email: string | null; contact_address: string | null; updated_by: string | null; updated_at: string }
 type PortalSettingsAudit = { id: number; actor_id: string | null; changed_fields: Record<string, { old?: unknown; new?: unknown }>; created_at: string }
 type MessageAttachment = { path: string; name: string; type: string; size: number }
+type HeartfeltMessage = { id: string; sender_id: string; body: string | null; audio_path: string | null; created_at: string }
 type DirectMessage = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null; attachment_path?: string | null; attachment_name?: string | null; attachment_type?: string | null; attachment_size?: number | null; attachments?: MessageAttachment[] | null; deleted_at?: string | null }
 type AuditEntry = { id: number; actor_id: string | null; target_id: string | null; entity_type: string; action: string; details: Record<string, unknown>; created_at: string }
 type WorkShift = { id: string; employee_id: string; shift_date: string; shift_type: 'morning' | 'evening' | 'night'; starts_at: string; ends_at: string; department: string; notes: string | null; created_at: string }
@@ -28,7 +29,7 @@ function dateKey(date: Date) {
 }
 const nav: { label: Page; icon: typeof Home }[] = [
   { label: 'خانه', icon: Home }, { label: 'همکاران', icon: Users }, { label: 'امور رفاهی', icon: HeartHandshake }, { label: 'بازارچه و آگهی‌ها', icon: Megaphone }, { label: 'حقوق و کارانه', icon: FileText },
-  { label: 'پروفایل', icon: UserRound }, { label: 'تنظیمات شخصی', icon: Settings }, { label: 'تبلیغات', icon: Megaphone }, { label: 'اطلاعیه‌ها', icon: Megaphone }, { label: 'چت روم', icon: Bell }, { label: 'مرکز اعلان‌ها', icon: Activity }, { label: 'ثبت خطا و تجربه', icon: AlertCircle },
+  { label: 'پروفایل', icon: UserRound }, { label: 'تنظیمات شخصی', icon: Settings }, { label: 'تبلیغات', icon: Megaphone }, { label: 'اطلاعیه‌ها', icon: Megaphone }, { label: 'درد دل', icon: HeartHandshake }, { label: 'مرکز اعلان‌ها', icon: Activity }, { label: 'ثبت خطا و تجربه', icon: AlertCircle },
 ]
 
 function App() {
@@ -155,6 +156,14 @@ function App() {
   const [reportAudioUrl, setReportAudioUrl] = useState('')
   const [recording, setRecording] = useState(false)
   const [reportAudioLinks, setReportAudioLinks] = useState<Record<string, string>>({})
+  const [heartfeltMessages, setHeartfeltMessages] = useState<HeartfeltMessage[]>([])
+  const [heartfeltBody, setHeartfeltBody] = useState('')
+  const [heartfeltAudio, setHeartfeltAudio] = useState<Blob | null>(null)
+  const [heartfeltAudioUrl, setHeartfeltAudioUrl] = useState('')
+  const [heartfeltRecording, setHeartfeltRecording] = useState(false)
+  const [heartfeltAudioLinks, setHeartfeltAudioLinks] = useState<Record<string, string>>({})
+  const heartfeltRecorderRef = useRef<MediaRecorder | null>(null)
+  const heartfeltAudioChunksRef = useRef<Blob[]>([])
   const [reportResponseDrafts, setReportResponseDrafts] = useState<Record<string, string>>({})
   const recorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -253,6 +262,7 @@ function App() {
 
   const configured = Boolean(supabase)
   const isAdmin = profile?.role === 'admin'
+  const canReviewHeartfelt = profile?.role === 'hospital_management' || profile?.role === 'hospital_president'
   const myRequests = requests.filter(r => r.employee_id === profile?.id)
   const pendingExchangeRequests = requests.filter(r => r.status === 'pending')
   const approvedExchangeRequests = requests.filter(r => r.status === 'approved')
@@ -713,6 +723,11 @@ function App() {
       const { data: reportData, error: reportError } = await client.from('staff_reports').select('id,reporter_id,report_type,title,body,department,occurred_at,audio_path,status,admin_response,created_at').order('created_at', { ascending: false }).limit(200)
       if (active && reportError) setError('بارگذاری گزارش‌ها انجام نشد؛ Migration ثبت خطا و تجربه را بررسی کنید.')
       if (active && reportData) setStaffReports(reportData)
+      if (active && (profileResult.data?.role === 'hospital_management' || profileResult.data?.role === 'hospital_president')) {
+        const { data: heartfeltData, error: heartfeltError } = await client.from('heartfelt_messages').select('id,sender_id,body,audio_path,created_at').order('created_at', { ascending: false }).limit(300)
+        if (heartfeltError) setError('بارگذاری درد دل‌ها انجام نشد؛ دسترسی نقش مدیریت و ریاست را بررسی کنید.')
+        if (heartfeltData) setHeartfeltMessages(heartfeltData as HeartfeltMessage[])
+      } else if (active) setHeartfeltMessages([])
       const { data: notificationData, error: notificationError } = await client.from('employee_notifications').select('id,recipient_id,notification_type,title,body,target_page,source_key,created_at,read_at').order('created_at', { ascending: false }).limit(100)
       if (active && notificationError) setError('بارگذاری اعلان‌ها انجام نشد؛ Migration مرکز اعلان‌ها را بررسی کنید.')
       if (active && notificationData) setNotifications(notificationData as EmployeeNotification[])
@@ -1511,6 +1526,67 @@ function App() {
     setRecording(false)
   }
 
+  const startHeartfeltRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('ضبط صدا در این مرورگر پشتیبانی نمی‌شود؛ می‌توانید پیام متنی ثبت کنید.'); return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined)
+      heartfeltAudioChunksRef.current = []
+      recorder.ondataavailable = event => { if (event.data.size) heartfeltAudioChunksRef.current.push(event.data) }
+      recorder.onstop = () => {
+        const blob = new Blob(heartfeltAudioChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        setHeartfeltAudio(blob)
+        setHeartfeltAudioUrl(URL.createObjectURL(blob))
+        stream.getTracks().forEach(track => track.stop())
+      }
+      heartfeltRecorderRef.current = recorder
+      recorder.start()
+      setHeartfeltRecording(true); setError('')
+    } catch { setError('دسترسی به میکروفون ممکن نشد؛ مجوز میکروفون مرورگر را بررسی کنید.') }
+  }
+
+  const stopHeartfeltRecording = () => {
+    if (heartfeltRecorderRef.current?.state === 'recording') heartfeltRecorderRef.current.stop()
+    setHeartfeltRecording(false)
+  }
+
+  const submitHeartfeltMessage = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !profile || (!heartfeltBody.trim() && !heartfeltAudio) || busy) return
+    setBusy(true); setError(''); setMessage('')
+    let uploadedPath: string | null = null
+    try {
+      if (heartfeltAudio) {
+        if (heartfeltAudio.size > 10 * 1024 * 1024) throw new Error('حجم فایل صوتی بیش از ۱۰ مگابایت است.')
+        const extension = heartfeltAudio.type.includes('mp4') ? 'mp4' : heartfeltAudio.type.includes('ogg') ? 'ogg' : 'webm'
+        uploadedPath = profile.id + '/' + crypto.randomUUID() + '.' + extension
+        const { error: uploadError } = await supabase.storage.from('staff-heartfelt-audio').upload(uploadedPath, heartfeltAudio, { contentType: (heartfeltAudio.type || 'audio/webm').split(';')[0], upsert: false })
+        if (uploadError) throw new Error('بارگذاری صدای درد دل انجام نشد؛ اتصال و مجوز ذخیره‌سازی را بررسی کنید.')
+      }
+      const { error: insertError } = await supabase.from('heartfelt_messages').insert({
+        sender_id: profile.id, body: heartfeltBody.trim() || null, audio_path: uploadedPath,
+      })
+      if (insertError) throw new Error('ثبت درد دل انجام نشد؛ دسترسی پایگاه داده را بررسی کنید.')
+      setHeartfeltBody(''); setHeartfeltAudio(null)
+      if (heartfeltAudioUrl) URL.revokeObjectURL(heartfeltAudioUrl)
+      setHeartfeltAudioUrl('')
+      setMessage('پیام شما با موفقیت و به‌صورت محرمانه برای مدیریت و ریاست بیمارستان ارسال شد.')
+    } catch (err) {
+      if (uploadedPath) await supabase.storage.from('staff-heartfelt-audio').remove([uploadedPath])
+      setError(err instanceof Error ? err.message : 'ثبت درد دل انجام نشد.')
+    } finally { setBusy(false) }
+  }
+
+  const playHeartfeltAudio = async (path: string, id: string) => {
+    if (!supabase || !canReviewHeartfelt) return
+    const { data, error: linkError } = await supabase.storage.from('staff-heartfelt-audio').createSignedUrl(path, 300)
+    if (linkError || !data?.signedUrl) { setError('دریافت صدای درد دل ممکن نیست؛ سطح دسترسی ریاست و مدیریت را بررسی کنید.'); return }
+    setHeartfeltAudioLinks(current => ({ ...current, [id]: data.signedUrl }))
+  }
+
   const submitStaffReport = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !profile || !reportTitle.trim() || !reportBody.trim() || busy) return
@@ -1770,27 +1846,31 @@ function App() {
             {announcements.filter(a => isAdmin || a.is_published).length === 0 && <div className="empty-state"><Megaphone size={36}/><strong>هنوز اطلاعیه‌ای منتشر نشده است</strong><span>اطلاعیه‌های جدید در این بخش نمایش داده می‌شوند.</span></div>}
           </div>
         </section>}
-        {page === 'چت روم' && <section className="panel">
-          <div className="panel-title"><div><h2>چت‌روم شهروند مدنی</h2><p>گفت‌وگوی گروهی و ارتباط مستقیم با همکاران</p></div><span className="count-pill">{unreadCount} خوانده‌نشده</span></div>{!isOnline && <div className="connection-status offline" role="alert"><span className="connection-status-dot" />اتصال اینترنت قطع است؛ پیام‌ها پس از اتصال ارسال خواهند شد.</div>}{isOnline && sendFailed && (messageDraft.trim() || messageAttachments.length > 0) && <div className="connection-status retry-hint" role="status">ارسال قبلی ناموفق بود؛ متن و پیوست‌ها حفظ شده‌اند. برای تلاش مجدد دکمه ارسال را بزنید.</div>}
-          {!userEmail ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : <div className="messenger-layout">
-            <aside className="contact-list"><strong>گفت‌وگوها <small className="conversation-sort-hint">مرتب‌شده بر اساس آخرین پیام</small></strong><div className="contact-search"><Search size={16}/><input value={contactQuery} onChange={e => setContactQuery(e.target.value)} placeholder="جست‌وجوی نام یا متن پیام..." aria-label="جست‌وجوی همکار"/></div><div className="contact-filters" role="group" aria-label="فیلتر گفتگوها"><button type="button" className={contactFilter === 'all' ? 'active' : ''} onClick={() => setContactFilter('all')}>همه <b>{contactFilterCounts.all}</b></button><button type="button" className={contactFilter === 'unread' ? 'active' : ''} onClick={() => setContactFilter('unread')}>خوانده‌نشده <b>{contactFilterCounts.unread}</b></button><button type="button" className={contactFilter === 'messaged' ? 'active' : ''} onClick={() => setContactFilter('messaged')}>دارای پیام <b>{contactFilterCounts.messaged}</b></button><button type="button" className={contactFilter === 'new' ? 'active' : ''} onClick={() => setContactFilter('new')}>شروع گفتگو <b>{contactFilterCounts.new}</b></button></div>{sortedContacts.length ? Object.entries(groupedContacts).sort(([a],[b]) => a.localeCompare(b, 'fa')).map(([department, people]) => <section className="contact-department-group" key={department}><h4><span>{department}</span><b>{people.length}</b></h4>{people.map(c => <button key={c.id} className={selectedContact?.id === c.id ? 'contact-button selected' : 'contact-button'} onClick={() => loadThread(c)}><span className="avatar">{c.display_name?.slice(0,1) || 'ک'}</span><span className="contact-copy"><b>{c.display_name}</b><small>{inboxByContact.get(c.id)?.latest ? (inboxByContact.get(c.id)!.latest.deleted_at ? 'این پیام حذف شده است' : inboxByContact.get(c.id)!.latest.body || (inboxByContact.get(c.id)!.latest.attachment_name ? '📎 پیوست فایل' : 'گفت‌وگوی خصوصی')) : c.job_title || 'شروع گفت‌وگوی خصوصی'}</small></span><span className="contact-meta">{inboxByContact.get(c.id)?.latest && <time>{new Date(inboxByContact.get(c.id)!.latest.created_at).toLocaleDateString('fa-IR',{month:'numeric',day:'numeric'})}</time>}{Boolean(inboxByContact.get(c.id)?.unread) && <i>{inboxByContact.get(c.id)!.unread > 99 ? '99+' : inboxByContact.get(c.id)!.unread}</i>}</span></button>)}</section>) : <div className="contact-empty">{contactFilter === 'unread' ? 'گفت‌وگوی خوانده‌نشده‌ای وجود ندارد.' : contactFilter === 'messaged' ? 'هنوز گفت‌وگویی ثبت نشده است.' : contactFilter === 'new' ? 'همه همکاران قبلاً گفت‌وگو داشته‌اند.' : 'همکاری با این مشخصات پیدا نشد.'}</div>}</aside>
-            <div className="chat-panel">
-              {selectedContact ? <><div className="chat-heading"><div><strong>{selectedContact.display_name}</strong><small>{selectedContact.department || 'همکار بیمارستان مدنی'}</small></div><div className="thread-search"><Search size={15}/><input value={threadQuery} onChange={e => setThreadQuery(e.target.value)} placeholder="جست‌وجو در این گفت‌وگو..." aria-label="جست‌وجو در پیام‌های این گفتگو"/>{threadQuery && <button type="button" onClick={() => setThreadQuery('')} aria-label="پاک کردن جست‌وجو">×</button>}</div></div>
-                <div className="chat-messages">{threadLoading ? <div className="empty-chat">در حال بارگذاری گفت‌وگو...</div> : filteredThreadMessages.length ? filteredThreadMessages.map(m => <div key={m.id} className={m.sender_id === profile?.id ? 'chat-bubble mine' : 'chat-bubble'}>{m.body && <p className={m.deleted_at ? 'message-deleted-text' : undefined}>{m.body}</p>}{!m.deleted_at && (m.attachments?.length ? m.attachments : m.attachment_path ? [{ path: m.attachment_path, name: m.attachment_name || 'فایل پیوست', type: m.attachment_type || 'application/octet-stream', size: m.attachment_size || 0 }] : []).map((file, fileIndex) => <button type="button" className="message-attachment" key={file.path || fileIndex} onClick={() => openMessageAttachment(m, file)}><span>{file.type.startsWith('image/') ? 'پیش‌نمایش تصویر' : 'فایل پیوست'}</span><b>{file.name}</b><small>{file.size ? (file.size / 1024 / 1024).toFixed(2) + ' مگابایت' : ''}</small></button>)}{m.sender_id === profile?.id && !m.deleted_at && <button type="button" className="message-delete-btn" disabled={busy} onClick={() => deleteOwnMessage(m)}>حذف پیام</button>}<small className="message-meta"><time>{new Date(m.created_at).toLocaleString('fa-IR')}</time>{m.sender_id === profile?.id && !m.deleted_at && <span className={m.read_at ? 'message-read-state is-read' : 'message-read-state'} aria-label={m.read_at ? 'پیام خوانده شده' : 'پیام ارسال شده'}>{m.read_at ? '✓✓ خوانده شد' : '✓ ارسال شد'}</span>}</small></div>) : <div className="empty-chat">{threadQuery ? 'پیامی با این عبارت پیدا نشد.' : 'هنوز پیامی در این گفت‌وگو وجود ندارد.'}</div>}</div>{attachmentPreview && <div className="attachment-preview-backdrop" role="presentation" onClick={() => setAttachmentPreview(null)}><section className="attachment-preview-modal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش تصویر" onClick={e => e.stopPropagation()}><div><strong>{attachmentPreview.name}</strong><button type="button" className="icon-btn" aria-label="بستن پیش‌نمایش" onClick={() => setAttachmentPreview(null)}>×</button></div>{attachmentPreview.kind === 'image' ? <><img src={attachmentPreview.url} alt={attachmentPreview.name} />{(attachmentPreview.gallery?.length ?? 0) > 1 && <div className="image-gallery-controls"><button type="button" className="secondary-btn" disabled={(attachmentPreview.galleryIndex ?? 0) <= 0} onClick={() => { const index = (attachmentPreview.galleryIndex ?? 0) - 1; const item = attachmentPreview.gallery?.[index]; if (item) setAttachmentPreview(current => current ? { ...current, url: item.url, name: item.name, galleryIndex: index } : current) }}>تصویر قبلی</button><span>{((attachmentPreview.galleryIndex ?? 0) + 1).toLocaleString('fa-IR')} از {(attachmentPreview.gallery?.length ?? 0).toLocaleString('fa-IR')}</span><button type="button" className="secondary-btn" disabled={(attachmentPreview.galleryIndex ?? 0) >= (attachmentPreview.gallery?.length ?? 0) - 1} onClick={() => { const index = (attachmentPreview.galleryIndex ?? 0) + 1; const item = attachmentPreview.gallery?.[index]; if (item) setAttachmentPreview(current => current ? { ...current, url: item.url, name: item.name, galleryIndex: index } : current) }}>تصویر بعدی</button></div>}</> : attachmentPreview.kind === 'pdf' ? <iframe className="attachment-pdf-frame" src={attachmentPreview.url} title={attachmentPreview.name} /> : attachmentPreview.docText !== undefined ? <div className="word-preview"><div className="word-preview-toolbar"><strong>پیش‌نمایش متن سند Word</strong><span>نمایش متن ساده</span></div><pre dir="auto">{attachmentPreview.docText}</pre>{attachmentPreview.docTruncated && <small className="excel-preview-note">برای حفظ سرعت، متن پیش‌نمایش به ۱۵ هزار نویسه محدود شده است.</small>}<a className="primary-btn attachment-download-btn" href={attachmentPreview.url} target="_blank" rel="noopener noreferrer" download={attachmentPreview.name}><Download size={16} /> دریافت فایل Word</a></div> : attachmentPreview.rows ? <div className="excel-preview"><div className="excel-preview-toolbar"><strong>{attachmentPreview.sheetName}</strong><span>نمایش {attachmentPreview.rows.length.toLocaleString('fa-IR')} ردیف از {attachmentPreview.totalRows?.toLocaleString('fa-IR')}</span></div><div className="excel-preview-scroll"><table><tbody>{attachmentPreview.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => rowIndex === 0 ? <th key={cellIndex}>{cell || '—'}</th> : <td key={cellIndex}>{cell || '—'}</td>)}</tr>)}</tbody></table></div>{attachmentPreview.truncated && <small className="excel-preview-note">برای حفظ سرعت، پیش‌نمایش به ۱۰۰ ردیف و ۲۰ ستون محدود شده است.</small>}<a className="primary-btn attachment-download-btn" href={attachmentPreview.url} target="_blank" rel="noopener noreferrer" download={attachmentPreview.name}><Download size={16} /> دریافت فایل کامل</a></div> : <div className="attachment-file-fallback"><div className="attachment-file-icon"><FileText size={30} /></div><strong>{attachmentPreview.mime?.includes('spreadsheet') ? 'فایل صفحه‌گسترده Excel' : attachmentPreview.mime?.includes('wordprocessing') ? 'سند Word' : attachmentPreview.mime === 'text/plain' ? 'فایل متنی' : 'فایل پیوست'}</strong><p>مرورگر امکان نمایش مستقیم این قالب را در پنجره گفتگو ندارد. می‌توانید فایل را با حفظ دسترسی خصوصی دریافت کنید.</p>{typeof attachmentPreview.size === 'number' && <small>حجم فایل: {(attachmentPreview.size / 1024).toLocaleString('fa-IR', { maximumFractionDigits: 0 })} کیلوبایت</small>}<a className="primary-btn attachment-download-btn" href={attachmentPreview.url} target="_blank" rel="noopener noreferrer" download={attachmentPreview.name}><Download size={16} /> دریافت فایل</a></div>}<small>پیوند فایل خصوصی و موقت است و پس از ۵ دقیقه منقضی می‌شود.</small></section></div>}
-                <form className="chat-compose" onSubmit={sendDirectMessage}><textarea value={messageDraft} onChange={e => setMessageDraft(e.target.value)} maxLength={4000} rows={2} placeholder="پیام خود را بنویسید..." /><div className="chat-compose-tools"><label className="attachment-picker">＋ افزودن فایل‌ها<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,.docx,.xlsx" onChange={e => {
-              const picked = Array.from(e.currentTarget.files ?? [])
-              const allowed = ['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
-              const next = [...messageAttachments, ...picked]
-              const total = next.reduce((sum, file) => sum + file.size, 0)
-              if (next.length > 5) setError('حداکثر ۵ فایل برای هر پیام قابل انتخاب است.')
-              else if (picked.some(file => !allowed.includes(file.type) || file.size === 0)) setError('یکی از فایل‌ها نوع پشتیبانی‌نشده یا حجم نامعتبر دارد.')
-              else if (total > 10 * 1024 * 1024) setError('مجموع حجم پیوست‌ها نباید بیشتر از ۱۰ مگابایت باشد.')
-              else { setMessageAttachments(next); setError('') }
-              e.currentTarget.value = ''
-            }} /></label>{messageAttachmentPreviews.map(({ file, previewUrl }, index) => <span className="attachment-selected" key={file.name + file.size + index}>{previewUrl ? <img className="attachment-thumb" src={previewUrl} alt={`پیش‌نمایش ${file.name}`} /> : <span className="attachment-file-icon">{file.type === 'application/pdf' ? 'PDF' : file.type.includes('spreadsheet') ? 'XLSX' : file.type.includes('wordprocessing') ? 'DOCX' : 'TXT'}</span>}<span className="attachment-selected-copy"><b>{file.name}</b><small>{(file.size / 1024).toFixed(0)} کیلوبایت</small></span><button type="button" aria-label="حذف پیوست" onClick={() => setMessageAttachments(current => current.filter((_, i) => i !== index))}>×</button></span>)}<small>{messageAttachments.length}/۵ فایل · مجموع {(messageAttachments.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(1)} از ۱۰ مگابایت</small>{transferStatus && <div className="attachment-transfer-status" role="status" aria-live="polite"><div className="attachment-transfer-track"><span style={{ width: transferStatus.stage === 'upload' ? (transferStatus.total ? (transferStatus.current / transferStatus.total * 100) + '%' : '0%') : '100%' }} /></div><span>{transferStatus.stage === 'upload' ? 'بارگذاری ' + transferStatus.current + ' از ' + transferStatus.total + ' فایل' : transferStatus.stage === 'save' ? 'ثبت پیام در سامانه' : 'پاک‌سازی فایل‌های موقت'}</span></div>}<button className="primary-btn" disabled={busy || (!messageDraft.trim() && !messageAttachments.length)}>{busy ? 'در حال ارسال...' : sendFailed ? 'تلاش مجدد برای ارسال' : 'ارسال پیام'}</button></div></form>
-              </> : <div className="empty-state"><Users size={34}/><strong>یک همکار را انتخاب کنید</strong><span>برای شروع گفت‌وگوی خصوصی، نام همکار را از فهرست انتخاب کنید.</span></div>}
-            </div>
-          </div>}
+        {page === 'درد دل' && <section className="panel heartfelt-panel">
+          <div className="panel-title"><div><h2>دردِ دل</h2><p>حرف‌ها و پیشنهادهای همکاران؛ شنیده‌شدن، اولین قدم برای بهترشدن است.</p></div><HeartHandshake size={25}/></div>
+          {!userEmail ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : profile?.is_active === false ? <div className="empty-state"><ShieldCheck size={34}/><strong>حساب غیرفعال است</strong><span>برای ثبت پیام باید حساب فعال داشته باشید.</span></div> : <>
+            <form className="heartfelt-form" onSubmit={submitHeartfeltMessage}>
+              <label htmlFor="heartfelt-body">متن دردِ دل (اختیاری، اگر پیام صوتی می‌فرستید لازم نیست)</label>
+              <textarea id="heartfelt-body" rows={4} maxLength={5000} value={heartfeltBody} onChange={e=>setHeartfeltBody(e.target.value)} placeholder="هر موضوع، پیشنهاد یا حرفی که دوست دارید مدیریت و ریاست بیمارستان بشنوند..."/>
+              <div className="heartfelt-audio-box">
+                <div><strong><Mic size={17}/> پیام صوتی</strong><span>می‌توانید به‌جای نوشتن، صدای خود را ضبط کنید؛ حداکثر ۱۰ مگابایت.</span></div>
+                {!heartfeltRecording ? <button type="button" className="small-outline" onClick={startHeartfeltRecording}><Mic size={16}/> شروع ضبط صدا</button> : <button type="button" className="reject-btn" onClick={stopHeartfeltRecording}><Square size={15}/> پایان ضبط</button>}
+                {heartfeltAudioUrl && <div className="heartfelt-audio-preview"><audio controls src={heartfeltAudioUrl}/><button type="button" className="small-outline" onClick={()=>{setHeartfeltAudio(null);URL.revokeObjectURL(heartfeltAudioUrl);setHeartfeltAudioUrl('')}}>حذف صدا</button></div>}
+              </div>
+              <p className="heartfelt-privacy"><ShieldCheck size={16}/> پیام فقط برای مدیر بیمارستان و رئیس بیمارستان قابل مشاهده و شنیدن است. نام شما همراه پیام نمایش داده می‌شود.</p>
+              <button className="primary-btn" disabled={busy || heartfeltRecording || (!heartfeltBody.trim() && !heartfeltAudio)}>{busy?'در حال ثبت...':'ارسال محرمانه برای مدیریت و ریاست'}</button>
+            </form>
+            {canReviewHeartfelt ? <div className="heartfelt-inbox">
+              <div className="shift-roster-heading"><h3>درد دل‌های همکاران</h3><span className="count-pill">{heartfeltMessages.length} پیام</span></div>
+              {heartfeltMessages.length === 0 ? <div className="empty-state"><HeartHandshake size={34}/><strong>هنوز پیامی ثبت نشده است</strong><span>پیام‌های همکاران پس از ثبت در اینجا نمایش داده می‌شوند.</span></div> : <div className="heartfelt-list">{heartfeltMessages.map(item=><article className="heartfelt-row" key={item.id}>
+                <div className="heartfelt-avatar">{(colleagues.find(person=>person.id===item.sender_id)?.display_name || 'همکار').slice(0,1)}</div>
+                <div className="heartfelt-content"><div className="heartfelt-meta"><strong>{colleagues.find(person=>person.id===item.sender_id)?.display_name || 'همکار بیمارستان'}</strong><time>{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
+                  {item.body && <p>{item.body}</p>}
+                  {item.audio_path && <div className="heartfelt-playback"><button className="small-outline" onClick={()=>playHeartfeltAudio(item.audio_path!,item.id)}><Play size={15}/> شنیدن پیام صوتی</button>{heartfeltAudioLinks[item.id] && <audio controls src={heartfeltAudioLinks[item.id]}/>}</div>}
+                </div>
+              </article>)}</div>}
+            </div> : <div className="heartfelt-staff-note"><HeartHandshake size={18}/> از اینکه حرف‌هایتان را با مدیریت و ریاست بیمارستان در میان می‌گذارید سپاسگزاریم. پیام شما محرمانه برای آن‌ها ارسال می‌شود.</div>}
+          </>}
         </section>}
         {page === 'مدیریت درخواست‌ها' && <section className="panel"><div className="panel-title"><div><h2>گزارش مدیریتی درخواست‌های تبادل</h2><p>بررسی و تعیین نتیجه درخواست‌های کارکنان</p></div><div className="exchange-report-actions"><span className="count-pill">{pendingExchangeRequests.length} در انتظار</span>{isAdmin && <button type="button" className="secondary-btn" onClick={exportExchangeRequestsExcel} disabled={requests.length === 0}><FileText size={15}/> خروجی Excel</button>}</div></div>{!isAdmin ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : <><div className="exchange-report-grid"><div className="exchange-report-card"><span>کل درخواست‌ها</span><strong>{requests.length}</strong></div><div className="exchange-report-card pending"><span>در انتظار بررسی</span><strong>{pendingExchangeRequests.length}</strong></div><div className="exchange-report-card approved"><span>تأییدشده</span><strong>{approvedExchangeRequests.length}</strong></div><div className="exchange-report-card rejected"><span>ردشده</span><strong>{rejectedExchangeRequests.length}</strong></div><div className="exchange-report-card"><span>میانگین زمان رسیدگی</span><strong>{averageExchangeReviewHours === null ? '—' : averageExchangeReviewHours < 24 ? Math.round(averageExchangeReviewHours*10)/10+' ساعت' : Math.round(averageExchangeReviewHours/24*10)/10+' روز'}</strong></div></div>{departmentRequestBreakdown.length > 0 && <div className="department-request-report"><div className="department-request-report-head"><strong>عملکرد درخواست‌ها به تفکیک بخش مبدأ</strong><small>مرتب‌شده بر اساس تعداد درخواست</small></div><div className="department-request-table-wrap"><table><thead><tr><th>بخش</th><th>کل</th><th>در انتظار</th><th>تأیید</th><th>رد</th></tr></thead><tbody>{departmentRequestBreakdown.map(item => <tr key={item.department}><th scope="row">{item.department}</th><td>{item.total}</td><td>{item.pending}</td><td>{item.approved}</td><td>{item.rejected}</td></tr>)}</tbody></table></div></div>}{employeeRequestBreakdown.length > 0 && <div className="department-request-report"><div className="department-request-report-head"><strong>تعداد درخواست‌های ثبت‌شده به تفکیک کارمند</strong><small>این جدول حجم درخواست‌ها را نشان می‌دهد، نه ارزیابی کیفیت عملکرد افراد</small></div><div className="department-request-table-wrap"><table><thead><tr><th>کارمند</th><th>کل</th><th>در انتظار</th><th>تأیید</th><th>رد</th><th>میانگین رسیدگی</th></tr></thead><tbody>{employeeRequestBreakdown.map(item => <tr key={item.employeeId}><th scope="row">{item.employeeName}</th><td>{item.total}</td><td>{item.pending}</td><td>{item.approved}</td><td>{item.rejected}</td><td>{item.averageReviewHours === null ? '—' : item.averageReviewHours < 24 ? Math.round(item.averageReviewHours * 10) / 10 + ' ساعت' : Math.round(item.averageReviewHours / 24 * 10) / 10 + ' روز'}</td></tr>)}</tbody></table></div></div>}<div className="exchange-report-breakdown"><span>تبادل بخش: <strong>{departmentExchangeRequests}</strong></span><span>تبادل بیمارستان: <strong>{hospitalExchangeRequests}</strong></span><span>درخواست‌های بررسی‌شده: <strong>{reviewedExchangeRequests.length}</strong></span></div>{requests.length === 0 ? <div className="empty-state"><ClipboardList size={36}/><strong>درخواستی برای بررسی وجود ندارد</strong></div> : <div className="request-list">{requests.map(r => <div className="request-row" key={r.id}><div className="request-symbol"><ArrowLeftRight/></div><div className="request-info"><strong>{r.request_type} · {employeeNames[r.employee_id || ''] || 'کارمند'}</strong><span>{r.from_unit} ← {r.to_unit}</span>{r.note && <small>توضیح کارمند: {r.note}</small>}{r.review_note && <small className="request-review-note">پاسخ مدیر: {r.review_note}</small>}<small>ثبت: {new Date(r.created_at).toLocaleDateString('fa-IR')}{r.reviewed_at ? ' · بررسی: '+new Date(r.reviewed_at).toLocaleDateString('fa-IR') : ''}</small></div><span className={r.status === 'approved' ? 'status-approved' : r.status === 'rejected' ? 'status-rejected' : 'status-pending'}>{statusLabel(r.status)}</span>{r.status === 'pending' && <div className="request-review-editor"><label>پاسخ یا دلیل تصمیم مدیر</label><textarea rows={2} maxLength={1000} value={requestReviewNotes[r.id] ?? ''} onChange={e=>setRequestReviewNotes(current=>({...current,[r.id]:e.target.value}))} placeholder="توضیح کوتاه برای کارمند..."/><div className="review-actions"><button className="approve-btn" disabled={busy} onClick={() => reviewRequest(r.id, 'approved')}>تأیید</button><button className="reject-btn" disabled={busy || (requestReviewNotes[r.id] ?? '').trim().length<5} onClick={() => reviewRequest(r.id, 'rejected')}>رد</button></div></div>}</div>)}</div>}</>}</section>}
         {false && page === 'برنامه شیفت‌ها' && <section className="panel shift-panel"><div className="panel-title"><div><h2>برنامه کاری و شیفت‌ها</h2><p>برنامه شیفت‌های آینده و درخواست جابه‌جایی با تأیید مدیر</p></div><span className="count-pill">{workShifts.length} شیفت</span></div>{!userEmail ? <LoginPrompt onLogin={() => setShowLogin(true)} /> : <>
