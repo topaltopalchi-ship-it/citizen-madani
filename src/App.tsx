@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { ShieldCheck, Users, LogOut, LockKeyhole, Mail, CheckCircle2, Clock3, RefreshCw } from 'lucide-react'
@@ -201,7 +201,7 @@ export default function App() {
 function AuthHeader() {
   return <div className="auth-brand"><div className="brand-mark"><ShieldCheck/></div><div><strong>شهروند مدنی</strong><span>سامانه جامعه دیجیتال کارکنان بیمارستان مدنی</span></div></div>
 }
-function AuthShell({children}: {children: React.ReactNode}) {
+function AuthShell({children}: {children: ReactNode}) {
   return <main className="auth-page"><section className="auth-card">{children}</section><p className="auth-foot">شهروند مدنی · دسترسی امن کارکنان</p></main>
 }
 function Messages({error,notice}: {error:string;notice:string}) {
