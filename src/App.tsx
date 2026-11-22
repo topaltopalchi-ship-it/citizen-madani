@@ -500,7 +500,7 @@ function App() {
   const visibleNotifications = useMemo(() => activityNotifications.filter(item => {
     const matchesReadState = notificationReadFilter === 'all' || (notificationReadFilter === 'unread' ? !item.read_at : Boolean(item.read_at))
     const matchesType = notificationTypeFilter === 'all' || item.notification_type === notificationTypeFilter
-    return matchesReadState && matchesType
+    return item.notification_type !== 'direct_message' && matchesReadState && matchesType
   }), [activityNotifications, notificationReadFilter, notificationTypeFilter])
   const todayKey = dateKey(new Date())
   const myUpcomingShifts = useMemo(() => workShifts
@@ -1782,7 +1782,7 @@ function App() {
         {page === 'خانه' && <>
           <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>{portalSettings?.welcome_title || portalWelcomeTitle}</h2><p>{portalSettings?.welcome_message || portalWelcomeMessage}</p><button onClick={() => go('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17} /></button></div><div className="hero-art"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="hero-building"><Building2 size={74} /><span>مدنی</span></div><div className="float-bubble bubble-a"><Users size={21} /></div><div className="float-bubble bubble-b"><HeartHandshake size={21} /></div></div></section>
           {portalSettings && (portalSettings.contact_phone || portalSettings.contact_email || portalSettings.contact_address) && <section className="portal-contact-card"><div><strong>راه‌های ارتباط با پشتیبانی</strong><span>اطلاعات تماس ثبت‌شده توسط مدیریت سامانه</span></div><div className="portal-contact-links">{portalSettings.contact_phone && <a href={'tel:'+portalSettings.contact_phone}>{portalSettings.contact_phone}</a>}{portalSettings.contact_email && <a href={'mailto:'+portalSettings.contact_email}>{portalSettings.contact_email}</a>}{portalSettings.contact_address && <span>{portalSettings.contact_address}</span>}</div></section>}
-          <section className="stats-grid"><Stat icon={Users} value={userEmail ? String(activeEmployeeCount) : '—'} label="کارکنان فعال" hint="اعضای فعال جامعه مدنی" /><Stat icon={ArrowLeftRight} value={userEmail ? String(inboxByContact.size) : '—'} label="گفت‌وگوهای من" hint="پیام‌های دریافتی و ارسالی" /><Stat icon={Megaphone} value={userEmail ? String(publishedAnnouncementCount) : '—'} label="اطلاعیه‌های منتشرشده" hint="خبرهای قابل مشاهده کارکنان" /><Stat icon={Activity} value={configured ? 'متصل' : 'نیازمند تنظیم'} label="وضعیت سامانه" hint="وضعیت اتصال پایگاه داده" /></section>
+          <section className="stats-grid"><Stat icon={Users} value={userEmail ? String(activeEmployeeCount) : '—'} label="کارکنان فعال" hint="اعضای فعال جامعه مدنی" /><Stat icon={Megaphone} value={userEmail ? String(publishedAnnouncementCount) : '—'} label="اطلاعیه‌های منتشرشده" hint="خبرهای قابل مشاهده کارکنان" /><Stat icon={Activity} value={configured ? 'متصل' : 'نیازمند تنظیم'} label="وضعیت سامانه" hint="وضعیت اتصال پایگاه داده" /></section>
           {userEmail && <section className="home-overview-grid">
             
             <article className="home-overview-card">
