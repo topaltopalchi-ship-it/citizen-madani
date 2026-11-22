@@ -2078,7 +2078,7 @@ function App() {
           </>}
           <label htmlFor="login-password">رمز عبور {authMode === 'register' ? '(حداقل ۸ نویسه)' : ''}</label>
           <input id="login-password" type="password" required minLength={authMode === 'register' ? 8 : undefined} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور" />
-          {authMode === 'login' && <button type="button" className="small-outline full" disabled={busy} onClick={sendPasswordReset}>فراموشی رمز عبور مدیر</button>}
+          {authMode === 'login' && <button type="button" className="small-outline full" disabled={busy} onClick={sendPasswordReset}>بازیابی رمز عبور</button>}
           <button type="submit" className="primary-btn full" disabled={busy}>{busy ? 'لطفاً صبر کنید...' : authMode === 'login' ? 'ورود امن به سامانه' : 'ثبت‌نام و ارسال برای تأیید'}</button>
           <small>حساب‌های تازه تا تأیید مدیر غیرفعال می‌مانند.</small>
         </> }
