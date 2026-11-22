@@ -1108,3 +1108,30 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
   .modal-backdrop{padding:8px;align-items:center}
   .login-modal{max-height:calc(100dvh - 16px);padding:22px 18px}
 }
+
+
+/* Private heartfelt messages for hospital leadership */
+.heartfelt-panel{overflow:hidden}
+.heartfelt-form{display:grid;gap:12px;max-width:850px;margin:18px 0 24px;padding:20px;border:1px solid #dcebe6;border-radius:20px;background:linear-gradient(145deg,#fbfffd,#f2f8f6)}
+.heartfelt-form>label{font-size:13px;font-weight:800;color:#28534f}
+.heartfelt-form textarea{width:100%;padding:14px;border:1px solid #d6e5df;border-radius:14px;background:#fff;color:#244b4d;font:inherit;line-height:1.9;resize:vertical}
+.heartfelt-audio-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:15px;border:1px dashed #a8c8bd;border-radius:16px;background:#fff}
+.heartfelt-audio-box>div:first-child{display:grid;gap:5px;flex:1;min-width:190px}
+.heartfelt-audio-box strong{display:flex;align-items:center;gap:7px;color:#315d5b;font-size:13px}
+.heartfelt-audio-box span{color:#78908c;font-size:11px;line-height:1.7}
+.heartfelt-audio-preview,.heartfelt-playback{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin-top:8px}
+.heartfelt-audio-preview audio,.heartfelt-playback audio{width:min(100%,390px);height:38px}
+.heartfelt-privacy{display:flex;align-items:flex-start;gap:8px;margin:0;color:#54746d;font-size:12px;line-height:1.9}
+.heartfelt-privacy svg{flex:0 0 auto;margin-top:3px}
+.heartfelt-staff-note{display:flex;align-items:flex-start;gap:10px;padding:16px;border:1px solid #d9e9e2;border-radius:15px;background:#f5faf7;color:#41685f;font-size:13px;line-height:1.9}
+.heartfelt-staff-note svg{flex:0 0 auto;margin-top:2px}
+.heartfelt-inbox{margin-top:28px}
+.heartfelt-list{display:grid;gap:12px}
+.heartfelt-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:16px;border:1px solid #e0ebe6;border-radius:17px;background:linear-gradient(135deg,#fff,#f8fbfa);box-shadow:0 5px 18px rgba(32,76,65,.045)}
+.heartfelt-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#e1f0e9;color:#2c6b5c;font-weight:900;font-size:17px}
+.heartfelt-content{min-width:0}
+.heartfelt-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.heartfelt-meta strong{color:#244d46;font-size:13px}
+.heartfelt-meta time{color:#84958f;font-size:10px}
+.heartfelt-content>p{margin:10px 0 2px;color:#34534d;font-size:13px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:620px){.heartfelt-form{padding:14px}.heartfelt-row{padding:13px;grid-template-columns:36px minmax(0,1fr)}.heartfelt-avatar{width:36px;height:36px}.heartfelt-meta{align-items:flex-start;flex-direction:column;gap:4px}}
