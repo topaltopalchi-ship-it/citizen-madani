@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, Menu, RefreshCw,
-  Search, ShieldCheck, UserRound, Users, X,
+  Search, ShieldCheck, UserRound, Users,
 } from 'lucide-react'
 
 type Profile = {
@@ -154,6 +154,10 @@ export default function App() {
     setBusy(true); setError(''); setNotice('')
     try {
       if (mode === 'signup') {
+        if (email.trim().toLowerCase() === 'tabrizlialtay@gmail.com') {
+          setError('این ایمیل متعلق به حساب مدیر موجود است. برای ورود مدیر از بخش ورود استفاده کنید.')
+          return
+        }
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
