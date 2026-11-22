@@ -586,6 +586,8 @@ function App() {
         // Never carry a previous account's role or private data into a new session.
         setProfile(null)
         setPage('خانه')
+        pageHistoryRef.current = []
+        setCanGoBack(false)
         setRequests([])
         setColleagues([])
         setEmployeeNames({})
