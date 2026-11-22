@@ -44,6 +44,7 @@ function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [passwordRecoveryMode, setPasswordRecoveryMode] = useState(false)
   const [registerFirstName, setRegisterFirstName] = useState('')
   const [registerLastName, setRegisterLastName] = useState('')
   const [registerDepartment, setRegisterDepartment] = useState('')
@@ -589,7 +590,16 @@ function App() {
   useEffect(() => {
     if (!supabase) return
     // Supabase emits INITIAL_SESSION through this listener; use one ordered auth source.
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecoveryMode(true)
+        setAuthMode('login')
+        setShowLogin(true)
+        setNewPassword('')
+        setConfirmNewPassword('')
+        setError('')
+        setMessage('ایمیل بازیابی تأیید شد. رمز جدید خود را تعیین کنید.')
+      }
       const nextUserId = session?.user.id ?? null
       if (authIdentityRef.current !== nextUserId) {
         authIdentityRef.current = nextUserId
@@ -866,6 +876,39 @@ function App() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const sendPasswordReset = async () => {
+    if (!supabase) { setError('اتصال پایگاه داده در این نسخه تنظیم نشده است.'); return }
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) { setError('ابتدا ایمیل حساب مدیر را وارد کنید.'); return }
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim())
+      if (resetError) setError('ارسال ایمیل بازیابی انجام نشد: ' + resetError.message)
+      else setMessage('اگر این ایمیل در سامانه ثبت شده باشد، لینک تعیین رمز جدید برای آن ارسال می‌شود. پوشه هرزنامه را هم بررسی کنید.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ارسال ایمیل بازیابی ناموفق بود.')
+    } finally { setBusy(false) }
+  }
+
+  const saveRecoveredPassword = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+    if (newPassword.length < 8) { setError('رمز جدید باید حداقل ۸ نویسه باشد.'); return }
+    if (newPassword !== confirmNewPassword) { setError('تکرار رمز با رمز جدید یکسان نیست.'); return }
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+      if (updateError) setError('ذخیره رمز جدید انجام نشد: ' + updateError.message)
+      else {
+        setPasswordRecoveryMode(false)
+        setNewPassword(''); setConfirmNewPassword('')
+        setPassword('')
+        setMessage('رمز عبور مدیر با موفقیت تنظیم شد. اکنون می‌توانید مستقیم با ایمیل و رمز جدید وارد شوید.')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ذخیره رمز جدید ناموفق بود.')
+    } finally { setBusy(false) }
   }
 
   const registerEmployee = async (e: FormEvent) => {
@@ -2015,7 +2058,32 @@ function App() {
         <footer className="footer">شهروند مدنی <span>·</span> سامانه جامعه دیجیتال کارکنان بیمارستان مدنی</footer>
       </main>
     </div>
-    {showLogin && <div className="modal-backdrop" onClick={() => setShowLogin(false)}><form className="login-modal" noValidate onSubmit={authMode === 'login' ? login : registerEmployee} onClick={e => e.stopPropagation()}><button type="button" className="close-btn" onClick={() => setShowLogin(false)} aria-label="بستن"><X /></button><div className="login-visual"><div className="login-visual-mark"><Building2 size={34}/></div><span>جامعه دیجیتال کارکنان</span><strong>شهروند مدنی</strong><small>ارتباط آسان‌تر، همکاری مؤثرتر</small><div className="login-orbit login-orbit-one"/><div className="login-orbit login-orbit-two"/></div><div className="login-form-heading"><div className="modal-icon"><ShieldCheck /></div><div><h2>{authMode === 'login' ? 'ورود کارکنان' : 'ثبت‌نام همکار جدید'}</h2><p>{authMode === 'login' ? 'برای ورود به فضای اختصاصی کارکنان، اطلاعات حساب خود را وارد کنید.' : 'اطلاعات و عکس پروفایل را وارد کنید؛ حساب پس از تأیید مدیر فعال می‌شود.'}</p></div></div><button type="button" className="small-outline full auth-mode-switch" onClick={()=>{setAuthMode(authMode === 'login' ? 'register' : 'login');setError('');setMessage('')}}>{authMode === 'login' ? 'ثبت‌نام همکار جدید – ایجاد حساب' : 'قبلاً حساب ساخته‌اید؟ ورود کارکنان'}</button><label htmlFor="login-email">ایمیل</label><input id="login-email" type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@hospital.ir" />{authMode === 'register' && <><label htmlFor="register-first-name">نام</label><input id="register-first-name" required maxLength={80} value={registerFirstName} onChange={e=>setRegisterFirstName(e.target.value)} /><label htmlFor="register-last-name">نام خانوادگی</label><input id="register-last-name" required maxLength={100} value={registerLastName} onChange={e=>setRegisterLastName(e.target.value)} /><label htmlFor="register-department">بخش بیمارستانی</label><input id="register-department" required minLength={2} maxLength={120} value={registerDepartment} onChange={e=>setRegisterDepartment(e.target.value)} placeholder="مثلاً اورژانس" /><label htmlFor="register-job-title">سمت</label><input id="register-job-title" required minLength={2} maxLength={120} value={registerJobTitle} onChange={e=>setRegisterJobTitle(e.target.value)} placeholder="مثلاً پرستار" /><label htmlFor="register-photo">عکس پروفایل (اجباری، حداکثر ۵ مگابایت)</label><input id="register-photo" type="file" accept="image/jpeg,image/png,image/webp" required={!registerPhoto} onChange={e=>setRegisterPhoto(e.target.files?.[0] || null)} /></>}<label htmlFor="login-password">رمز عبور {authMode === 'register' ? '(حداقل ۸ نویسه)' : ''}</label><input id="login-password" type="password" required minLength={authMode === 'register' ? 8 : undefined} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور" /><button type="submit" className="primary-btn full" disabled={busy}>{busy ? 'لطفاً صبر کنید...' : authMode === 'login' ? 'ورود امن به سامانه' : 'ثبت‌نام و ارسال برای تأیید'}</button>{error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}<small>حساب‌های تازه تا تأیید مدیر غیرفعال می‌مانند.</small></form></div>}
+    {showLogin && <div className="modal-backdrop" onClick={() => setShowLogin(false)}><form className="login-modal" noValidate onSubmit={passwordRecoveryMode ? saveRecoveredPassword : authMode === 'login' ? login : registerEmployee} onClick={e => e.stopPropagation()}><button type="button" className="close-btn" onClick={() => setShowLogin(false)} aria-label="بستن"><X /></button><div className="login-visual"><div className="login-visual-mark"><Building2 size={34}/></div><span>جامعه دیجیتال کارکنان</span><strong>شهروند مدنی</strong><small>ارتباط آسان‌تر، همکاری مؤثرتر</small><div className="login-orbit login-orbit-one"/><div className="login-orbit login-orbit-two"/></div><div className="login-form-heading"><div className="modal-icon"><ShieldCheck /></div><div><h2>{passwordRecoveryMode ? 'تعیین رمز جدید مدیر' : authMode === 'login' ? 'ورود کارکنان' : 'ثبت‌نام همکار جدید'}</h2><p>{passwordRecoveryMode ? 'رمز جدید را دو بار وارد کنید تا برای حساب مدیر ذخیره شود.' : authMode === 'login' ? 'برای ورود به فضای اختصاصی کارکنان، اطلاعات حساب خود را وارد کنید.' : 'اطلاعات و عکس پروفایل را وارد کنید؛ حساب پس از تأیید مدیر فعال می‌شود.'}</p></div></div>{passwordRecoveryMode ? <>
+          <label htmlFor="recovery-new-password">رمز عبور جدید (حداقل ۸ نویسه)</label>
+          <input id="recovery-new-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} />
+          <label htmlFor="recovery-confirm-password">تکرار رمز عبور جدید</label>
+          <input id="recovery-confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} />
+          <button type="submit" className="primary-btn full" disabled={busy}>{busy?'در حال ذخیره...':'ذخیره رمز جدید'}</button>
+          <button type="button" className="small-outline full" onClick={()=>{setPasswordRecoveryMode(false);setNewPassword('');setConfirmNewPassword('');setError('');setMessage('')}}>بازگشت به ورود</button>
+        </> : <>
+          <button type="button" className="small-outline full auth-mode-switch" onClick={()=>{setAuthMode(authMode === 'login' ? 'register' : 'login');setError('');setMessage('')}}>{authMode === 'login' ? 'ثبت‌نام همکار جدید – ایجاد حساب' : 'قبلاً حساب ساخته‌اید؟ ورود کارکنان'}</button>
+          <label htmlFor="login-email">ایمیل</label>
+          <input id="login-email" type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@hospital.ir" />
+          {authMode === 'register' && <>
+            <label htmlFor="register-first-name">نام</label><input id="register-first-name" required maxLength={80} value={registerFirstName} onChange={e=>setRegisterFirstName(e.target.value)} />
+            <label htmlFor="register-last-name">نام خانوادگی</label><input id="register-last-name" required maxLength={100} value={registerLastName} onChange={e=>setRegisterLastName(e.target.value)} />
+            <label htmlFor="register-department">بخش بیمارستانی</label><input id="register-department" required minLength={2} maxLength={120} value={registerDepartment} onChange={e=>setRegisterDepartment(e.target.value)} placeholder="مثلاً اورژانس" />
+            <label htmlFor="register-job-title">سمت</label><input id="register-job-title" required minLength={2} maxLength={120} value={registerJobTitle} onChange={e=>setRegisterJobTitle(e.target.value)} placeholder="مثلاً پرستار" />
+            <label htmlFor="register-photo">عکس پروفایل (اجباری، حداکثر ۵ مگابایت)</label><input id="register-photo" type="file" accept="image/jpeg,image/png,image/webp" required={!registerPhoto} onChange={e=>setRegisterPhoto(e.target.files?.[0] || null)} />
+          </>}
+          <label htmlFor="login-password">رمز عبور {authMode === 'register' ? '(حداقل ۸ نویسه)' : ''}</label>
+          <input id="login-password" type="password" required minLength={authMode === 'register' ? 8 : undefined} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور" />
+          {authMode === 'login' && <button type="button" className="small-outline full" disabled={busy} onClick={sendPasswordReset}>فراموشی رمز عبور مدیر</button>}
+          <button type="submit" className="primary-btn full" disabled={busy}>{busy ? 'لطفاً صبر کنید...' : authMode === 'login' ? 'ورود امن به سامانه' : 'ثبت‌نام و ارسال برای تأیید'}</button>
+          <small>حساب‌های تازه تا تأیید مدیر غیرفعال می‌مانند.</small>
+        </> }
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {message && <p className="form-success" role="status">{message}</p>}}
   </div>
 }
 
