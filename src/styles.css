@@ -1196,3 +1196,32 @@ button:not(.settings-switch):focus-visible {
   outline:3px solid #174b78;
   outline-offset:3px;
 }
+
+.home-connection-status {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin:18px 0 24px;
+  padding:14px 18px;
+  border:1px solid #d5e8ef;
+  border-radius:18px;
+  background:linear-gradient(135deg,#f8fdff,#eaf7fb);
+  color:#174b61;
+}
+.home-connection-status .connection-indicator {
+  width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  border-radius:14px;
+  background:#d9f2fa;
+  color:#187f91;
+}
+.home-connection-status .connection-indicator.is-disconnected {
+  background:#fff0e8;
+  color:#a94e24;
+}
+.home-connection-status div {display:flex;flex-direction:column;gap:3px}
+.home-connection-status strong {font-size:14px}
+.home-connection-status small {font-size:12px;color:#65818d}
+
