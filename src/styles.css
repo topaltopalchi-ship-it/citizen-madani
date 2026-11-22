@@ -1135,3 +1135,33 @@ body{background:radial-gradient(ellipse at 12% 0%,#e4f2f1 0,transparent 34%),lin
 .heartfelt-meta time{color:#84958f;font-size:10px}
 .heartfelt-content>p{margin:10px 0 2px;color:#34534d;font-size:13px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:620px){.heartfelt-form{padding:14px}.heartfelt-row{padding:13px;grid-template-columns:36px minmax(0,1fr)}.heartfelt-avatar{width:36px;height:36px}.heartfelt-meta{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* Sky-blue buttons with subtle navy streaks */
+.login-btn,.primary-btn,.hero-btn,.approve-btn,.reject-btn{
+  color:#fff;
+  border:1px solid #174b78;
+  background:
+    linear-gradient(118deg,transparent 0 34%,rgba(15,43,91,.24) 34% 38%,transparent 38% 66%,rgba(15,43,91,.18) 66% 70%,transparent 70%),
+    linear-gradient(135deg,#8be0fb 0%,#48b9eb 48%,#238acb 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 13px rgba(23,91,145,.2);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.login-btn:hover,.primary-btn:hover,.hero-btn:hover,.approve-btn:hover,.reject-btn:hover{
+  filter:saturate(1.08) brightness(1.03);
+  transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 17px rgba(23,91,145,.27);
+}
+.login-btn:active,.primary-btn:active,.hero-btn:active,.approve-btn:active,.reject-btn:active{transform:translateY(0)}
+.primary-btn:disabled{filter:grayscale(.2);opacity:.58}
+.small-outline,.choice{
+  border:1px solid #527ca8;
+  color:#244d78;
+  background:linear-gradient(135deg,#f5fcff,#dceffc);
+}
+.choice.selected{
+  border-color:#244d78;
+  color:#173b69;
+  background:linear-gradient(120deg,#a9e7fb,#d7e9ff);
+  box-shadow:inset 0 0 0 1px rgba(27,69,119,.12);
+}
