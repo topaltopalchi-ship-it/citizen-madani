@@ -2083,7 +2083,8 @@ function App() {
           <small>حساب‌های تازه تا تأیید مدیر غیرفعال می‌مانند.</small>
         </> }
         {error && <p className="form-error" role="alert">{error}</p>}
-        {message && <p className="form-success" role="status">{message}</p>}}
+        {message && <p className="form-success" role="status">{message}</p>}
+        </form></div>}
   </div>
 }
 
