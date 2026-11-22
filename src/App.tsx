@@ -845,9 +845,17 @@ function App() {
     try {
       const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (loginError) {
-        setError(loginError.message === 'Email not confirmed'
+        const authCode = 'code' in loginError && typeof loginError.code === 'string' ? loginError.code : ''
+        const authStatus = 'status' in loginError && typeof loginError.status === 'number' ? loginError.status : 0
+        const diagnostic = [authCode, authStatus ? String(authStatus) : ''].filter(Boolean).join(' / ')
+        const friendlyMessage = authCode === 'email_not_confirmed' || loginError.message === 'Email not confirmed'
           ? 'ایمیل حساب هنوز تأیید نشده است. ابتدا ایمیل تأیید Supabase را بررسی کنید.'
-          : 'ورود انجام نشد. ایمیل و رمز عبور را بررسی کنید.')
+          : authCode === 'invalid_credentials'
+            ? 'ایمیل یا رمز عبور صحیح نیست. اگر رمز را فراموش کرده‌اید، از گزینه بازیابی رمز استفاده کنید.'
+            : authCode === 'user_banned'
+              ? 'ورود این حساب موقتاً مسدود شده است.'
+              : 'ورود ناموفق بود. جزئیات خطا: ' + loginError.message
+        setError(diagnostic ? friendlyMessage + ' (کد: ' + diagnostic + ')' : friendlyMessage)
       } else {
         setShowLogin(false); setPassword(''); setMessage('با موفقیت وارد سامانه شدید.')
       }
