@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { supabase } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
@@ -128,19 +130,68 @@ export default function App() {
   useEffect(() => {
     if (!supabase) { setLoading(false); return }
     const client = supabase
+    let disposed = false
     const hydrate = async (current: Session | null) => {
+      if (disposed) return
       setSession(current)
       if (current?.user) await loadProfile(current.user)
       else { setProfile(null); setPending([]); setColleagues([]); setRequests([]); setAnnouncements([]) }
-      setLoading(false)
+      if (!disposed) setLoading(false)
+    }
+    const handleAuthUrl = async (rawUrl: string) => {
+      try {
+        const callbackUrl = new URL(rawUrl)
+        const fragment = new URLSearchParams(callbackUrl.hash.replace(/^#/, ''))
+        const queryParams = callbackUrl.searchParams
+        const errorCode = fragment.get('error_code') || queryParams.get('error_code')
+        const errorDescription = fragment.get('error_description') || queryParams.get('error_description')
+        if (errorCode || errorDescription) {
+          setError(errorDescription || 'لینک بازیابی معتبر نیست یا منقضی شده است. دوباره درخواست بازیابی کنید.')
+          setMode('login')
+          return
+        }
+        const accessToken = fragment.get('access_token') || queryParams.get('access_token')
+        const refreshToken = fragment.get('refresh_token') || queryParams.get('refresh_token')
+        const recovery = fragment.get('type') === 'recovery' || queryParams.get('type') === 'recovery'
+        if (recovery) setMode('new-password')
+        if (accessToken && refreshToken) {
+          const { data, error: sessionError } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          })
+          if (sessionError) throw sessionError
+          await hydrate(data.session)
+        } else if (recovery) {
+          setError('اطلاعات نشست بازیابی در لینک پیدا نشد. لینک تازه‌ای درخواست کنید.')
+        }
+      } catch (callbackError) {
+        setError(callbackError instanceof Error ? callbackError.message : 'بازکردن لینک بازیابی انجام نشد.')
+        setMode('login')
+      }
     }
     void client.auth.getSession().then(({ data }) => hydrate(data.session))
     const { data: listener } = client.auth.onAuthStateChange((event, current) => {
       if (event === 'PASSWORD_RECOVERY') setMode('new-password')
       window.setTimeout(() => { void hydrate(current) }, 0)
     })
-    if (new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery') setMode('new-password')
-    return () => listener.subscription.unsubscribe()
+    if (!Capacitor.isNativePlatform()) {
+      const initialParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      if (initialParams.get('type') === 'recovery') setMode('new-password')
+    }
+    let appUrlListener: ReturnType<typeof CapacitorApp.addListener> | undefined
+    if (Capacitor.getPlatform() === 'android') {
+      appUrlListener = CapacitorApp.addListener('appUrlOpen', ({ url }) => { void handleAuthUrl(url) })
+      void CapacitorApp.getLaunchUrl().then(launch => {
+        if (launch?.url) return handleAuthUrl(launch.url)
+      }).catch(() => {
+        if (!disposed) setError('بررسی لینک ورودی برنامه انجام نشد.')
+      })
+    }
+    return () => {
+      disposed = true
+      listener.subscription.unsubscribe()
+      if (appUrlListener) void appUrlListener.then(handle => handle.remove())
+    }
   }, [loadProfile])
 
   useEffect(() => {
@@ -172,17 +223,22 @@ export default function App() {
           setNotice('ثبت‌نام اولیه انجام شد. لینک تأیید به ایمیل شما ارسال می‌شود؛ پس از تأیید، وارد شوید و ثبت‌نام پرسنلی را تکمیل کنید.')
         }
       } else if (mode === 'recovery') {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
+        const redirectTo = Capacitor.getPlatform() === 'android' ? 'com.citizenmadani.app://auth/callback' : window.location.origin
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo })
         if (authError) throw authError
         setNotice('اگر حسابی با این ایمیل وجود داشته باشد، راهنمای بازیابی رمز عبور ارسال خواهد شد.')
       } else {
-        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
         if (authError) throw authError
         setSession(data.session)
         await loadProfile(data.user)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'عملیات انجام نشد. دوباره تلاش کنید.')
+      const message = err instanceof Error ? err.message : ''
+      if (message.toLowerCase().includes('invalid login credentials')) setError('ایمیل یا رمز عبور صحیح نیست. حروف کوچک و بزرگ و زبان صفحه‌کلید را بررسی کنید.')
+      else if (message.toLowerCase().includes('rate limit') || message.includes('429')) setError('تعداد درخواست‌ها زیاد شده است. کمی صبر کنید و سپس دوباره تلاش کنید.')
+      else if (message.toLowerCase().includes('expired') || message.toLowerCase().includes('token')) setError('لینک بازیابی منقضی شده یا قبلاً استفاده شده است. لینک تازه‌ای درخواست کنید.')
+      else setError(message || 'عملیات انجام نشد. دوباره تلاش کنید.')
     } finally { setBusy(false) }
   }
 
