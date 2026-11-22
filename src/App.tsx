@@ -842,10 +842,22 @@ function App() {
     e.preventDefault()
     if (!supabase) { setError('اتصال پایگاه داده در این نسخه تنظیم نشده است. نسخه جدید را پس از بررسی تنظیمات نصب کنید.'); return }
     setBusy(true); setError(''); setMessage(''); setSendFailed(false)
-    const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (loginError) setError('ورود انجام نشد. ایمیل و رمز عبور را بررسی کنید.')
-    else { setShowLogin(false); setPassword(''); setMessage('با موفقیت وارد سامانه شدید.') }
-    setBusy(false)
+    try {
+      const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (loginError) {
+        setError(loginError.message === 'Email not confirmed'
+          ? 'ایمیل حساب هنوز تأیید نشده است. ابتدا ایمیل تأیید Supabase را بررسی کنید.'
+          : 'ورود انجام نشد. ایمیل و رمز عبور را بررسی کنید.')
+      } else {
+        setShowLogin(false); setPassword(''); setMessage('با موفقیت وارد سامانه شدید.')
+      }
+    } catch (err) {
+      setError(err instanceof Error
+        ? 'ارتباط با سرور برقرار نشد: ' + err.message
+        : 'ارتباط با سرور برقرار نشد. اتصال اینترنت و نشانی Supabase را بررسی کنید.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const registerEmployee = async (e: FormEvent) => {
