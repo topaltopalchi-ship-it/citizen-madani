@@ -1,22 +1,70 @@
-name: Build Citizen Madani
+name: Build Citizen Madani # Includes Android debug APK packaging
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+
+# Push and pull-request events for the same branch share one CI slot.
+concurrency:
+  group: citizen-madani-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate Supabase build configuration
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL repository secret"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
+          node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== "zuaaygaexlwtsndstsnh.supabase.co") { console.error("Unexpected Supabase project host: " + u.hostname); process.exit(1); } console.log("Supabase project URL configured for " + u.hostname + "; publishable key is present.");'
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Report dependency security findings
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+            const entries = Object.entries(report.vulnerabilities || {});
+            if (!entries.length) {
+              console.log("Dependency audit: no known vulnerabilities reported.");
+            } else {
+              for (const [name, item] of entries) {
+                const via = (item.via || []).map(v => typeof v === "string" ? v : v.name + (v.title ? ": " + v.title : ""));
+                console.log(JSON.stringify({
+                  package: name,
+                  severity: item.severity,
+                  direct: item.isDirect,
+                  range: item.range,
+                  fixAvailable: item.fixAvailable,
+                  via
+                }));
+              }
+              console.log("Total vulnerable dependency entries: " + entries.length);
+              if (entries.some(([, item]) => ["high", "critical"].includes(item.severity))) {
+                console.error("Blocking CI: high or critical dependency vulnerabilities remain.");
+                process.exitCode = 1;
+              }
+            }
+          '
+      - name: Run migration security regression tests
+        run: npm test
       - name: Build web app
         run: npm run build
       - name: Upload build artifact
@@ -25,3 +73,182 @@ jobs:
           name: citizen-madani-web
           path: dist/
           if-no-files-found: error
+
+  android-debug-apk:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Supabase Android configuration
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL repository secret"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
+          node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== "zuaaygaexlwtsndstsnh.supabase.co") { console.error("Unexpected Supabase project host: " + u.hostname); process.exit(1); } console.log("Supabase project URL configured for " + u.hostname + "; publishable key is present.");'
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm install
+      - name: Build web assets
+        run: npm run build
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+      - name: Apply Android launcher icon
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          source = Path("public/icons/app-icon-512.png")
+          if not source.is_file():
+              raise SystemExit(f"Launcher icon source not found: {source}")
+
+          resource_root = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          with Image.open(source) as original:
+              icon = original.convert("RGBA")
+              if icon.width != icon.height:
+                  raise SystemExit("Launcher icon must be square.")
+
+              for folder, size in sizes.items():
+                  target_dir = resource_root / folder
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  resized = icon.resize((size, size), Image.Resampling.LANCZOS)
+                  for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                      resized.save(target_dir / name, format="PNG")
+
+          # Remove generated adaptive-icon XML so Android uses the custom
+          # raster launcher icon in all Android versions.
+          for folder in ("mipmap-anydpi-v26", "mipmap-anydpi"):
+              target_dir = resource_root / folder
+              for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  target = target_dir / name
+                  if target.exists():
+                      target.unlink()
+
+          print("Custom Citizen Madani launcher icons installed in Android resources.")
+          PY
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      # Release signing is opt-in and uses repository Actions secrets only.
+      - name: Prepare Android release signing
+        id: release-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are not configured; skipping signed APK."
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure Android release signing
+        if: steps.release-signing.outputs.enabled == 'true'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if marker not in source:
+              raise SystemExit("Could not locate Android buildTypes block; refusing to guess.")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type; refusing to guess.")
+          if "signingConfig signingConfigs.release" not in source:
+              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
+          path.write_text(source)
+          PY
+
+      - name: Build signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  database-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+      - name: Start local Supabase
+        run: supabase start
+      - name: Apply all migrations from a clean database
+        run: supabase db reset
+      - name: Lint local PostgreSQL schema
+        run: supabase db lint --fail-on error
+      - name: Check local database security advisors
+        run: supabase db advisors --type security --fail-on error
+      - name: Run PostgreSQL integration tests
+        run: supabase test db
+      - name: Stop local Supabase
+        if: always()
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo 'Supabase CLI was not installed; skipping local stack cleanup.'
+          fi

@@ -1,0 +1,13 @@
+{
+  "appId": "com.citizenmadani.app",
+  "appName": "شهروند مدنی",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}
