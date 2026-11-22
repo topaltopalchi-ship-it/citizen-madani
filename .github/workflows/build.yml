@@ -21,6 +21,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate Supabase build configuration
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL repository secret"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
+          node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== "zuaaygaexlwtsndstsnh.supabase.co") { console.error("Unexpected Supabase project host: " + u.hostname); process.exit(1); } console.log("Supabase project URL configured for " + u.hostname + "; publishable key is present.");'
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -79,6 +87,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate Supabase Android configuration
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL repository secret"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
+          node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== "zuaaygaexlwtsndstsnh.supabase.co") { console.error("Unexpected Supabase project host: " + u.hostname); process.exit(1); } console.log("Supabase project URL configured for " + u.hostname + "; publishable key is present.");'
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
