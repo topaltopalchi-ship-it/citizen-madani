@@ -64,7 +64,7 @@ jobs:
           if "com.citizenmadani.app" in source and "auth/callback" in source:
               print("Android auth deep link already configured.")
           else:
-              pattern = r'(<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)'
+              pattern = r'(<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>)'
               match = re.search(pattern, source)
               if not match:
                   raise SystemExit("MainActivity declaration not found in AndroidManifest.xml")
