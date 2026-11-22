@@ -21,7 +21,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 .auth-brand span{font-size:10px;color:#7891a4}
 .auth-tabs{display:flex;background:#f0f7fc;border-radius:12px;padding:4px;margin-bottom:22px}
 .auth-tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:10px;color:#58748a;font-size:12px}
-.auth-tabs button.selected{background:#fff;color:#126fae;box-shadow:0 2px 9px #173b5a12}
+.auth-tabs button.selected{background:linear-gradient(115deg,#55c5f4 0%,#238fda 62%,#153c70 100%);color:#fff;box-shadow:0 2px 9px #173b5a12}
 .auth-form{display:flex;flex-direction:column;gap:11px}
 .auth-form h1{font-size:19px;color:#15395f;margin:0 0 8px}
 .auth-form label{font-size:11px;color:#54728a;margin-top:4px}
@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 .dashboard-header{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #e1edf5;padding:14px 5%;gap:15px}
 .dashboard-header .auth-brand{margin:0}
 .user-chip{display:flex;align-items:center;gap:14px;font-size:11px;color:#56748a}
-.user-chip button,.refresh-btn{border:1px solid #dceaf4;background:#f8fcff;color:#1b699e;border-radius:9px;padding:9px 12px;display:flex;align-items:center;gap:7px;font-size:11px}
+.user-chip button,.refresh-btn{border:0;background:linear-gradient(115deg,#55c5f4 0%,#238fda 62%,#153c70 100%);color:#fff;border-radius:9px;padding:9px 12px;display:flex;align-items:center;gap:7px;font-size:11px}
 .dashboard-main{max-width:1000px;margin:35px auto;padding:0 20px}
 .welcome-panel{background:linear-gradient(115deg,#16375f,#168cc8 75%,#55c2e9);color:#fff;border-radius:18px;padding:25px 28px;display:flex;justify-content:space-between;align-items:center}
 .welcome-panel .eyebrow{color:#c4edff;font-size:11px}
