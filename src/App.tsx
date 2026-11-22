@@ -871,6 +871,11 @@ function App() {
   const registerEmployee = async (e: FormEvent) => {
     e.preventDefault()
     if (!supabase) { setError('اتصال پایگاه داده در این نسخه تنظیم نشده است. نسخه جدید را پس از بررسی تنظیمات نصب کنید.'); return }
+    if (email.trim().toLowerCase() === 'tabrizlialtay@gmail.com') {
+      setAuthMode('login')
+      setError('این حساب از قبل به‌عنوان مدیر سامانه فعال است. لطفاً از بخش «ورود کارکنان» وارد شوید؛ نیازی به ثبت‌نام یا تأیید مجدد ندارید.')
+      return
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('لطفاً یک نشانی ایمیل معتبر وارد کنید.'); return }
     if (!registerPhoto) { setError('انتخاب عکس پروفایل الزامی است.'); return }
     if (!registerPhoto.type.match(/^image\/(jpeg|png|webp)$/) || registerPhoto.size > 5 * 1024 * 1024) {
