@@ -452,7 +452,7 @@ export default function App() {
             </div>
             <div className="complaint-heading">
               <h2>درد دل</h2>
-              <p>حرف‌ها و پیشنهادهایت را<br/>با ما در میان بگذار.</p>
+              <p>حرف‌ها و پیشنهادهایت را<br/>با رئیس بیمارستان در میان بگذار.</p>
             </div>
           </div>
           <div className="complaint-actions">
