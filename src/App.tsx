@@ -167,7 +167,7 @@ export default function App() {
 
   useEffect(() => {
     if (profile?.role === 'admin') void loadPending()
-    if (profile?.is_active) void loadPortalData()
+    if (profile?.is_active && profile.role !== 'welfare_manager') void loadPortalData()
   }, [profile, loadPending, loadPortalData])
 
   const submitAuth = async (event: FormEvent) => {
