@@ -4,7 +4,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
-  ChevronLeft, ClipboardList, Clock3, Home, LogOut, Menu, RefreshCw,
+  ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard,
 } from 'lucide-react'
@@ -57,7 +57,6 @@ export default function App() {
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
-  const [mobileNav, setMobileNav] = useState(false)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -348,11 +347,9 @@ export default function App() {
   const appTagline = settings?.app_tagline || 'جامعه دیجیتال کارکنان بیمارستان مدنی'
   const pageTitle = page === 'خانه' ? (settings?.welcome_title || 'یک جامعه؛ هزاران فرصت همکاری') : page
   const activeRequests = requests.filter(item => item.status === 'pending').length
-  const visibleNav = isAdmin ? [...navItems, { label: 'مدیریت' as Page, icon: ShieldCheck }] : navItems
 
   return <div className="app-shell">
     <header className="topbar">
-      <button className="mobile-menu icon-btn" onClick={() => setMobileNav(!mobileNav)} aria-label="منو"><Menu/></button>
       <div className="brand-mark"><Building2 size={23}/></div>
       <div className="brand"><strong>{appName}</strong><span>{appTagline}</span></div>
       <div className="top-actions">
@@ -362,12 +359,6 @@ export default function App() {
       </div>
     </header>
     <div className="layout">
-      <aside className={mobileNav ? 'sidebar open' : 'sidebar'}>
-        <div className="side-caption">فضای کاری</div>
-        {visibleNav.map(({ label, icon: Icon }) => <button key={label} className={page === label ? 'nav-item active' : 'nav-item'} onClick={() => {setPage(label);setMobileNav(false)}}><Icon size={18}/><span>{label}</span>{page === label && <ChevronLeft size={16} className="nav-arrow"/>}</button>)}
-        <div className="side-card"><div className="side-card-icon"><ShieldCheck size={20}/></div><strong>همراه یکدیگر</strong><p>برای ساخت محیط کاری بهتر، ارتباط و همکاری را آسان‌تر کنیم.</p></div>
-        <div className="side-footer"><ShieldCheck size={15}/> فضای اختصاصی کارکنان</div>
-      </aside>
       <main className="main-content">
         {page !== 'خانه' && <div className="welcome-row">
           <div><div className="eyebrow">بیمارستان مدنی · سامانه کارکنان</div><h1>{pageTitle}</h1><p>ابزارهای ارتباط و همکاری کارکنان بیمارستان مدنی.</p></div>
