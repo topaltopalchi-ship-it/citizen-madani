@@ -888,3 +888,71 @@ html,body,#root{
 }
 
 /* Android APK build requested after approved complaint-screen redesign. */
+
+
+/* Marketplace category layout — selected first row from the three concepts */
+.marketplace-panel{
+  padding:18px 14px 22px;
+  border-radius:24px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(0,170,255,.38),transparent 48%),
+    linear-gradient(180deg,#062b70 0%,#03163f 100%);
+  border:2px solid #168cff;
+  box-shadow:0 0 18px #00aaff88,inset 0 0 22px #087dff55,0 8px 0 #02102b;
+}
+.marketplace-panel:before{inset:0;background:linear-gradient(120deg,transparent 15%,#00baff22 48%,transparent 75%);transform:none}
+.marketplace-heading{
+  min-height:72px;margin:0 0 17px;padding:0 4px;
+  border-bottom:2px solid transparent;
+  border-image:linear-gradient(90deg,transparent,#ffe08b,#00cfff,#ffe08b,transparent) 1;
+}
+.marketplace-title{gap:13px}
+.marketplace-title svg{width:48px;height:48px;color:#ffd66d;stroke-width:2.5;filter:drop-shadow(0 0 7px #ffbb36)}
+.marketplace-title h2{font-size:clamp(24px,5vw,36px);font-weight:900;text-shadow:0 2px 0 #06336b,0 0 14px #08aaff}
+.marketplace-all{display:none}
+.marketplace-grid{
+  display:flex;flex-wrap:nowrap;gap:9px;align-items:stretch;
+  overflow-x:auto;overflow-y:visible;padding:3px 2px 14px;
+  scrollbar-width:thin;scrollbar-color:#e7bd59 #05275d;
+}
+.market-tile{
+  --tile-a:#f8fbff;--tile-b:#dce9ff;
+  flex:1 0 18%;min-width:0;min-height:176px;padding:12px 5px 14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;
+  border:2px solid #f2cb68;border-radius:18px;transform:none;
+  color:#071b43;background:linear-gradient(155deg,#fff 0%,#e9f1ff 65%,#cddfff 100%);
+  box-shadow:0 5px 0 #6e4a13,0 8px 14px #0008,inset 0 0 0 3px #fff9;
+}
+.market-tile:before{
+  inset:4px;border:1px solid #a9c9fa;border-radius:12px;
+  background:linear-gradient(145deg,#fff8,transparent 42%,#9bc5ff22);
+}
+.market-tile>*{transform:none}
+.market-tile .market-icon{
+  width:clamp(52px,7vw,76px);height:clamp(52px,7vw,76px);margin-top:4px;
+  border-radius:50%;background:radial-gradient(circle at 28% 20%,#fff,#dceaff 58%,#9dbff2);
+  border:2px solid #fff;box-shadow:0 0 0 2px #e4b94e,0 4px 10px #193e7b55;
+  color:#0751a0;text-shadow:none;
+}
+.market-tile .market-icon svg{width:70%;height:70%;stroke-width:2.2}
+.market-tile .market-emoji{font-size:35px}
+.market-tile strong{
+  color:#071a42;font-size:clamp(10px,1.4vw,15px);font-weight:900;
+  text-shadow:none;line-height:1.5;overflow-wrap:normal;
+}
+.market-tile:hover,.market-tile:active{transform:translateY(-2px);filter:brightness(1.04)}
+.market-shopping{--tile-a:#fff;--tile-b:#dce9ff}
+.market-food{--tile-a:#fff;--tile-b:#dce9ff}
+.market-home{--tile-a:#fff;--tile-b:#dce9ff}
+.market-insurance{--tile-a:#fff;--tile-b:#dce9ff}
+.market-more{--tile-a:#fff;--tile-b:#dce9ff}
+@media(max-width:650px){
+  .marketplace-heading{justify-content:center;padding:0;margin-bottom:13px;min-height:65px}
+  .marketplace-title{width:auto;justify-content:center}
+  .marketplace-title svg{width:42px;height:42px}
+  .marketplace-grid{display:grid;grid-template-columns:repeat(5,minmax(108px,1fr));gap:8px;overflow-x:auto}
+  .market-tile{min-height:154px;padding:10px 4px 12px;border-radius:15px}
+  .market-tile .market-icon{width:60px;height:60px}
+  .market-tile .market-emoji{font-size:34px}
+  .market-tile strong{font-size:12px}
+}
