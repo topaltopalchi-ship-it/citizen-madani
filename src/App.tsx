@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
+import AdminVendorAccounts from './AdminVendorAccounts'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
@@ -542,6 +543,7 @@ export default function App() {
         </section>}
 
         {page === 'مدیریت' && isAdmin && <section className="panel">
+          <AdminVendorAccounts/>
           <div className="panel-title"><div><h2>مدیریت کارکنان</h2><p>تأیید عضویت و فعال‌سازی حساب کارکنان</p></div><button className="refresh-btn" onClick={() => {void loadPending();void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
           {pending.length === 0 ? <div className="empty-state"><CheckCircle2/><strong>در حال حاضر حسابی در انتظار تأیید نیست.</strong></div> : pending.map(item => {
             const ready = Boolean(item.first_name && item.last_name && item.department && item.job_title && item.avatar_path)
