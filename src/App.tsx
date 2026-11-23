@@ -111,6 +111,7 @@ export default function App() {
     const [peopleResult, requestResult, announcementResult, settingsResult] = await Promise.all([
       supabase.from('employee_profiles')
         .select('id,display_name,role,is_active,first_name,last_name,department,job_title,avatar_path,created_at')
+        .eq('role', 'employee')
         .eq('is_active', true)
         .order('display_name', { ascending: true }),
       profile.role === 'admin'
@@ -380,9 +381,9 @@ export default function App() {
         {page === 'خانه' && <>
           <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>{settings?.welcome_title || 'یک جامعه؛ هزاران فرصت همکاری'}</h2><button onClick={() => setPage('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-building"><Building2 size={74}/><span>مدنی</span></div></div></section>
           {isAdmin && <section className="stats-grid">
-            <Stat icon={Users} value={String(colleagues.length)} label="کارکنان فعال" hint="دریافت‌شده از سامانه"/>
-            <Stat icon={ArrowLeftRight} value={String(requests.length)} label="درخواست‌های ثبت‌شده" hint="همه درخواست‌ها"/>
-            <Stat icon={Activity} value={String(activeRequests)} label="در انتظار بررسی" hint="وضعیت جاری درخواست‌ها"/>
+            <Stat icon={Users} value={String(colleagues.length)} label="کارکنان فعال" hint="برای مشاهده فهرست لمس کنید" onClick={() => { setQuery(''); setPage('همکاران') }}/>
+            <Stat icon={ArrowLeftRight} value={String(requests.length)} label="درخواست‌های ثبت‌شده" hint="برای مشاهده همه درخواست‌ها لمس کنید" onClick={() => setPage('درخواست‌های من')}/>
+            <Stat icon={Activity} value={String(activeRequests)} label="در انتظار بررسی" hint="برای بررسی و تصمیم‌گیری لمس کنید" onClick={() => setPage('مدیریت')}/>
           </section>}
           <div className="section-heading"><div><h2>دسترسی سریع</h2><p>از بخش موردنظر خود شروع کنید.</p></div></div>
           <section className="quick-grid">
@@ -424,7 +425,7 @@ export default function App() {
         {page === 'درخواست‌های من' && <section className="panel">
           <div className="panel-title"><div><h2>{isAdmin ? 'همه درخواست‌های تبادل' : 'درخواست‌های من'}</h2><p>پیگیری وضعیت درخواست‌های ثبت‌شده</p></div>{!isAdmin && <button className="primary-btn" onClick={() => setPage('درخواست تبادل')}>درخواست جدید</button>}</div>
           {requests.length === 0 ? <div className="empty-state"><ClipboardList size={36}/><strong>هنوز درخواستی ثبت نشده است</strong><span>درخواست تبادل بخش یا بیمارستان را ثبت کنید.</span>{!isAdmin && <button className="primary-btn" onClick={() => setPage('درخواست تبادل')}>ثبت درخواست</button>}</div> :
-          <div className="request-list">{requests.map(item => <div className="request-row" key={item.id}><div className="request-symbol"><ArrowLeftRight/></div><div className="request-info"><strong>{item.request_type}</strong><span>{item.from_unit} ← {item.to_unit}</span>{item.note && <small>{item.note}</small>}{isAdmin && <small>شناسه کارمند: {item.employee_id.slice(0,8)}</small>}</div><span className={item.status === 'pending' ? 'status-pending' : 'count-pill'}>{statusLabel(item.status)}</span>{isAdmin && item.status === 'pending' && <div className="review-actions"><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'approved')}>تأیید</button><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'rejected')}>رد</button></div>}</div>)}</div>}
+          <div className="request-list">{requests.map(item => <div className="request-row" key={item.id}><div className="request-symbol"><ArrowLeftRight/></div><div className="request-info"><strong>{item.request_type}</strong><span>{item.from_unit} ← {item.to_unit}</span>{item.note && <small>{item.note}</small>}{isAdmin && <small>درخواست‌دهنده: {colleagues.find(person => person.id === item.employee_id)?.display_name || 'نام همکار در دسترس نیست'}</small>}</div><span className={item.status === 'pending' ? 'status-pending' : 'count-pill'}>{statusLabel(item.status)}</span>{isAdmin && item.status === 'pending' && <div className="review-actions"><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'approved')}>تأیید</button><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'rejected')}>رد</button></div>}</div>)}</div>}
         </section>}
 
         {(page === 'اطلاعیه‌ها' || page === 'اخبار بیمارستان') && <section className="panel">
@@ -475,8 +476,8 @@ function statusLabel(status: string) {
   if (status === 'cancelled') return 'لغوشده'
   return 'در انتظار بررسی'
 }
-function Stat({ icon: Icon, value, label, hint }: any) {
-  return <div className="stat-card"><div className="stat-icon"><Icon size={20}/></div><div><strong>{value}</strong><span>{label}</span><small>{hint}</small></div></div>
+function Stat({ icon: Icon, value, label, hint, onClick }: any) {
+  return <button type="button" className="stat-card stat-card-button" onClick={onClick} aria-label={`${label}، مشاهده فهرست`}><div className="stat-icon"><Icon size={20}/></div><div><strong>{value}</strong><span>{label}</span><small>{hint}</small></div><ChevronLeft className="stat-arrow" size={17}/></button>
 }
 function Quick({ icon: Icon, title, text, onClick }: any) {
   return <button className="quick-card" onClick={onClick}><div className="quick-icon"><Icon size={22}/></div><div><strong>{title}</strong><span>{text}</span></div><ChevronLeft size={18} className="quick-arrow"/></button>
