@@ -58,7 +58,7 @@ jobs:
           if "android.permission.RECORD_AUDIO" not in s:
               s = s.replace(marker, permissions + marker, 1)
           elif "android.permission.MODIFY_AUDIO_SETTINGS" not in s:
-              s = s.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\\n' + marker, 1)
+              s = s.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n' + marker, 1)
           p.write_text(s)
           print("Declared microphone recording and audio settings permissions.")
           PY
