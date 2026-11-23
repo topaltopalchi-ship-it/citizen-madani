@@ -993,3 +993,14 @@ html,body,#root{
 .admin-vendor-row .staff-details span,.admin-vendor-row .staff-details small{display:block;color:#627994;font-size:12px;margin-top:4px}
 .admin-vendor-row .approve-btn{white-space:nowrap}
 @media(max-width:520px){.admin-vendor-create,.admin-vendor-pending{padding:14px}.admin-vendor-fields{grid-template-columns:1fr}.admin-vendor-row{flex-wrap:wrap}.admin-vendor-row .approve-btn{margin-right:48px}}
+
+/* Vendor self-registration tabs */
+.vendor-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px;padding:4px;border:1px solid #d8e8f5;border-radius:12px;background:#edf6fc}
+.vendor-auth-tabs button{border:0;border-radius:9px;padding:11px 8px;background:transparent;color:#315979;font-weight:700}
+.vendor-auth-tabs button.active{background:linear-gradient(115deg,#55c5f4,#238fda 62%,#153c70);color:#fff;box-shadow:0 3px 10px #247eb52b}
+.admin-vendor-row .staff-details{width:100%}
+.admin-vendor-row .admin-vendor-fields{margin:12px 0;grid-template-columns:1fr 1fr}
+.admin-vendor-row .admin-vendor-fields>div{display:grid;gap:7px}
+.admin-vendor-row .admin-vendor-fields label{font-size:11px;color:#526b8a}
+.admin-vendor-row .admin-vendor-fields input,.admin-vendor-row .admin-vendor-fields select{width:100%;min-width:0;padding:10px;border:1px solid #c2d3e7;border-radius:10px;background:#fff;color:#142e50}
+@media(max-width:520px){.admin-vendor-row .admin-vendor-fields{grid-template-columns:1fr}}
