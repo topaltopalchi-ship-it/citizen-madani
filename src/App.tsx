@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { supabase } from './lib/supabase'
+import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, Menu, RefreshCw,
@@ -60,6 +60,7 @@ export default function App() {
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(true)
   const [newPassword, setNewPassword] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -177,6 +178,7 @@ export default function App() {
         if (authError) throw authError
         setNotice('اگر حسابی با این ایمیل وجود داشته باشد، راهنمای بازیابی رمز عبور ارسال خواهد شد.')
       } else {
+        setRememberSession(rememberMe)
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
         if (authError) throw authError
         setSession(data.session)
@@ -276,6 +278,7 @@ export default function App() {
 
   const signOut = async () => {
     if (supabase) await supabase.auth.signOut()
+    clearRememberedSession()
     setSession(null); setProfile(null); setPending([]); setColleagues([]); setRequests([]); setAnnouncements([]); setMode('login'); setPage('خانه')
   }
 
@@ -306,6 +309,7 @@ export default function App() {
       <h1>{mode === 'signup' ? 'ایجاد حساب کارمند' : mode === 'recovery' ? 'بازیابی رمز عبور' : 'ورود به سامانه'}</h1>
       <label>ایمیل</label><input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
       {mode !== 'recovery' && <><label>رمز عبور</label><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور"/></>}
+      {mode === 'login' && <label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)}/> مرا به خاطر بسپار</label>}
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : mode === 'signup' ? 'ثبت‌نام اولیه' : mode === 'recovery' ? 'ارسال راهنمای بازیابی' : 'ورود'}</button>
       {mode === 'login' && <button type="button" className="text-action" onClick={() => {setMode('recovery');setError('');setNotice('')}}>بازیابی رمز عبور</button>}
       {mode === 'recovery' && <button type="button" className="text-action" onClick={() => setMode('login')}>بازگشت به ورود</button>}
