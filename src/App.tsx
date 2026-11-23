@@ -370,7 +370,7 @@ export default function App() {
       <div className="brand-mark"><Building2 size={23}/></div>
       <div className="brand"><strong>{appName}</strong><span>{appTagline}</span></div>
       <div className="top-actions">
-        {page !== 'خانه' && <button className="dashboard-back-btn" onClick={() => setPage('خانه')} aria-label="بازگشت به داشبورد"><ChevronLeft size={19}/><span>بازگشت به داشبورد</span></button>}
+        
         <button className="icon-btn notification" aria-label="اعلان‌ها" onClick={() => setPage('اطلاعیه‌ها')}><Bell size={19}/>{announcements.length > 0 && <i/>}</button>
         <span className="user-chip">{profile.display_name || session.user.email}</span>
         <button className="login-btn" onClick={signOut}><LogOut size={17}/> خروج</button>
@@ -520,6 +520,11 @@ export default function App() {
         <footer className="footer">{appName} <span>·</span> فضای اختصاصی کارکنان بیمارستان مدنی</footer>
       </main>
     </div>
+    {page !== 'خانه' && <button type="button" className="bottom-back-btn" onClick={() => {
+      if (selectedMarketBooth) setSelectedMarketBooth(null)
+      else if (marketCategory) setMarketCategory(null)
+      else setPage('خانه')
+    }} aria-label="بازگشت به صفحه قبل"><ChevronLeft size={20}/><span>{selectedMarketBooth ? 'بازگشت به غرفه‌ها' : marketCategory ? 'بازگشت به دسته‌بندی‌ها' : 'بازگشت به داشبورد'}</span></button>}
   </div>
 }
 
