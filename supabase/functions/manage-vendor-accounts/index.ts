@@ -8,7 +8,7 @@ Deno.serve(async(req:Request)=>{
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")??"",secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"",auth=req.headers.get("Authorization")??"";
   if(!auth||!anon||!secret)return reply({error:"تنظیمات امن سرور ناقص است."},500);
   const callerClient=createClient(url,anon,{global:{headers:{Authorization:auth}}});
-  const token=auth.replace(/^Bearer\\s+/i,"");
+  const token=auth.replace(/^Bearer\s+/i,"");
   const {data:{user:caller},error:authError}=await callerClient.auth.getUser(token);
   if(authError||!caller)return reply({error:"دسترسی غیرمجاز."},401);
   const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});
