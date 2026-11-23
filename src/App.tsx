@@ -65,7 +65,6 @@ export default function App() {
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<number | null>(null)
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [mode, setMode] = useState<AuthMode>('login')
-  const [loginAudience, setLoginAudience] = useState<'employee' | 'welfare_manager'>('employee')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
@@ -203,14 +202,9 @@ export default function App() {
         if (authError) throw authError
         const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
         if (accountProfileError) throw accountProfileError
-        if (loginAudience === 'welfare_manager' && accountProfile?.role !== 'welfare_manager') {
+        if (accountProfile?.role === 'welfare_manager') {
           await supabase.auth.signOut()
-          setError('این حساب دسترسی مسئول امور رفاهی ندارد. از مسیر ورود کارکنان یا با حساب مجاز وارد شوید.')
-          return
-        }
-        if (loginAudience === 'employee' && accountProfile?.role === 'welfare_manager') {
-          await supabase.auth.signOut()
-          setError('این حساب مخصوص مسئول امور رفاهی است. گزینه ورود مسئول امور رفاهی را انتخاب کنید.')
+          setError('ورود مسئول امور رفاهی از اپلیکیشن غرفه‌داران انجام می‌شود.')
           return
         }
         setSession(data.session)
@@ -331,15 +325,16 @@ export default function App() {
     <Messages error={error} notice={notice}/>
   </AuthShell>
 
+  if (profile?.role === 'welfare_manager') return <AuthShell><AuthHeader/><h1>ورود مسئول امور رفاهی منتقل شده است</h1><p>برای ورود، اپلیکیشن غرفه‌داران را باز کنید و گزینه «ورود مسئول امور رفاهی» را انتخاب کنید.</p><button className="primary-btn" onClick={signOut}>خروج از حساب</button></AuthShell>
+
   if (!session || !profile) return <AuthShell>
     <AuthHeader/>
     <div className="auth-tabs">
-      <button className={mode === 'login' && loginAudience === 'employee' ? 'selected' : ''} onClick={() => {setMode('login');setLoginAudience('employee');setError('');setNotice('')}}>ورود کارکنان</button>
-      <button className={mode === 'login' && loginAudience === 'welfare_manager' ? 'selected' : ''} onClick={() => {setMode('login');setLoginAudience('welfare_manager');setError('');setNotice('')}}>ورود مسئول امور رفاهی</button>
+      <button className={mode === 'login' ? 'selected' : ''} onClick={() => {setMode('login');setError('');setNotice('')}}>ورود کارکنان</button>
       <button className={mode === 'signup' ? 'selected' : ''} onClick={() => {setMode('signup');setError('');setNotice('')}}>ثبت‌نام کارکنان</button>
     </div>
     <form className="auth-form" onSubmit={submitAuth}>
-      <h1>{mode === 'signup' ? 'ایجاد حساب کارمند' : mode === 'recovery' ? 'بازیابی رمز عبور' : loginAudience === 'welfare_manager' ? 'ورود مسئول امور رفاهی' : 'ورود به سامانه'}</h1>
+      <h1>{mode === 'signup' ? 'ایجاد حساب کارمند' : mode === 'recovery' ? 'بازیابی رمز عبور' : 'ورود به سامانه'}</h1>
       <label>ایمیل</label><input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
       {mode !== 'recovery' && <><label>رمز عبور</label><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور"/></>}
       {mode === 'login' && <label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)}/> مرا به خاطر بسپار</label>}
@@ -376,25 +371,6 @@ export default function App() {
   }
 
   const isAdmin = profile.role === 'admin'
-  const isWelfareManager = profile.role === 'welfare_manager'
-  if (isWelfareManager) return <div className="app-shell" dir="rtl">
-    <header className="topbar">
-      <div className="brand-mark"><Building2 size={23}/></div>
-      <div className="brand"><strong>شهروند مدنی</strong><span>پنل اختصاصی مدیریت امور رفاهی</span></div>
-      <div className="top-actions"><span className="user-chip">{profile.display_name || session.user.email}</span><button className="login-btn" onClick={signOut}><LogOut size={17}/> خروج</button></div>
-    </header>
-    <main className="main-content">
-      <section className="panel">
-        <div className="panel-title"><div><h2>پنل مسئول امور رفاهی</h2><p>مدیریت مستقیم مراکز طرف قرارداد و خدمات رفاهی کارکنان</p></div><span className="count-pill">دسترسی اختصاصی</span></div>
-        <div className="stats-grid">
-          {['استخر و تفریح','باشگاه ورزشی','فروشگاه‌ها','سلامت و دندان‌پزشکی','رستوران و کافی‌شاپ','سفر و اقامت','آموزش','خدمات خودرو','خدمات خانواده'].map((item,index)=><button type="button" className="quick-card" key={item} onClick={()=>setWelfareCategory(item)}><div className="quick-icon"><Store size={22}/></div><div><strong>{item}</strong><span>مدیریت مراکز و تخفیف‌ها</span></div><ChevronLeft size={18}/></button>)}
-        </div>
-        {welfareCategory && <div className="empty-state"><strong>{welfareCategory}</strong><span>بخش مدیریت این دسته انتخاب شد. فرم ثبت مرکز و قرارداد در مرحله بعد به این پنل متصل می‌شود.</span><button className="text-action" onClick={()=>setWelfareCategory(null)}>بازگشت به دسته‌ها</button></div>}
-      </section>
-      <Messages error={error} notice={notice}/>
-    </main>
-  </div>
-
   const appName = settings?.app_name || 'شهروند مدنی'
   const appTagline = settings?.app_tagline || 'جامعه دیجیتال کارکنان بیمارستان مدنی'
   const pageTitle = page === 'خانه' ? (settings?.welcome_title || 'یک جامعه؛ هزاران فرصت همکاری') : page
