@@ -342,3 +342,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
  .app-shell .quick-card strong{font-size:13px}
  .app-shell .quick-card span{font-size:10px}
 }
+
+/* The mobile drawer and its hamburger trigger have been removed. */
+.layout{grid-template-columns:minmax(0,1fr)}
