@@ -392,15 +392,15 @@ export default function App() {
           </section>}
           <div className="section-heading"><div><h2>دسترسی سریع</h2><p>از بخش موردنظر خود شروع کنید.</p></div></div>
           <section className="quick-grid">
-            <Quick icon={Newspaper} title="اخبار بیمارستان" text="تازه‌ترین خبرها و اطلاعیه‌ها" onClick={() => setPage('اخبار بیمارستان')}/>
-            <Quick icon={Store} title="بازارچه" text="دسترسی به بازارچه کارکنان" onClick={() => setPage('بازارچه')}/>
-            <Quick icon={Wallet} title="حقوق و کارانه" text="اطلاعات و پیگیری حقوق و کارانه" onClick={() => setPage('حقوق و کارانه')}/>
-            <Quick icon={MessageCircle} title="درد دل" text="ثبت و پیگیری پیام‌های کارکنان" onClick={() => setPage('درد دل')}/>
-            <Quick icon={Megaphone} title="تبلیغات" text="مشاهده آگهی‌ها و معرفی خدمات" onClick={() => setPage('تبلیغات')}/>
-            <Quick icon={Coffee} title="امور رفاهی" text="خدمات و امکانات رفاهی کارکنان" onClick={() => setPage('امور رفاهی')}/>
-            <Quick icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
-            <Quick icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
-            <Quick icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
+            <Quick emoji="📰" icon={Newspaper} title="اخبار بیمارستان" text="تازه‌ترین خبرها و اطلاعیه‌ها" onClick={() => setPage('اخبار بیمارستان')}/>
+            <Quick emoji="🛍️" icon={Store} title="بازارچه" text="دسترسی به بازارچه کارکنان" onClick={() => setPage('بازارچه')}/>
+            <Quick emoji="💳" icon={Wallet} title="حقوق و کارانه" text="اطلاعات و پیگیری حقوق و کارانه" onClick={() => setPage('حقوق و کارانه')}/>
+            <Quick emoji="💬" icon={MessageCircle} title="درد دل" text="ثبت و پیگیری پیام‌های کارکنان" onClick={() => setPage('درد دل')}/>
+            <Quick emoji="📢" icon={Megaphone} title="تبلیغات" text="مشاهده آگهی‌ها و معرفی خدمات" onClick={() => setPage('تبلیغات')}/>
+            <Quick emoji="☕" icon={Coffee} title="امور رفاهی" text="خدمات و امکانات رفاهی کارکنان" onClick={() => setPage('امور رفاهی')}/>
+            <Quick emoji="☎️" icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
+            <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
+            <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
           </section>
           <section className="notice"><div className="notice-icon"><Bell size={20}/></div><div><strong>آخرین اطلاعیه</strong><p>{announcements[0]?.title || 'در حال حاضر اطلاعیه جدیدی منتشر نشده است.'}</p></div></section>
         </>}
@@ -532,8 +532,8 @@ function statusLabel(status: string) {
 function Stat({ icon: Icon, value, label, hint, onClick }: any) {
   return <button type="button" className="stat-card stat-card-button" onClick={onClick} aria-label={`${label}، مشاهده فهرست`}><div className="stat-icon"><Icon size={20}/></div><div><strong>{value}</strong><span>{label}</span><small>{hint}</small></div><ChevronLeft className="stat-arrow" size={17}/></button>
 }
-function Quick({ icon: Icon, title, text, onClick }: any) {
-  return <button className="quick-card" onClick={onClick}><div className="quick-icon"><Icon size={22}/></div><div><strong>{title}</strong><span>{text}</span></div><ChevronLeft size={18} className="quick-arrow"/></button>
+function Quick({ emoji, title, text, onClick }: any) {
+  return <button className="quick-card" onClick={onClick}><div className="quick-icon quick-emoji" aria-hidden="true">{emoji}</div><div><strong>{title}</strong><span>{text}</span></div><ChevronLeft size={18} className="quick-arrow"/></button>
 }
 function AuthHeader() {
   return <div className="auth-brand"><div className="brand-mark"><ShieldCheck/></div><div><strong>شهروند مدنی</strong><span>سامانه جامعه دیجیتال کارکنان بیمارستان مدنی</span></div></div>
