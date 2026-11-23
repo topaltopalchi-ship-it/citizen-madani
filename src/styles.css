@@ -25,6 +25,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 .auth-form{display:flex;flex-direction:column;gap:11px}
 .auth-form h1{font-size:19px;color:#15395f;margin:0 0 8px}
 .auth-form label{font-size:11px;color:#54728a;margin-top:4px}
+.auth-form .remember-option{display:flex;align-items:center;gap:9px;margin-top:2px;color:#54728a;font-size:12px;cursor:pointer}
+.auth-form .remember-option input{width:16px;height:16px;margin:0;padding:0;accent-color:#238fda}
 .auth-form input{border:1px solid #d9e8f2;border-radius:10px;padding:13px;background:#fbfdff;color:#173b5a}
 .auth-form .primary-btn{margin-top:8px;min-height:44px}
 .text-action{border:0;background:transparent;color:#187fbd;font-size:11px;padding:8px}
