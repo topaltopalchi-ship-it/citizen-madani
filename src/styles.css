@@ -1004,3 +1004,16 @@ html,body,#root{
 .admin-vendor-row .admin-vendor-fields label{font-size:11px;color:#526b8a}
 .admin-vendor-row .admin-vendor-fields input,.admin-vendor-row .admin-vendor-fields select{width:100%;min-width:0;padding:10px;border:1px solid #c2d3e7;border-radius:10px;background:#fff;color:#142e50}
 @media(max-width:520px){.admin-vendor-row .admin-vendor-fields{grid-template-columns:1fr}}
+
+
+/* Functional controls for the existing درد دل page; preserves its visual theme */
+.complaint-editor{position:relative;z-index:2;max-width:650px;margin:22px auto 0;padding:18px;border:1px solid #d6b75f;border-radius:18px;background:linear-gradient(145deg,#082653ee,#041632f2);box-shadow:0 0 16px #078eff33;color:#fff}
+.complaint-editor label,.complaint-editor>strong{display:block;margin-bottom:12px;color:#f7d77f;font-weight:800}
+.complaint-editor textarea{display:block;width:100%;min-height:140px;padding:14px;border:1px solid #76c9f3;border-radius:12px;background:#fff;color:#172b43;font:inherit;font-size:15px;line-height:1.9;resize:vertical;outline:none;direction:rtl;touch-action:manipulation}
+.complaint-editor textarea:focus{border-color:#f2ce70;box-shadow:0 0 0 3px #f2ce7033}
+.complaint-editor p{margin:10px 0 0;color:#d9eaff;font-size:12px;line-height:1.9}
+.complaint-record-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:16px;border:1px solid #f1cf75;border-radius:14px;background:linear-gradient(120deg,#0b8dcc,#07518f);color:#fff;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+.complaint-record-btn.recording{background:linear-gradient(120deg,#b5283c,#78182d)}
+.complaint-record-btn .record-dot{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.complaint-audio-preview{display:block;width:100%;margin-top:16px}
+.complaint-editor .complaint-error{color:#ffc0c0;font-weight:700}
