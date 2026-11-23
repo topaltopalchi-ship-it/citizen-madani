@@ -7,7 +7,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag,
-  Refrigerator, MoreHorizontal,
+  Refrigerator, MoreHorizontal, Star, MessageCircle, Heart, Share2, Package, ImagePlus,
 } from 'lucide-react'
 
 type Profile = {
@@ -60,6 +60,8 @@ export default function App() {
   const [page, setPage] = useState<Page>('خانه')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
+  const [marketBoothCount, setMarketBoothCount] = useState(30)
+  const [selectedMarketBooth, setSelectedMarketBooth] = useState<number | null>(null)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -466,7 +468,25 @@ export default function App() {
               <span className="market-icon"><MoreHorizontal size={50}/></span><strong>بیشتر</strong>
             </button>
           </div>
-          {marketCategory && <div className="market-selection"><strong>{marketCategory}</strong><span>این دسته انتخاب شد؛ آگهی‌ها و خدمات آن پس از اتصال امکانات بازارچه نمایش داده می‌شوند.</span><button type="button" onClick={() => setMarketCategory(null)}>بازگشت به دسته‌ها</button></div>}
+          {marketCategory && <>
+            <div className="market-selection"><strong>{marketCategory}</strong><span>غرفه‌های این دسته</span><button type="button" onClick={() => {setMarketCategory(null);setSelectedMarketBooth(null)}}>بازگشت به دسته‌ها</button></div>
+            {selectedMarketBooth === null ? <section className="market-booths">
+              <div className="market-booths-heading"><div><h3>غرفه‌های آماده واگذاری</h3><p>قالب غرفه‌ها یکسان است و فروشنده پس از واگذاری، کاور و محصولات خودش را قرار می‌دهد.</p></div>{isAdmin && <button type="button" className="market-add-booths" onClick={() => setMarketBoothCount(count => count + 10)}>افزودن ۱۰ غرفه دیگر <span>＋</span></button>}</div>
+              {isAdmin ? <div className="market-booth-grid">{Array.from({length:marketBoothCount},(_,index) => <button type="button" className="market-booth-empty" key={index} onClick={() => setSelectedMarketBooth(index + 1)}><span className="market-booth-number">غرفه {String(index+1).padStart(2,'0')}</span><span className="market-booth-symbol"><Store size={30}/></span><strong>غرفه خالی</strong><small>آماده واگذاری به فروشنده</small></button>)}</div> : <div className="market-empty-public"><Store size={35}/><strong>غرفه‌ای برای نمایش در این دسته موجود نیست.</strong><span>پس از واگذاری و انتشار غرفه‌ها، فروشگاه‌ها در این قسمت نمایش داده می‌شوند.</span></div>}
+            </section> : <section className="vendor-storefront">
+              <div className="vendor-store-top"><button type="button" onClick={() => setSelectedMarketBooth(null)}><ChevronLeft size={18}/> بازگشت به غرفه‌ها</button><span className="vendor-rating"><Star size={16} fill="currentColor"/> امتیاز پس از شروع فعالیت</span></div>
+              <div className="vendor-store-banner">
+                <div className="vendor-store-logo"><Store size={42}/></div>
+                <div><span className="vendor-store-kicker">{marketCategory} · غرفه {String(selectedMarketBooth).padStart(2,'0')}</span><h3>نام فروشگاه شما</h3><p>توضیحات و معرفی فروشگاه پس از واگذاری اینجا قرار می‌گیرد.</p></div>
+                <div className="vendor-cover-placeholder"><ImagePlus size={32}/><span>محل بارگذاری کاور فروشگاه</span></div>
+              </div>
+              <div className="vendor-store-actions"><span><MessageCircle size={17}/> تماس با فروشنده</span><span><Heart size={17}/> علاقه‌مندی‌ها</span><span><Share2 size={17}/> اشتراک‌گذاری</span></div>
+              <div className="vendor-products-heading"><div><Package size={23}/><h3>محصولات فروشگاه</h3></div><span>محصولات پس از ثبت فروشنده نمایش داده می‌شوند</span></div>
+              <div className="vendor-empty-products">{Array.from({length:6},(_,index) => <div className="vendor-empty-product" key={index}><ImagePlus size={35}/><strong>محصول {index+1}</strong><small>تصویر، قیمت و توضیحات محصول</small></div>)}</div>
+              <div className="vendor-store-footer"><span>خرید مطمئن</span><span>ارسال سریع</span><span>پشتیبانی آنلاین</span></div>
+              <div className="vendor-owner-note">این پیش‌نمایش قالب غرفه است؛ پس از واگذاری، فروشنده کاور، مشخصات و محصولات خودش را تکمیل می‌کند.</div>
+            </section>}
+          </>}
         </section>}
         {(['حقوق و کارانه','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
