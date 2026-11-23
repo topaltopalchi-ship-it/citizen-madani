@@ -381,9 +381,9 @@ export default function App() {
         {page === 'خانه' && <>
           <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>{settings?.welcome_title || 'یک جامعه؛ هزاران فرصت همکاری'}</h2><button onClick={() => setPage('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-building"><Building2 size={74}/><span>مدنی</span></div></div></section>
           {isAdmin && <section className="stats-grid">
-            <Stat icon={Users} value={String(colleagues.length)} label="کارکنان فعال" hint="برای مشاهده فهرست لمس کنید" onClick={() => { setQuery(''); setPage('همکاران') }}/>
-            <Stat icon={ArrowLeftRight} value={String(requests.length)} label="درخواست‌های ثبت‌شده" hint="برای مشاهده همه درخواست‌ها لمس کنید" onClick={() => setPage('درخواست‌های من')}/>
-            <Stat icon={Activity} value={String(activeRequests)} label="در انتظار بررسی" hint="برای بررسی و تصمیم‌گیری لمس کنید" onClick={() => setPage('مدیریت')}/>
+            <Stat icon={Users} value={String(colleagues.length)} label="کارکنان فعال" hint="برای مشاهده فهرست لمس کنید" onClick={() => { setQuery(''); void loadPortalData(); setPage('همکاران') }}/>
+            <Stat icon={ArrowLeftRight} value={String(requests.length)} label="درخواست‌های ثبت‌شده" hint="برای مشاهده همه درخواست‌ها لمس کنید" onClick={() => { void loadPortalData(); setPage('درخواست‌های من') }}/>
+            <Stat icon={Activity} value={String(activeRequests)} label="در انتظار بررسی" hint="برای بررسی و تصمیم‌گیری لمس کنید" onClick={() => { void loadPending(); void loadPortalData(); setPage('مدیریت') }}/>
           </section>}
           <div className="section-heading"><div><h2>دسترسی سریع</h2><p>از بخش موردنظر خود شروع کنید.</p></div></div>
           <section className="quick-grid">
