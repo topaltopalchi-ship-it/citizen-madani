@@ -112,24 +112,25 @@ export default function App() {
 
   const loadPortalData = useCallback(async () => {
     if (!supabase || !session?.user || !profile?.is_active) return
+    const client = supabase
     const [peopleResult, requestResult, announcementResult, settingsResult] = await Promise.all([
-      supabase.from('employee_profiles')
+      client.from('employee_profiles')
         .select('id,display_name,role,is_active,first_name,last_name,department,job_title,avatar_path,created_at')
         .eq('role', 'employee')
         .eq('is_active', true)
         .order('display_name', { ascending: true }),
       profile.role === 'admin'
-        ? supabase.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').order('created_at', { ascending: false })
-        : supabase.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').eq('employee_id', session.user.id).order('created_at', { ascending: false }),
-      supabase.from('announcements').select('id,title,body,priority,published_at,created_at').eq('is_published', true).order('published_at', { ascending: false }),
-      supabase.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
+        ? client.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').order('created_at', { ascending: false })
+        : client.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').eq('employee_id', session.user.id).order('created_at', { ascending: false }),
+      client.from('announcements').select('id,title,body,priority,published_at,created_at').eq('is_published', true).order('published_at', { ascending: false }),
+      client.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
     ])
     if (peopleResult.error) setError('دریافت فهرست همکاران انجام نشد.')
     else {
       const people = (peopleResult.data || []) as Profile[]
       const peopleWithPhotos = await Promise.all(people.map(async person => {
         if (!person.avatar_path) return { ...person, avatar_url: null }
-        const { data: photoData, error: photoError } = await supabase.storage
+        const { data: photoData, error: photoError } = await client.storage
           .from('employee-profile-photos')
           .createSignedUrl(person.avatar_path, 60 * 60 * 24)
         return { ...person, avatar_url: photoError ? null : photoData?.signedUrl || null }
