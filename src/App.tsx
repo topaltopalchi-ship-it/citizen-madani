@@ -5,7 +5,8 @@ import { supabase } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, Menu, RefreshCw,
-  Search, ShieldCheck, UserRound, Users,
+  Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
+  Megaphone, Coffee, Contact, ShoppingCart,
 } from 'lucide-react'
 
 type Profile = {
@@ -22,7 +23,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -377,9 +378,14 @@ export default function App() {
           </section>
           <div className="section-heading"><div><h2>دسترسی سریع</h2><p>از بخش موردنظر خود شروع کنید.</p></div></div>
           <section className="quick-grid">
-            <Quick icon={Users} title="فهرست همکاران" text="جست‌وجو و مشاهده همکاران فعال" onClick={() => setPage('همکاران')}/>
-            <Quick icon={ArrowLeftRight} title="تبادل بخش یا بیمارستان" text="ثبت درخواست جابه‌جایی سازمانی" onClick={() => setPage('درخواست تبادل')}/>
-            <Quick icon={ClipboardList} title="پیگیری درخواست‌ها" text="مشاهده وضعیت درخواست‌های شما" onClick={() => setPage('درخواست‌های من')}/>
+            <Quick icon={Newspaper} title="اخبار بیمارستان" text="تازه‌ترین خبرها و اطلاعیه‌ها" onClick={() => setPage('اخبار بیمارستان')}/>
+            <Quick icon={Store} title="بازارچه" text="دسترسی به بازارچه کارکنان" onClick={() => setPage('بازارچه')}/>
+            <Quick icon={Wallet} title="حقوق و کارانه" text="اطلاعات و پیگیری حقوق و کارانه" onClick={() => setPage('حقوق و کارانه')}/>
+            <Quick icon={MessageCircle} title="درد دل" text="ثبت و پیگیری پیام‌های کارکنان" onClick={() => setPage('درد دل')}/>
+            <Quick icon={Megaphone} title="تبلیغات" text="مشاهده آگهی‌ها و معرفی خدمات" onClick={() => setPage('تبلیغات')}/>
+            <Quick icon={Coffee} title="امور رفاهی" text="خدمات و امکانات رفاهی کارکنان" onClick={() => setPage('امور رفاهی')}/>
+            <Quick icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
+            <Quick icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
           </section>
           <section className="notice"><div className="notice-icon"><Bell size={20}/></div><div><strong>آخرین اطلاعیه</strong><p>{announcements[0]?.title || 'در حال حاضر اطلاعیه جدیدی منتشر نشده است.'}</p></div></section>
         </>}
@@ -413,9 +419,14 @@ export default function App() {
           <div className="request-list">{requests.map(item => <div className="request-row" key={item.id}><div className="request-symbol"><ArrowLeftRight/></div><div className="request-info"><strong>{item.request_type}</strong><span>{item.from_unit} ← {item.to_unit}</span>{item.note && <small>{item.note}</small>}{isAdmin && <small>شناسه کارمند: {item.employee_id.slice(0,8)}</small>}</div><span className={item.status === 'pending' ? 'status-pending' : 'count-pill'}>{statusLabel(item.status)}</span>{isAdmin && item.status === 'pending' && <div className="review-actions"><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'approved')}>تأیید</button><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'rejected')}>رد</button></div>}</div>)}</div>}
         </section>}
 
-        {page === 'اطلاعیه‌ها' && <section className="panel">
-          <div className="panel-title"><div><h2>اطلاعیه‌های بیمارستان</h2><p>اطلاعیه‌های منتشرشده برای کارکنان</p></div><span className="count-pill">{announcements.length} مورد</span></div>
+        {(page === 'اطلاعیه‌ها' || page === 'اخبار بیمارستان') && <section className="panel">
+          <div className="panel-title"><div><h2>{page === 'اخبار بیمارستان' ? 'اخبار بیمارستان' : 'اطلاعیه‌های بیمارستان'}</h2><p>خبرها و اطلاعیه‌های منتشرشده برای کارکنان</p></div><span className="count-pill">{announcements.length} مورد</span></div>
           {announcements.length === 0 ? <div className="empty-state"><Bell size={32}/><strong>اطلاعیه‌ای منتشر نشده است</strong></div> : announcements.map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Bell size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
+        </section>}
+
+        {(['بازارچه','حقوق و کارانه','درد دل','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
+          <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
+          <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
 
         {page === 'پروفایل' && <section className="panel profile-panel">
