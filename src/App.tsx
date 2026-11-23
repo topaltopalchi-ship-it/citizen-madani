@@ -6,7 +6,8 @@ import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
-  Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard,
+  Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag,
+  ShoppingBasket, Refrigerator, MoreHorizontal,
 } from 'lucide-react'
 
 type Profile = {
@@ -58,6 +59,7 @@ export default function App() {
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
+  const [marketCategory, setMarketCategory] = useState<string | null>(null)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -442,7 +444,31 @@ export default function App() {
           {complaintMode && <div className="complaint-hint">{complaintMode === 'audio' ? 'گزینه ثبت صوتی انتخاب شد. امکان ضبط و ارسال پیام صوتی در مرحله بعدی فعال می‌شود.' : 'گزینه ثبت متنی انتخاب شد. فرم نوشتن و ارسال پیام در مرحله بعدی فعال می‌شود.'}</div>}
         </section>}
 
-        {(['بازارچه','حقوق و کارانه','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
+        {page === 'بازارچه' && <section className="marketplace-panel">
+          <div className="marketplace-heading">
+            <div className="marketplace-title"><ShoppingCart size={34}/><h2>بازارچه</h2></div>
+            <button type="button" className="marketplace-all" onClick={() => setMarketCategory('همه دسته‌ها')}>مشاهده همه <ChevronLeft size={19}/></button>
+          </div>
+          <div className="marketplace-grid">
+            <button type="button" className="market-tile market-shopping" onClick={() => setMarketCategory('خرید و فروش')}>
+              <span className="market-icon"><ShoppingBag size={48}/></span><strong>خرید و فروش</strong>
+            </button>
+            <button type="button" className="market-tile market-food" onClick={() => setMarketCategory('موادغذایی')}>
+              <span className="market-icon market-emoji">🧺</span><strong>موادغذایی</strong>
+            </button>
+            <button type="button" className="market-tile market-home" onClick={() => setMarketCategory('لوازم خانگی')}>
+              <span className="market-icon"><Refrigerator size={48}/></span><strong>لوازم خانگی</strong>
+            </button>
+            <button type="button" className="market-tile market-insurance" onClick={() => setMarketCategory('خدمات بیمه')}>
+              <span className="market-icon"><ShieldCheck size={52}/></span><strong>خدمات بیمه</strong>
+            </button>
+            <button type="button" className="market-tile market-more" onClick={() => setMarketCategory('بیشتر')}>
+              <span className="market-icon"><MoreHorizontal size={50}/></span><strong>بیشتر</strong>
+            </button>
+          </div>
+          {marketCategory && <div className="market-selection"><strong>{marketCategory}</strong><span>این دسته انتخاب شد؛ آگهی‌ها و خدمات آن پس از اتصال امکانات بازارچه نمایش داده می‌شوند.</span><button type="button" onClick={() => setMarketCategory(null)}>بازگشت به دسته‌ها</button></div>}
+        </section>}
+        {(['حقوق و کارانه','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
           <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
