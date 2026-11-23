@@ -810,3 +810,16 @@ html,body,#root{
   font-size:48px;line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28));
 }
 .app-shell:has(.hero-card) .quick-card>div:nth-child(2){align-items:flex-start;text-align:right}
+
+/* Fixed, thumb-friendly back control at the bottom of every inner page */
+.app-shell .bottom-back-btn{
+  position:fixed;z-index:20;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);width:min(92vw,420px);min-height:54px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:1.5px solid rgba(255,224,153,.98);border-radius:18px;
+  background:linear-gradient(110deg,#0878d2 0%,#073b80 52%,#031b43 100%);
+  color:#ffe7aa;font-size:15px;font-weight:700;
+  box-shadow:0 7px 20px rgba(0,0,0,.4),0 0 18px rgba(0,132,255,.35),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.app-shell .bottom-back-btn:active{transform:translateX(-50%) scale(.98)}
+.app-shell:has(.bottom-back-btn) .main-content{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
