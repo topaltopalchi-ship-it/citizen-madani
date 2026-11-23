@@ -6,7 +6,7 @@ import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, Menu, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
-  Megaphone, Coffee, Contact, ShoppingCart,
+  Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard,
 } from 'lucide-react'
 
 type Profile = {
@@ -56,6 +56,7 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
+  const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
   const [mobileNav, setMobileNav] = useState(false)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
@@ -428,7 +429,16 @@ export default function App() {
           {announcements.length === 0 ? <div className="empty-state"><Bell size={32}/><strong>اطلاعیه‌ای منتشر نشده است</strong></div> : announcements.map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Bell size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
         </section>}
 
-        {(['بازارچه','حقوق و کارانه','درد دل','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
+        {page === 'درد دل' && <section className="panel complaint-panel">
+          <div className="panel-title"><div><h2>درد دل</h2><p>حرف‌ها و پیشنهادهایت را با ما در میان بگذار.</p></div></div>
+          <div className="complaint-actions">
+            <button className={`complaint-key ${complaintMode === 'audio' ? 'selected' : ''}`} onClick={() => setComplaintMode('audio')}><Mic size={25}/><strong>ثبت صوتی</strong><span>بیان پیام با صدا</span></button>
+            <button className={`complaint-key ${complaintMode === 'text' ? 'selected' : ''}`} onClick={() => setComplaintMode('text')}><Keyboard size={25}/><strong>ثبت متنی</strong><span>نوشتن پیام</span></button>
+          </div>
+          {complaintMode && <div className="complaint-hint">{complaintMode === 'audio' ? 'گزینه ثبت صوتی انتخاب شد. امکان ضبط و ارسال پیام صوتی در مرحله بعدی فعال می‌شود.' : 'گزینه ثبت متنی انتخاب شد. فرم نوشتن و ارسال پیام در مرحله بعدی فعال می‌شود.'}</div>}
+        </section>}
+
+        {(['بازارچه','حقوق و کارانه','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
           <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
