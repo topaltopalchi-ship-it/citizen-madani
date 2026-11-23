@@ -351,3 +351,111 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 .dashboard-back-btn:active{transform:scale(.97)}
 .dashboard-back-btn svg{flex:0 0 auto}
 @media(max-width:600px){.dashboard-back-btn{padding:8px 10px;gap:5px;font-size:10px}.app-shell .top-actions{gap:7px}.app-shell .user-chip{display:none}}
+
+
+/* Mobile viewport fit: prevent horizontal page movement on every internal screen. */
+html,body,#root{
+  width:100%;
+  max-width:100%;
+  min-width:320px;
+  overflow-x:clip;
+}
+.app-shell{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:clip;
+}
+.app-shell .topbar{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  padding-inline:clamp(8px,2.5vw,18px);
+  gap:clamp(5px,1.5vw,11px);
+}
+.app-shell .brand-mark{flex:0 0 40px;width:40px;height:40px}
+.app-shell .brand{min-width:0;flex:0 1 auto}
+.app-shell .brand strong{
+  font-size:clamp(13px,3.8vw,17px);
+  white-space:nowrap;
+}
+.app-shell .top-actions{
+  min-width:0;
+  flex:1 1 auto;
+  gap:clamp(4px,1.2vw,8px);
+}
+.app-shell .dashboard-back-btn{
+  flex:0 1 auto;
+  min-width:0;
+  max-width:clamp(82px,24vw,150px);
+  padding:7px clamp(6px,1.5vw,10px);
+  gap:4px;
+  font-size:clamp(9px,2.5vw,11px);
+}
+.app-shell .dashboard-back-btn span{
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.app-shell .notification{flex:0 0 38px;width:38px;height:38px}
+.app-shell .login-btn{
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  min-width:38px;
+  padding:0;
+}
+.app-shell .layout,
+.app-shell .main-content{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+.app-shell .main-content{
+  overflow-x:clip;
+  padding-inline:clamp(12px,4.5vw,28px);
+}
+.app-shell .main-content>*,
+.app-shell .panel,
+.app-shell .welcome-row,
+.app-shell .panel-title,
+.app-shell .field-grid,
+.app-shell .form-panel form{
+  min-width:0;
+  max-width:100%;
+}
+.app-shell .panel{width:100%;padding:clamp(14px,3.5vw,24px)}
+.app-shell input,
+.app-shell select,
+.app-shell textarea,
+.app-shell button{max-width:100%}
+.app-shell .person-row,
+.app-shell .request-row,
+.app-shell .announcement-row{min-width:0;max-width:100%;flex-wrap:wrap}
+.app-shell .person-info,
+.app-shell .request-info{min-width:0;overflow-wrap:anywhere}
+.app-shell .panel-title{gap:10px;flex-wrap:wrap}
+.app-shell .welcome-row>div{min-width:0;max-width:100%}
+@media(max-width:600px){
+  .app-shell .topbar{height:68px}
+  .app-shell .brand-mark{flex-basis:36px;width:36px;height:36px}
+  .app-shell .brand strong{font-size:clamp(12px,3.6vw,15px)}
+  .app-shell .top-actions{margin-right:auto}
+  .app-shell .dashboard-back-btn{max-width:clamp(76px,23vw,112px)}
+  .app-shell .dashboard-back-btn span{font-size:9px}
+  .app-shell .main-content{padding:18px 12px 30px}
+  .app-shell .welcome-row{gap:8px}
+  .app-shell .welcome-row h1{overflow-wrap:anywhere}
+  .app-shell .panel{padding:14px}
+  .app-shell .panel-title{align-items:flex-start}
+  .app-shell .field-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){
+  .app-shell .brand strong{font-size:12px}
+  .app-shell .brand-mark{flex-basis:34px;width:34px;height:34px}
+  .app-shell .dashboard-back-btn{max-width:76px}
+  .app-shell .dashboard-back-btn span{font-size:8px}
+  .app-shell .top-actions{gap:4px}
+}
