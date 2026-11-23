@@ -62,6 +62,7 @@ export default function App() {
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
   const [marketBoothCount, setMarketBoothCount] = useState(30)
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<number | null>(null)
+  const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -510,7 +511,26 @@ export default function App() {
             </section>}
           </>}
         </section>}
-        {(['حقوق و کارانه','تبلیغات','امور رفاهی','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
+        {page === 'امور رفاهی' && <section className="welfare-page" dir="rtl">
+          <div className="welfare-heading"><span className="welfare-plan">طرح ویژه کارکنان</span>
+            <div className="welfare-title-row"><span className="welfare-gift">🎁</span><div><h2>امور رفاهی کارکنان</h2><p>تخفیف‌ها و خدمات ویژه کارکنان بیمارستان مدنی</p></div></div>
+            <div className="welfare-ribbon">✦ تخفیف ویژه کارکنان ✦</div>
+          </div>
+          {welfareCategory === null ? <div className="welfare-grid">
+            {[
+              ['استخر و تفریح','🏊','welfare-pool'],['باشگاه ورزشی','🏋️','welfare-gym'],['فروشگاه‌ها','🛒','welfare-shops'],
+              ['سلامت و دندان‌پزشکی','🦷','welfare-health'],['رستوران و کافی‌شاپ','🍽️','welfare-food'],
+              ['سفر و اقامت','✈️','welfare-travel'],['آموزش','🎓','welfare-study'],['خدمات خودرو','🚘','welfare-car'],['خدمات خانواده','👨‍👩‍👧','welfare-family']
+            ].map(([label,emoji,style]) => <button type="button" className={`welfare-tile ${style}`} key={label} onClick={() => setWelfareCategory(label)}>
+              <span className="welfare-tile-icon">{emoji}</span><strong>{label}</strong><span className="welfare-tile-arrow">‹</span>
+            </button>)}
+          </div> : <div className="welfare-contracts">
+            <div className="welfare-contracts-head"><button type="button" onClick={() => setWelfareCategory(null)}>بازگشت به دسته‌ها ‹</button><h3>{welfareCategory}</h3></div>
+            <div className="welfare-empty"><span>🤝</span><strong>مراکز طرف قرارداد {welfareCategory}</strong><p>هنوز مرکزی برای این دسته ثبت و تأیید نشده است.</p><small>پس از ثبت قراردادهای رفاهی، نام مرکز، نشانی، شماره تماس و درصد تخفیف در این قسمت نمایش داده می‌شود.</small></div>
+          </div>}
+          <div className="welfare-footer">✦ ویژه کارکنان بیمارستان مدنی ✦</div>
+        </section>}
+        {(['حقوق و کارانه','تبلیغات','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
           <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
