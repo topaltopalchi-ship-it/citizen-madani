@@ -375,7 +375,7 @@ export default function App() {
         </div>}
 
         {page === 'خانه' && <>
-          <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>{settings?.welcome_title || 'یک جامعه؛ هزاران فرصت همکاری'}</h2><p>{settings?.welcome_message || 'با همکاران خود ارتباط بگیرید، درخواست‌های همکاری ثبت کنید و از تازه‌ترین اطلاعیه‌ها باخبر شوید.'}</p><button onClick={() => setPage('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-building"><Building2 size={74}/><span>مدنی</span></div></div></section>
+          <section className="hero-card"><div className="hero-content"><span className="hero-tag">کنار هم، قوی‌تر</span><h2>{settings?.welcome_title || 'یک جامعه؛ هزاران فرصت همکاری'}</h2><button onClick={() => setPage('همکاران')} className="hero-btn">مشاهده همکاران <ChevronLeft size={17}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-building"><Building2 size={74}/><span>مدنی</span></div></div></section>
           {isAdmin && <section className="stats-grid">
             <Stat icon={Users} value={String(colleagues.length)} label="کارکنان فعال" hint="دریافت‌شده از سامانه"/>
             <Stat icon={ArrowLeftRight} value={String(requests.length)} label="درخواست‌های ثبت‌شده" hint="همه درخواست‌ها"/>
