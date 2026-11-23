@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import AdminVendorAccounts from './AdminVendorAccounts'
@@ -60,6 +60,13 @@ export default function App() {
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
+  const [complaintText, setComplaintText] = useState('')
+  const [complaintRecording, setComplaintRecording] = useState(false)
+  const [complaintAudioUrl, setComplaintAudioUrl] = useState('')
+  const [complaintError, setComplaintError] = useState('')
+  const complaintRecorderRef = useRef<MediaRecorder | null>(null)
+  const complaintStreamRef = useRef<MediaStream | null>(null)
+  const complaintChunksRef = useRef<Blob[]>([])
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
   const [marketBoothCount, setMarketBoothCount] = useState(30)
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<number | null>(null)
@@ -83,6 +90,60 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+
+  const startComplaintRecording = async () => {
+    setComplaintError('')
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setComplaintError('ضبط صدا در این نسخه پشتیبانی نمی‌شود. لطفاً از ثبت متنی استفاده کنید.')
+      return
+    }
+    try {
+      if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
+      setComplaintAudioUrl('')
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      complaintStreamRef.current = stream
+      complaintChunksRef.current = []
+      const recorder = new MediaRecorder(stream)
+      complaintRecorderRef.current = recorder
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) complaintChunksRef.current.push(event.data)
+      }
+      recorder.onstop = () => {
+        const blob = new Blob(complaintChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        if (blob.size > 0) setComplaintAudioUrl(URL.createObjectURL(blob))
+        stream.getTracks().forEach(track => track.stop())
+        complaintStreamRef.current = null
+        complaintRecorderRef.current = null
+        setComplaintRecording(false)
+      }
+      recorder.onerror = () => {
+        setComplaintError('هنگام ضبط صدا خطایی رخ داد. دوباره تلاش کنید.')
+        stream.getTracks().forEach(track => track.stop())
+        complaintStreamRef.current = null
+        complaintRecorderRef.current = null
+        setComplaintRecording(false)
+      }
+      recorder.start()
+      setComplaintRecording(true)
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : ''
+      setComplaintError(name === 'NotAllowedError' || name === 'PermissionDeniedError'
+        ? 'اجازه استفاده از میکروفن داده نشد. دسترسی میکروفن برنامه را در تنظیمات گوشی فعال کنید.'
+        : 'میکروفن در دسترس نیست. دسترسی آن را بررسی و دوباره تلاش کنید.')
+      complaintStreamRef.current?.getTracks().forEach(track => track.stop())
+      complaintStreamRef.current = null
+    }
+  }
+
+  const stopComplaintRecording = () => {
+    if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
+  }
+
+  useEffect(() => () => {
+    if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
+    else complaintStreamRef.current?.getTracks().forEach(track => track.stop())
+    if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
+  }, [complaintAudioUrl])
 
   const loadProfile = useCallback(async (user: User) => {
     if (!supabase) return
@@ -476,7 +537,21 @@ export default function App() {
               <div className="complaint-copy"><strong>ثبت متنی</strong><span>نوشتن پیام</span></div><ChevronLeft className="complaint-arrow" size={25}/>
             </button>
           </div>
-          {complaintMode && <div className="complaint-hint">{complaintMode === 'audio' ? 'ثبت صوتی انتخاب شد.' : 'ثبت متنی انتخاب شد.'}</div>}
+          {complaintMode === 'text' && <div className="complaint-editor">
+            <label htmlFor="complaint-message">متن درد دل یا پیشنهاد شما</label>
+            <textarea id="complaint-message" autoFocus value={complaintText} onChange={event => setComplaintText(event.target.value)} rows={6} placeholder="پیام خود را اینجا بنویسید..."/>
+            <p>برای تایپ، داخل کادر بالا لمس کنید تا صفحه‌کلید باز شود.</p>
+          </div>}
+          {complaintMode === 'audio' && <div className="complaint-editor">
+            <strong>ضبط پیام صوتی</strong>
+            <p>برای شروع، دکمه زیر را بزنید و در صورت درخواست گوشی، اجازه استفاده از میکروفن را بدهید.</p>
+            {!complaintRecording
+              ? <button type="button" className="complaint-record-btn" onClick={() => void startComplaintRecording()}><Mic size={20}/> شروع ضبط صدا</button>
+              : <button type="button" className="complaint-record-btn recording" onClick={stopComplaintRecording}><span className="record-dot"/> پایان ضبط</button>}
+            {complaintAudioUrl && <audio className="complaint-audio-preview" controls src={complaintAudioUrl}/>}
+            {complaintError && <p className="complaint-error" role="alert">{complaintError}</p>}
+            {complaintAudioUrl && <p>صدای شما ضبط شد و می‌توانید آن را بازبینی کنید.</p>}
+          </div>}
         </section>}
 
         {page === 'بازارچه' && <section className="marketplace-panel">
