@@ -702,3 +702,100 @@ html,body,#root{
  .app-shell:has(.hero-card) .quick-card span,.app-shell:has(.hero-card) .quick-card small{font-size:10px}
  .app-shell:has(.hero-card) .stats-grid{grid-template-columns:1fr}
 }
+
+
+/* Approved employee dashboard reference: blue/teal glass cards with fine gold trim */
+.app-shell:has(.hero-card){
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(221,239,247,.92),transparent 43%),
+    linear-gradient(180deg,#c9dbe5 0%,#315d83 24%,#082c59 53%,#041b3d 100%);
+  color:#fff;
+}
+.app-shell:has(.hero-card) .topbar{
+  background:linear-gradient(110deg,rgba(205,225,235,.88),rgba(9,48,91,.94));
+  border-bottom:1px solid rgba(232,210,151,.55);
+  color:#fff;
+  box-shadow:0 7px 24px rgba(0,16,43,.22);
+}
+.app-shell:has(.hero-card) .brand-mark{
+  background:linear-gradient(145deg,#d7e8ed,#0c4c82);
+  color:#fff;border:1px solid rgba(235,211,148,.8);
+}
+.app-shell:has(.hero-card) .brand strong,
+.app-shell:has(.hero-card) .brand span{color:#fff}
+.app-shell:has(.hero-card) .icon-btn{
+  background:linear-gradient(145deg,#dcebf0,#0b3b70);
+  color:#fff;border:1px solid rgba(235,211,148,.75);
+}
+.app-shell:has(.hero-card) .user-chip{color:#fff}
+.app-shell:has(.hero-card) .login-btn{
+  background:linear-gradient(135deg,#e5d6a5,#b58b43);
+  color:#09264b;border:1px solid #f5e7b9;
+}
+.app-shell:has(.hero-card) .layout{background:transparent}
+.app-shell:has(.hero-card) .main-content{
+  background:linear-gradient(180deg,rgba(191,216,228,.28) 0%,rgba(9,47,91,.74) 32%,rgba(3,22,52,.94) 100%);
+  padding:28px 3.5% 32px;
+}
+.app-shell:has(.hero-card) .hero-card{
+  min-height:185px;margin-bottom:22px;padding:22px 24px;
+  border:1px solid rgba(229,207,145,.85);border-radius:25px;
+  background:radial-gradient(ellipse at 85% 12%,rgba(78,173,218,.38),transparent 42%),linear-gradient(120deg,#0a376c,#12649b 58%,#082750);
+  box-shadow:0 8px 0 rgba(1,17,42,.65),0 14px 26px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.app-shell:has(.hero-card) .hero-tag{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(235,215,164,.65)}
+.app-shell:has(.hero-card) .hero-card h2{color:#fff}
+.app-shell:has(.hero-card) .hero-btn{background:linear-gradient(135deg,#e9dfb9,#b9914c);color:#08254a;border:1px solid #f4e8c2}
+.app-shell:has(.hero-card) .section-heading h2{color:#fff}
+.app-shell:has(.hero-card) .section-heading p{color:#d7e8f5}
+.app-shell:has(.hero-card) .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.app-shell:has(.hero-card) .quick-card{
+  min-width:0;min-height:164px;padding:17px 19px 16px;
+  display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:8px;
+  border:1.5px solid rgba(224,203,139,.96);border-radius:25px;
+  background:radial-gradient(ellipse at 18% 8%,rgba(81,199,222,.38),transparent 48%),linear-gradient(145deg,#17699b 0%,#0b477c 55%,#092d5c 100%);
+  box-shadow:0 5px 0 rgba(1,17,42,.58),0 11px 22px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35);
+  text-align:right;
+}
+.app-shell:has(.hero-card) .quick-card:nth-child(odd){
+  background:radial-gradient(ellipse at 16% 8%,rgba(91,224,202,.48),transparent 48%),linear-gradient(145deg,#147d91 0%,#075879 58%,#06345e 100%);
+}
+.app-shell:has(.hero-card) .quick-card:before{
+  background:linear-gradient(145deg,transparent 34%,rgba(255,255,255,.12) 46%,rgba(236,213,151,.13) 51%,transparent 61%);
+  transform:rotate(-15deg);
+}
+.app-shell:has(.hero-card) .quick-card:after{background:linear-gradient(120deg,rgba(255,255,255,.08),transparent 42%)}
+.app-shell:has(.hero-card) .quick-card>div:nth-child(2){
+  display:flex;flex-direction:column;align-items:flex-end;gap:5px;width:100%;
+}
+.app-shell:has(.hero-card) .quick-card .quick-icon{
+  align-self:flex-end;width:52px;height:52px;margin-bottom:1px;
+  background:transparent;border:0;border-radius:0;color:#fff;
+  box-shadow:none;padding:0;
+}
+.app-shell:has(.hero-card) .quick-card .quick-icon svg{width:39px;height:39px;stroke-width:1.8}
+.app-shell:has(.hero-card) .quick-card strong{color:#fff;font-size:17px;font-weight:800}
+.app-shell:has(.hero-card) .quick-card span{color:#e2eff8;font-size:12px;line-height:1.8}
+.app-shell:has(.hero-card) .quick-card .quick-arrow{display:none}
+.app-shell:has(.hero-card) .quick-card:nth-child(9){grid-column:1/-1;min-height:166px}
+.app-shell:has(.hero-card) .notice{
+  margin-top:24px;padding:20px 21px;min-height:120px;
+  background:linear-gradient(115deg,#0d4d80,#082b58 72%,#061d42);
+  border:1.5px solid rgba(224,203,139,.9);border-radius:24px;color:#fff;
+  box-shadow:0 7px 0 rgba(1,17,42,.6),0 12px 23px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.25);
+}
+.app-shell:has(.hero-card) .notice-icon{color:#f2d99c}
+.app-shell:has(.hero-card) .notice strong{color:#fff;font-size:17px}
+.app-shell:has(.hero-card) .notice p{color:#e1edf7;font-size:12px}
+@media(max-width:600px){
+ .app-shell:has(.hero-card) .main-content{padding:20px 3.5% 28px}
+ .app-shell:has(.hero-card) .hero-card{min-height:175px;padding:18px 15px}
+ .app-shell:has(.hero-card) .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+ .app-shell:has(.hero-card) .quick-card{min-height:164px;padding:13px 12px 14px;border-radius:24px;gap:6px}
+ .app-shell:has(.hero-card) .quick-card .quick-icon{width:48px;height:48px}
+ .app-shell:has(.hero-card) .quick-card .quick-icon svg{width:36px;height:36px}
+ .app-shell:has(.hero-card) .quick-card strong{font-size:15px}
+ .app-shell:has(.hero-card) .quick-card span{font-size:11px}
+ .app-shell:has(.hero-card) .quick-card:nth-child(9){min-height:155px}
+}
