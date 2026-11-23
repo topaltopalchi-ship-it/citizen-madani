@@ -286,3 +286,59 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 }
 .dashboard .notice *,.dashboard .side-card *{color:#fff !important}
 .dashboard .notice svg,.dashboard .side-card svg{color:#ffe3a0 !important}
+
+
+/* Final mobile dashboard theme: electric royal blue waves with gold trim */
+.app-shell{min-height:100vh;background:radial-gradient(ellipse at 12% 16%,rgba(0,132,255,.28),transparent 34%),radial-gradient(ellipse at 88% 76%,rgba(0,87,190,.24),transparent 36%),linear-gradient(145deg,#020d27 0%,#061d46 52%,#020c25 100%);color:#fff}
+.app-shell .topbar{background:linear-gradient(110deg,rgba(2,14,39,.98),rgba(5,40,88,.98));border-bottom:1px solid rgba(244,207,132,.72);box-shadow:0 8px 26px rgba(0,0,0,.35);color:#fff}
+.app-shell .brand strong{color:#fff}
+.app-shell .brand span{display:none}
+.app-shell .brand-mark,.app-shell .icon-btn{background:linear-gradient(145deg,#0b62bd,#041c45);color:#ffe7a6;border:1px solid rgba(246,211,143,.9);box-shadow:0 0 15px rgba(0,126,255,.34),inset 0 1px 0 rgba(255,255,255,.3)}
+.app-shell .user-chip{color:#e8f4ff}
+.app-shell .login-btn{background:linear-gradient(135deg,#0d73d8,#062653);border:1px solid #e6c47e;color:#ffe6a2}
+.app-shell .layout{background:transparent}
+.app-shell .sidebar{background:linear-gradient(180deg,#041633,#062b5b);border-left:1px solid rgba(241,205,130,.45);color:#fff}
+.app-shell .side-caption,.app-shell .side-footer{color:#c4d9f5}
+.app-shell .nav-item{color:#eaf3ff}
+.app-shell .nav-item.active{background:linear-gradient(120deg,#0879dc,#052a59);border:1px solid #e7c77f;color:#fff}
+.app-shell .side-card{background:linear-gradient(135deg,#073b78,#031936);border:1px solid rgba(244,207,132,.7);color:#fff}
+.app-shell .main-content{color:#fff}
+.app-shell .hero-card{min-height:210px;margin-bottom:24px;border-radius:27px;border:1.5px solid rgba(255,224,158,.95);background:radial-gradient(ellipse at 8% 20%,rgba(0,151,255,.8),transparent 38%),radial-gradient(ellipse at 92% 90%,rgba(0,93,202,.72),transparent 42%),linear-gradient(135deg,#03143a 0%,#063d83 52%,#041735 100%);box-shadow:0 9px 0 #02102c,0 18px 35px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.45),0 0 22px rgba(0,125,255,.32);padding:25px 24px;isolation:isolate}
+.app-shell .hero-card:before{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;background:linear-gradient(145deg,transparent 34%,rgba(0,174,255,.62) 42%,rgba(255,255,255,.2) 46%,rgba(255,214,131,.22) 50%,transparent 58%);transform:rotate(-17deg)}
+.app-shell .hero-content{max-width:100%;width:100%;text-align:right}
+.app-shell .hero-tag{display:inline-block;color:#ffe7ad;background:linear-gradient(110deg,rgba(255,255,255,.12),rgba(241,198,107,.14));border:1px solid rgba(255,224,157,.75)}
+.app-shell .hero-card h2{color:#fff;font-size:22px;line-height:1.8;margin:22px 0 18px;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.app-shell .hero-card p{display:none}
+.app-shell .hero-art{opacity:.24;left:3%;width:36%;pointer-events:none}
+.app-shell .hero-btn{background:linear-gradient(135deg,#fff5d9,#f4d58f 58%,#c58e32);color:#09244a;border:1px solid #fff0c2;border-radius:16px;padding:13px 20px;font-weight:bold;box-shadow:0 7px 20px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+.app-shell .stats-grid{grid-template-columns:1fr;gap:13px;margin:20px 0 30px}
+.app-shell .stat-card{position:relative;overflow:hidden;min-height:108px;border-radius:22px;padding:18px 20px;background:radial-gradient(ellipse at 10% 15%,rgba(0,145,255,.78),transparent 38%),linear-gradient(135deg,#05295f,#0754a4 58%,#031a3d);border:1.5px solid rgba(255,221,150,.92);color:#fff;box-shadow:0 7px 0 #02132e,0 14px 27px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.42)}
+.app-shell .stat-card:after{content:"";position:absolute;inset:-40%;pointer-events:none;background:linear-gradient(145deg,transparent 35%,rgba(64,177,255,.3) 43%,rgba(255,255,255,.12) 47%,rgba(255,213,126,.18) 52%,transparent 60%);transform:rotate(-16deg)}
+.app-shell .stat-card>*{position:relative;z-index:1}
+.app-shell .stat-card strong,.app-shell .stat-card span{color:#fff}
+.app-shell .stat-card small{color:#c8def9}
+.app-shell .stat-icon{background:linear-gradient(145deg,#0875d6,#032858);border:1px solid #f2d38d;color:#ffe5a1;box-shadow:0 0 15px rgba(0,138,255,.4)}
+.app-shell .section-heading{margin:30px 0 15px}
+.app-shell .section-heading h2{color:#fff;font-size:19px}
+.app-shell .section-heading p{color:#c7d9ef}
+.app-shell .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.app-shell .quick-card{min-height:140px;border-radius:23px;border:1.5px solid rgba(255,220,145,.95);background:radial-gradient(ellipse at 12% 12%,rgba(0,151,255,.9),transparent 38%),linear-gradient(135deg,#05275c 0%,#0754a4 55%,#031936 100%);box-shadow:0 7px 0 #02122d,0 13px 24px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.42)}
+.app-shell .quick-card:before{background:linear-gradient(145deg,transparent 31%,rgba(57,166,255,.45) 40%,rgba(255,255,255,.15) 46%,rgba(246,205,122,.25) 51%,transparent 59%);transform:rotate(-17deg)}
+.app-shell .quick-card strong,.app-shell .quick-card span{color:#fff}
+.app-shell .quick-card .quick-icon{background:linear-gradient(145deg,#0b6fca,#031c43);color:#ffe5a1;border:1px solid rgba(255,222,150,.98);box-shadow:0 0 13px rgba(0,134,255,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+.app-shell .quick-card .quick-arrow{color:#ffe5a1}
+.app-shell .notice{background:linear-gradient(135deg,#052657,#07539b);border:1px solid rgba(255,221,147,.85);border-radius:20px;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.app-shell .notice *{color:#fff}
+.app-shell .notice svg{color:#ffe4a0}
+.app-shell .footer{color:#c8dbf5}
+@media(max-width:600px){
+ .app-shell .topbar{height:72px;padding:0 14px;gap:10px}
+ .app-shell .main-content{padding:20px 5% 32px}
+ .app-shell .hero-card{min-height:210px;padding:22px 19px}
+ .app-shell .hero-card h2{font-size:19px}
+ .app-shell .stats-grid{grid-template-columns:1fr}
+ .app-shell .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-shell .quick-card{min-height:136px;padding:13px 10px;gap:8px}
+ .app-shell .quick-card strong{font-size:13px}
+ .app-shell .quick-card span{font-size:10px}
+}
