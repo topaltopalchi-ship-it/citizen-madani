@@ -444,13 +444,28 @@ export default function App() {
           {announcements.length === 0 ? <div className="empty-state"><Bell size={32}/><strong>اطلاعیه‌ای منتشر نشده است</strong></div> : announcements.map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Bell size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
         </section>}
 
-        {page === 'درد دل' && <section className="panel complaint-panel">
-          <div className="panel-title"><div><h2>درد دل</h2><p>حرف‌ها و پیشنهادهایت را با ما در میان بگذار.</p></div></div>
-          <div className="complaint-actions">
-            <button className={`complaint-key ${complaintMode === 'audio' ? 'selected' : ''}`} onClick={() => setComplaintMode('audio')}><Mic size={25}/><strong>ثبت صوتی</strong><span>بیان پیام با صدا</span></button>
-            <button className={`complaint-key ${complaintMode === 'text' ? 'selected' : ''}`} onClick={() => setComplaintMode('text')}><Keyboard size={25}/><strong>ثبت متنی</strong><span>نوشتن پیام</span></button>
+        {page === 'درد دل' && <section className="complaint-page">
+          <div className="complaint-hero">
+            <div className="complaint-art" aria-hidden="true">
+              <div className="complaint-heart"><Heart size={104} strokeWidth={1.4}/><Users size={48} strokeWidth={1.5}/></div>
+              <span className="complaint-pen">✒</span>
+            </div>
+            <div className="complaint-heading">
+              <h2>درد دل</h2>
+              <p>حرف‌ها و پیشنهادهایت را<br/>با ما در میان بگذار.</p>
+            </div>
           </div>
-          {complaintMode && <div className="complaint-hint">{complaintMode === 'audio' ? 'گزینه ثبت صوتی انتخاب شد. امکان ضبط و ارسال پیام صوتی در مرحله بعدی فعال می‌شود.' : 'گزینه ثبت متنی انتخاب شد. فرم نوشتن و ارسال پیام در مرحله بعدی فعال می‌شود.'}</div>}
+          <div className="complaint-actions">
+            <button type="button" className={`complaint-key complaint-audio ${complaintMode === 'audio' ? 'selected' : ''}`} onClick={() => setComplaintMode('audio')}>
+              <div className="complaint-illustration"><Mic size={58} strokeWidth={1.7}/><span className="sound-wave">▂ ▅ ▇ ▄ ▆ ▂</span></div>
+              <div className="complaint-copy"><strong>ثبت صوتی</strong><span>بیان پیام با صدا</span></div><ChevronLeft className="complaint-arrow" size={25}/>
+            </button>
+            <button type="button" className={`complaint-key complaint-text ${complaintMode === 'text' ? 'selected' : ''}`} onClick={() => setComplaintMode('text')}>
+              <div className="complaint-illustration"><ClipboardList size={58} strokeWidth={1.5}/><span className="pen-mark">✒</span></div>
+              <div className="complaint-copy"><strong>ثبت متنی</strong><span>نوشتن پیام</span></div><ChevronLeft className="complaint-arrow" size={25}/>
+            </button>
+          </div>
+          {complaintMode && <div className="complaint-hint">{complaintMode === 'audio' ? 'ثبت صوتی انتخاب شد.' : 'ثبت متنی انتخاب شد.'}</div>}
         </section>}
 
         {page === 'بازارچه' && <section className="marketplace-panel">
