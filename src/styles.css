@@ -799,3 +799,14 @@ html,body,#root{
  .app-shell:has(.hero-card) .quick-card span{font-size:11px}
  .app-shell:has(.hero-card) .quick-card:nth-child(9){min-height:155px}
 }
+
+/* Dashboard shortcut illustrations: native full-colour emoji, not outline SVG icons */
+.app-shell:has(.hero-card) .quick-card{align-items:flex-start;text-align:right}
+.app-shell:has(.hero-card) .quick-card .quick-icon.quick-emoji{
+  display:flex;align-items:center;justify-content:center;align-self:flex-start;
+  width:58px;height:58px;padding:0;margin:0 0 3px;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+  color:inherit;font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;
+  font-size:48px;line-height:1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28));
+}
+.app-shell:has(.hero-card) .quick-card>div:nth-child(2){align-items:flex-start;text-align:right}
