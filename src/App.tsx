@@ -7,7 +7,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag,
-  ShoppingBasket, Refrigerator, MoreHorizontal,
+  Refrigerator, MoreHorizontal,
 } from 'lucide-react'
 
 type Profile = {
