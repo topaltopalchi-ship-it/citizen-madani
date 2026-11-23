@@ -353,6 +353,7 @@ export default function App() {
       <div className="brand-mark"><Building2 size={23}/></div>
       <div className="brand"><strong>{appName}</strong><span>{appTagline}</span></div>
       <div className="top-actions">
+        {page !== 'خانه' && <button className="dashboard-back-btn" onClick={() => setPage('خانه')} aria-label="بازگشت به داشبورد"><ChevronLeft size={19}/><span>بازگشت به داشبورد</span></button>}
         <button className="icon-btn notification" aria-label="اعلان‌ها" onClick={() => setPage('اطلاعیه‌ها')}><Bell size={19}/>{announcements.length > 0 && <i/>}</button>
         <span className="user-chip">{profile.display_name || session.user.email}</span>
         <button className="login-btn" onClick={signOut}><LogOut size={17}/> خروج</button>
