@@ -658,3 +658,47 @@ html,body,#root{
  .vendor-empty-products{grid-template-columns:repeat(2,minmax(0,1fr))}
  .vendor-empty-product{min-height:135px}
 }
+
+
+/* Home dashboard visual: match the approved ordinary-user preview */
+.app-shell:has(.hero-card){background:#061a3b}
+.app-shell:has(.hero-card) .topbar{background:linear-gradient(110deg,#061b43,#073d78);border-bottom:1px solid rgba(115,190,255,.35);color:#fff}
+.app-shell:has(.hero-card) .brand-mark{background:linear-gradient(145deg,#167fd2,#06234f);color:#ffe3a0;border:1px solid #f1d18a}
+.app-shell:has(.hero-card) .brand strong{color:#fff}
+.app-shell:has(.hero-card) .brand span{color:#c5ddfa}
+.app-shell:has(.hero-card) .icon-btn{background:#0b376a;color:#ffe2a0;border:1px solid rgba(255,220,150,.45)}
+.app-shell:has(.hero-card) .user-chip{color:#e8f3ff}
+.app-shell:has(.hero-card) .login-btn{background:linear-gradient(135deg,#ffe5a0,#d9a33f);color:#09254d}
+.app-shell:has(.hero-card) .main-content{background:linear-gradient(160deg,#061a3b,#07376c 55%,#061832);padding-bottom:28px}
+.app-shell:has(.hero-card) .hero-card{min-height:225px;margin-bottom:20px;border:1px solid rgba(255,218,139,.9);border-radius:23px;background:radial-gradient(circle at 85% 20%,rgba(28,146,255,.65),transparent 38%),linear-gradient(120deg,#062452,#0757a0 62%,#031b43);box-shadow:0 8px 0 #02132e,0 14px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.28)}
+.app-shell:has(.hero-card) .hero-tag{color:#ffe4a0;background:rgba(255,255,255,.1);border-color:rgba(255,225,160,.45)}
+.app-shell:has(.hero-card) .hero-card h2{color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.3)}
+.app-shell:has(.hero-card) .hero-card p{color:#d6eaff}
+.app-shell:has(.hero-card) .hero-btn{background:linear-gradient(90deg,#ffe9b0,#dfa83f);color:#09254d;border:1px solid #fff0c5;border-radius:999px;font-weight:900}
+.app-shell:has(.hero-card) .hero-art{opacity:.55}
+.app-shell:has(.hero-card) .hero-building{color:#ffe2a0}
+.app-shell:has(.hero-card) .section-heading h2{color:#fff}
+.app-shell:has(.hero-card) .section-heading p{color:#c5dcf6}
+.app-shell:has(.hero-card) .quick-grid{gap:12px}
+.app-shell:has(.hero-card) .quick-card{min-height:112px;padding:14px 13px;border:1px solid rgba(255,222,153,.85);border-radius:19px;background:linear-gradient(145deg,#1687d9,#07356e 78%);box-shadow:0 6px 0 #02152f,0 10px 19px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.32)}
+.app-shell:has(.hero-card) .quick-card:before{background:linear-gradient(135deg,transparent 35%,rgba(255,68,102,.35) 46%,rgba(255,255,255,.12) 50%,transparent 62%)}
+.app-shell:has(.hero-card) .quick-icon{width:45px;height:45px;border:1px solid rgba(255,226,165,.8);border-radius:14px;background:linear-gradient(145deg,#ffe5a0,#d9a13c);color:#082653;box-shadow:0 3px 9px rgba(0,0,0,.2)}
+.app-shell:has(.hero-card) .quick-card strong{color:#fff}
+.app-shell:has(.hero-card) .quick-card span,.app-shell:has(.hero-card) .quick-card small{color:#d9ebff}
+.app-shell:has(.hero-card) .notice{background:linear-gradient(110deg,#0b4d8c,#071e47);border:1px solid rgba(255,218,139,.65);border-radius:17px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.app-shell:has(.hero-card) .notice-icon{color:#ffe2a0}
+.app-shell:has(.hero-card) .notice strong{color:#fff}
+.app-shell:has(.hero-card) .notice p{color:#d2e5fb}
+@media(max-width:600px){
+ .app-shell:has(.hero-card) .topbar{padding:0 12px;gap:9px}
+ .app-shell:has(.hero-card) .brand span{font-size:9px}
+ .app-shell:has(.hero-card) .hero-card{min-height:205px;padding:22px 18px}
+ .app-shell:has(.hero-card) .hero-content{max-width:72%}
+ .app-shell:has(.hero-card) .hero-card h2{font-size:20px;line-height:1.7}
+ .app-shell:has(.hero-card) .hero-art{left:-8%;width:43%;opacity:.35}
+ .app-shell:has(.hero-card) .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .app-shell:has(.hero-card) .quick-card{min-height:108px;padding:12px 10px;gap:9px}
+ .app-shell:has(.hero-card) .quick-card strong{font-size:12px}
+ .app-shell:has(.hero-card) .quick-card span,.app-shell:has(.hero-card) .quick-card small{font-size:10px}
+ .app-shell:has(.hero-card) .stats-grid{grid-template-columns:1fr}
+}
