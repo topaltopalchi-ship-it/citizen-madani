@@ -233,3 +233,56 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 }
 .notice,.side-card{background:linear-gradient(120deg,#06224b,#07549a);color:#fff;border:1px solid rgba(241,205,128,.65)}
 @media(max-width:600px){.quick-card{min-height:132px;border-radius:22px;padding:13px 10px}.quick-grid{gap:12px}.hero-card{border-radius:26px}.dashboard-main{margin-top:24px}}
+
+
+/* Bring white dashboard summary tiles and latest-notice panel into the same blue/gold theme */
+.dashboard .stat-card,
+.dashboard .admin-panel,
+.dashboard .panel{
+ position:relative;
+ overflow:hidden;
+ background:
+  radial-gradient(ellipse at 8% 12%,rgba(31,145,255,.82),transparent 38%),
+  radial-gradient(ellipse at 92% 88%,rgba(0,83,171,.72),transparent 42%),
+  linear-gradient(135deg,#062750 0%,#08477f 52%,#031a39 100%) !important;
+ color:#fff !important;
+ border:1px solid rgba(239,202,126,.92) !important;
+ box-shadow:0 9px 0 #03152e,0 15px 30px rgba(0,10,32,.26),inset 0 1px 0 rgba(255,255,255,.34),0 0 16px rgba(33,132,239,.2) !important;
+}
+.dashboard .stat-card:before,
+.dashboard .admin-panel:before,
+.dashboard .panel:before{
+ content:"";position:absolute;inset:-35%;pointer-events:none;
+ background:linear-gradient(145deg,transparent 33%,rgba(103,188,255,.38) 41%,rgba(255,255,255,.14) 46%,rgba(235,193,112,.2) 51%,transparent 59%);
+ transform:rotate(-16deg);
+}
+.dashboard .stat-card>*,
+.dashboard .admin-panel>*,
+.dashboard .panel>*{position:relative;z-index:1}
+.dashboard .stat-card h1,.dashboard .stat-card h2,.dashboard .stat-card h3,
+.dashboard .stat-card strong,.dashboard .stat-card p,.dashboard .stat-card span,
+.dashboard .admin-panel h1,.dashboard .admin-panel h2,.dashboard .admin-panel h3,
+.dashboard .admin-panel strong,.dashboard .admin-panel p,.dashboard .admin-panel span,
+.dashboard .panel h1,.dashboard .panel h2,.dashboard .panel h3,
+.dashboard .panel strong,.dashboard .panel p,.dashboard .panel span{
+ color:#fff !important;
+}
+.dashboard .stat-card small,.dashboard .admin-panel small,.dashboard .panel small{
+ color:#d6e9ff !important;
+}
+.dashboard .stat-card svg,.dashboard .admin-panel svg,.dashboard .panel svg{
+ color:#ffe3a0 !important;
+}
+.dashboard .stat-card .icon,.dashboard .admin-panel .icon,.dashboard .panel .icon{
+ background:linear-gradient(145deg,#1478d0,#062b58) !important;
+ color:#ffe3a0 !important;
+ border:1px solid rgba(255,225,160,.8) !important;
+ box-shadow:0 0 14px rgba(39,146,255,.35),inset 0 1px 0 rgba(255,255,255,.45) !important;
+}
+.dashboard .notice,.dashboard .side-card{
+ background:radial-gradient(ellipse at 10% 15%,rgba(30,139,255,.65),transparent 38%),linear-gradient(135deg,#05234b,#07549a 65%,#031936) !important;
+ color:#fff !important;border:1px solid rgba(239,202,126,.92) !important;
+ box-shadow:0 12px 30px rgba(0,12,35,.25),inset 0 1px 0 rgba(255,255,255,.25) !important;
+}
+.dashboard .notice *,.dashboard .side-card *{color:#fff !important}
+.dashboard .notice svg,.dashboard .side-card svg{color:#ffe3a0 !important}
