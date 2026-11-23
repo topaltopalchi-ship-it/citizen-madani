@@ -823,3 +823,66 @@ html,body,#root{
 }
 .app-shell .bottom-back-btn:active{transform:translateX(-50%) scale(.98)}
 .app-shell:has(.bottom-back-btn) .main-content{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+
+/* Exact visual direction for the approved "درد دل" screen */
+.complaint-page{
+  position:relative;isolation:isolate;overflow:hidden;
+  width:min(100%,760px);min-height:calc(100vh - 170px);margin:0 auto;
+  padding:26px 18px 100px;border:1px solid rgba(64,190,255,.9);
+  border-radius:26px;color:#fff;
+  background:
+    radial-gradient(ellipse at 48% 25%,rgba(0,105,220,.35),transparent 42%),
+    radial-gradient(ellipse at 10% 85%,rgba(0,91,183,.3),transparent 38%),
+    linear-gradient(145deg,#061a43 0%,#031333 48%,#061c48 100%);
+  box-shadow:0 0 20px #00aaff55,inset 0 0 24px #087be833;
+}
+.complaint-page:before,.complaint-page:after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.complaint-page:before{inset:8px;border:1px solid #0e8fdc;border-radius:21px;box-shadow:inset 0 0 16px #00aaff33}
+.complaint-page:after{width:140%;height:220px;left:-20%;top:27%;border:2px solid #e9b94e;border-left-color:transparent;border-right-color:transparent;border-radius:50%;transform:rotate(-13deg);opacity:.75}
+.complaint-hero{position:relative;min-height:330px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 10px 34px;border-bottom:2px solid transparent;border-image:linear-gradient(90deg,transparent,#f6c95d,#fff2b1,#087cff,transparent) 1}
+.complaint-art{position:relative;width:47%;min-height:210px;display:grid;place-items:center;color:#ffdc85}
+.complaint-heart{position:relative;width:160px;height:150px;display:grid;place-items:center;color:#e9bd58;filter:drop-shadow(0 0 10px #078eff)}
+.complaint-heart svg:first-child{position:absolute;width:150px;height:150px;fill:#082b65;stroke:#e9c15e;filter:drop-shadow(0 0 7px #05a9ff)}
+.complaint-heart svg:last-child{position:absolute;color:#70dcff;filter:drop-shadow(2px 2px 2px #00102c)}
+.complaint-pen{position:absolute;right:2px;top:8px;font-size:60px;color:#f8d27b;text-shadow:0 0 9px #ffca4c,2px 3px 3px #000;transform:rotate(12deg)}
+.complaint-heading{flex:1;text-align:right;position:relative;z-index:1}
+.complaint-heading h2{font-size:clamp(30px,6vw,43px);font-weight:900;color:#f7d77f;margin:0 0 20px;text-shadow:0 2px 0 #82520c,0 0 14px #ffc64b88}
+.complaint-heading p{font-size:clamp(15px,3.5vw,20px);line-height:2.1;color:#fff;margin:0;text-shadow:0 2px 5px #0008}
+.complaint-actions{display:flex;flex-direction:column;gap:18px;max-width:100%;margin:24px auto 8px}
+.complaint-page .complaint-key{
+  clip-path:none;isolation:isolate;min-height:160px;width:100%;padding:18px 20px;
+  border:1px solid #f4cf76;border-radius:26px;
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;
+  color:#fff;text-align:right;
+  background:radial-gradient(ellipse at 12% 50%,#087fc9aa,transparent 45%),linear-gradient(115deg,#05265a,#0755a2 52%,#031b43);
+  box-shadow:0 0 14px #00aaff66,inset 0 1px 0 #fff9,0 7px 18px #0008;
+}
+.complaint-page .complaint-key:before{inset:0;background:linear-gradient(135deg,#ffffff16,transparent 45%,#05a9ff24);transform:none;z-index:-1}
+.complaint-page .complaint-key:after{inset:7px;border:1px solid #ffffff55;border-radius:20px}
+.complaint-page .complaint-key.selected{border-color:#ffe18a;box-shadow:0 0 22px #00baffaa,inset 0 0 18px #ffffff26}
+.complaint-illustration{position:relative;flex:0 0 118px;height:112px;display:grid;place-items:center;color:#f9d77d;filter:drop-shadow(0 3px 5px #0008)}
+.complaint-audio .complaint-illustration svg{color:#f8e2a5;filter:drop-shadow(0 0 7px #00c5ff)}
+.complaint-text .complaint-illustration svg{color:#fff1cb;filter:drop-shadow(0 0 6px #e6a93b)}
+.sound-wave{position:absolute;bottom:6px;left:0;color:#14d9ff;font-size:23px;letter-spacing:1px;text-shadow:0 0 8px #00baff}
+.pen-mark{position:absolute;right:10px;bottom:4px;font-size:36px;color:#f5cb68;text-shadow:0 2px 4px #000}
+.complaint-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:10px}
+.complaint-copy strong{font-size:23px;color:#fff;text-shadow:0 2px 5px #0008}
+.complaint-copy span{font-size:15px;color:#d7eaff}
+.complaint-arrow{flex:0 0 auto;color:#ffdf8a;border:1px solid #f7d67e;border-radius:50%;padding:4px}
+.complaint-page .complaint-hint{color:#e9f5ff;background:#062657;border-color:#d7b75b}
+@media(max-width:600px){
+ .complaint-page{width:100%;min-height:calc(100vh - 190px);padding:14px 12px 95px;border-radius:20px}
+ .complaint-hero{min-height:275px;padding:14px 4px 25px}
+ .complaint-art{width:44%;min-height:180px}
+ .complaint-heart{transform:scale(.82)}
+ .complaint-pen{font-size:46px;right:-3px}
+ .complaint-heading h2{font-size:34px;margin-bottom:13px}
+ .complaint-heading p{font-size:15px}
+ .complaint-actions{gap:14px;margin-top:18px}
+ .complaint-page .complaint-key{min-height:145px;padding:13px 12px;gap:10px;border-radius:22px}
+ .complaint-illustration{flex-basis:92px;height:95px}
+ .complaint-illustration svg{width:50px;height:50px}
+ .complaint-copy strong{font-size:20px}
+ .complaint-copy span{font-size:13px}
+ .complaint-arrow{width:25px;height:25px}
+}
