@@ -19,6 +19,7 @@ type Profile = {
   department: string | null
   job_title: string | null
   avatar_path: string | null
+  avatar_url?: string | null
   created_at: string
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
@@ -119,7 +120,17 @@ export default function App() {
       supabase.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
     ])
     if (peopleResult.error) setError('دریافت فهرست همکاران انجام نشد.')
-    else setColleagues((peopleResult.data || []) as Profile[])
+    else {
+      const people = (peopleResult.data || []) as Profile[]
+      const peopleWithPhotos = await Promise.all(people.map(async person => {
+        if (!person.avatar_path) return { ...person, avatar_url: null }
+        const { data: photoData, error: photoError } = await supabase.storage
+          .from('employee-profile-photos')
+          .createSignedUrl(person.avatar_path, 60 * 60 * 24)
+        return { ...person, avatar_url: photoError ? null : photoData?.signedUrl || null }
+      }))
+      setColleagues(peopleWithPhotos)
+    }
     if (requestResult.error) setError('دریافت درخواست‌ها انجام نشد.')
     else setRequests((requestResult.data || []) as ExchangeRequest[])
     if (announcementResult.error) setError('دریافت اطلاعیه‌ها انجام نشد.')
@@ -390,7 +401,7 @@ export default function App() {
         {page === 'همکاران' && <section className="panel">
           <div className="panel-title"><div><h2>فهرست همکاران</h2><p>فقط پروفایل کارکنان فعال نمایش داده می‌شود.</p></div><span className="count-pill">{filteredColleagues.length} نفر</span></div>
           <div className="search-box"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی نام، سمت یا بخش..."/></div>
-          <div className="people-list">{filteredColleagues.map(person => <div className="person-row" key={person.id}><div className="avatar">{(person.display_name || 'ک').slice(0,1)}</div><div className="person-info"><strong>{person.display_name}</strong><span>{person.job_title || 'کارمند'} · {person.department || 'بخش ثبت نشده'}</span></div><span className="online-dot">فعال</span></div>)}</div>
+          <div className="people-list">{filteredColleagues.map(person => <div className="person-row" key={person.id}><div className="avatar">{(person.display_name || 'ک').slice(0,1)}{person.avatar_url && <img src={person.avatar_url} alt={`عکس ${person.display_name}`} loading="lazy" onError={event => event.currentTarget.remove()}/>}</div><div className="person-info"><strong>{person.display_name}</strong><span>{person.job_title || 'کارمند'} · {person.department || 'بخش ثبت نشده'}</span></div><span className="online-dot">فعال</span></div>)}</div>
           {filteredColleagues.length === 0 && <div className="empty-state"><Users size={32}/><strong>همکاری پیدا نشد</strong><span>عبارت دیگری را جست‌وجو کنید.</span></div>}
         </section>}
 
