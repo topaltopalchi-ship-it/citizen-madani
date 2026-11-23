@@ -43,6 +43,25 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Declare Android microphone permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          marker = "    <application"
+          if marker not in s:
+              raise SystemExit("Could not find Android application manifest section.")
+          permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          """
+          if "android.permission.RECORD_AUDIO" not in s:
+              s = s.replace(marker, permissions + marker, 1)
+          elif "android.permission.MODIFY_AUDIO_SETTINGS" not in s:
+              s = s.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\\n' + marker, 1)
+          p.write_text(s)
+          print("Declared microphone recording and audio settings permissions.")
+          PY
       - name: Build vendor debug APK
         run: |
           cd android
