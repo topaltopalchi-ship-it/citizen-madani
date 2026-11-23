@@ -345,3 +345,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 
 /* The mobile drawer and its hamburger trigger have been removed. */
 .layout{grid-template-columns:minmax(0,1fr)}
+
+/* Gold-trimmed return control appears only on internal pages. */
+.dashboard-back-btn{border:1px solid rgba(255,224,153,.95);background:linear-gradient(135deg,#075bb0 0%,#062b65 58%,#031a3b 100%);color:#ffe5a1;border-radius:999px;padding:9px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 0 12px rgba(0,133,255,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s ease,box-shadow .18s ease}
+.dashboard-back-btn:active{transform:scale(.97)}
+.dashboard-back-btn svg{flex:0 0 auto}
+@media(max-width:600px){.dashboard-back-btn{padding:8px 10px;gap:5px;font-size:10px}.app-shell .top-actions{gap:7px}.app-shell .user-chip{display:none}}
