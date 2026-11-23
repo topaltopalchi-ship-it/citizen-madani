@@ -163,3 +163,73 @@ button:focus-visible,input:focus-visible{outline:3px solid #80cff5;outline-offse
 .stat-card,.admin-panel,.panel{background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(245,231,255,.96));color:#243b5a;border:1px solid rgba(233,180,255,.65);box-shadow:0 10px 26px rgba(5,0,35,.18)}
 .notice,.side-card{background:linear-gradient(120deg,#31006d,#6d13b8);color:#fff;border:1px solid rgba(255,174,255,.5)}
 @media(max-width:600px){.quick-card{min-height:132px;border-radius:23px;padding:13px 10px}.quick-grid{gap:12px}.hero-card{border-radius:26px}.dashboard-main{margin-top:24px}}
+
+
+/* Final selected theme: electric royal blue with champagne-gold accents */
+.dashboard{
+ background:
+  radial-gradient(ellipse at 4% 18%,rgba(20,132,255,.24),transparent 30%),
+  radial-gradient(ellipse at 92% 82%,rgba(0,105,210,.22),transparent 34%),
+  linear-gradient(145deg,#020d25 0%,#061d43 48%,#03122e 100%);
+ color:#fff;
+}
+.dashboard-header{
+ background:linear-gradient(110deg,rgba(2,17,47,.97),rgba(5,39,83,.96));
+ border-bottom:1px solid rgba(232,194,112,.52);
+ box-shadow:0 8px 28px rgba(0,8,28,.35);
+ color:#fff;
+}
+.dashboard-header .auth-brand strong,.user-chip{color:#fff}
+.dashboard-header .auth-brand .brand-mark,
+.dashboard-header .user-chip button,.dashboard-header .refresh-btn{
+ background:radial-gradient(circle at 25% 15%,#3c9dff,transparent 42%),linear-gradient(145deg,#0757b9,#062451 72%,#031633);
+ color:#ffe6a6;border:1px solid rgba(244,207,126,.85);
+ box-shadow:0 0 17px rgba(27,132,255,.48),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.dashboard-main{color:#fff}
+.dashboard-main .welcome-row h1,.dashboard-main .welcome-row p{color:#fff}
+.dashboard-main .welcome-row p{opacity:.82}
+.hero-card{
+ background:
+  radial-gradient(ellipse at 8% 16%,rgba(20,137,255,.72),transparent 34%),
+  radial-gradient(ellipse at 92% 88%,rgba(0,91,184,.65),transparent 38%),
+  linear-gradient(135deg,#03132f 0%,#082d62 48%,#07569a 100%);
+ border:1px solid rgba(245,207,128,.86);
+ box-shadow:0 18px 44px rgba(0,8,30,.48),inset 0 1px 0 rgba(255,255,255,.35),0 0 23px rgba(27,126,255,.25);
+}
+.hero-card:before{border-color:rgba(245,211,145,.42)}
+.hero-card:after{border-color:rgba(247,214,148,.45);box-shadow:0 0 0 18px rgba(244,205,126,.07),0 0 0 38px rgba(55,151,255,.06)}
+.hero-tag{color:#ffe8ad;background:linear-gradient(110deg,rgba(255,255,255,.13),rgba(230,184,91,.15));border-color:rgba(244,211,145,.65)}
+.hero-card h2{color:#fff8e8;text-shadow:0 2px 18px rgba(31,137,255,.38)}
+.hero-card p{color:#e1edff}
+.hero-btn{background:linear-gradient(135deg,#fff9e9,#f0d99f 58%,#c99a43);color:#09264b;border:1px solid #fff1c8;box-shadow:0 7px 22px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+.quick-grid{gap:14px}
+.quick-card{
+ position:relative;overflow:hidden;border:1px solid rgba(246,211,139,.9);border-radius:24px;
+ background:
+  radial-gradient(ellipse at 8% 12%,rgba(32,151,255,.95),transparent 38%),
+  radial-gradient(ellipse at 92% 90%,rgba(0,74,159,.82),transparent 40%),
+  linear-gradient(135deg,#062451 0%,#073e7b 48%,#031735 100%);
+ color:#fff;box-shadow:0 8px 0 #03132e,0 14px 28px rgba(0,7,27,.38),inset 0 1px 0 rgba(255,255,255,.48),0 0 15px rgba(16,116,255,.18);
+ transition:transform .18s ease,box-shadow .18s ease;
+}
+.quick-card:before{
+ content:"";position:absolute;inset:-35%;pointer-events:none;
+ background:linear-gradient(145deg,transparent 32%,rgba(99,183,255,.48) 40%,rgba(255,255,255,.19) 45%,rgba(238,194,105,.25) 50%,transparent 58%);
+ transform:rotate(-17deg);
+}
+.quick-card>*{position:relative;z-index:1}
+.quick-card strong,.quick-card span{color:#fff;text-shadow:0 2px 8px rgba(0,8,30,.55)}
+.quick-card .quick-icon{
+ background:radial-gradient(circle at 28% 18%,#fff0bd,transparent 35%),linear-gradient(145deg,#126fd0,#07336d 62%,#041a3c);
+ color:#ffe6a2;border:1px solid rgba(255,222,153,.95);
+ box-shadow:0 0 15px rgba(27,139,255,.5),inset 0 1px 0 rgba(255,255,255,.72);
+}
+.quick-card .quick-arrow{color:#ffe5a0}
+.quick-card:hover{transform:translateY(-3px);box-shadow:0 11px 0 #03132e,0 18px 32px rgba(0,7,27,.43),0 0 20px rgba(39,145,255,.3)}
+.stat-card,.admin-panel,.panel{
+ background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(235,243,255,.97));
+ color:#173657;border:1px solid rgba(220,190,124,.55);box-shadow:0 10px 26px rgba(0,9,30,.2);
+}
+.notice,.side-card{background:linear-gradient(120deg,#06224b,#07549a);color:#fff;border:1px solid rgba(241,205,128,.65)}
+@media(max-width:600px){.quick-card{min-height:132px;border-radius:22px;padding:13px 10px}.quick-grid{gap:12px}.hero-card{border-radius:26px}.dashboard-main{margin-top:24px}}
