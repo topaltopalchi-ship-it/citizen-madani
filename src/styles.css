@@ -969,3 +969,27 @@ html,body,#root{
 .welfare-gym,.welfare-health,.welfare-study{background:linear-gradient(135deg,#06234f,#0758a4,#07376b)}.welfare-shops,.welfare-food,.welfare-car{background:linear-gradient(135deg,#041d4a,#087b9b,#063b75)}.welfare-travel,.welfare-family{background:linear-gradient(135deg,#06224f,#1555a1,#08254f)}
 .welfare-contracts{border:1px solid #e9cc7b;border-radius:22px;padding:16px;background:linear-gradient(145deg,#061b40,#0a3e78);min-height:300px}.welfare-contracts-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.welfare-contracts-head h3{margin:0;font-size:20px}.welfare-contracts-head button{border:1px solid #f3d17b;border-radius:22px;background:#082b5b;color:#ffe7a0;padding:10px 14px;font-weight:800}.welfare-empty{text-align:center;padding:45px 10px 30px}.welfare-empty>span{font-size:44px}.welfare-empty strong{display:block;font-size:18px;margin:12px 0}.welfare-empty p{color:#ffe39a}.welfare-empty small{display:block;color:#d5e5fa;line-height:2}.welfare-footer{text-align:center;padding:20px 0 4px;color:#ffdf8b;font-size:12px}
 @media(max-width:390px){.welfare-page{padding:16px 12px}.welfare-grid{gap:10px}.welfare-tile{min-height:105px;padding:12px 9px;gap:7px}.welfare-tile-icon{width:48px;height:48px;flex-basis:48px;font-size:26px}.welfare-tile strong{font-size:13px}}
+
+
+/* Admin vendor account creation and review queue */
+.admin-vendors{display:grid;gap:18px;margin:8px 0 24px}
+.admin-vendor-create,.admin-vendor-pending{padding:18px;border:1px solid #d7b85d;border-radius:18px;background:linear-gradient(145deg,#f8fbff,#eaf3ff);color:#122b50;box-shadow:0 8px 24px #0b2e5a12}
+.admin-vendor-heading{display:flex;align-items:center;gap:11px;margin-bottom:15px;color:#07549a}
+.admin-vendor-heading>svg{width:25px;height:25px;flex:none}
+.admin-vendor-heading>div{flex:1;min-width:0}
+.admin-vendor-heading h3{margin:0 0 4px;font-size:17px;color:#103b70}
+.admin-vendor-heading p{margin:0;color:#526b8a;font-size:13px;line-height:1.8}
+.admin-vendor-create form{display:grid;gap:9px}
+.admin-vendor-create label{font-size:13px;font-weight:700;color:#21466f;margin-top:4px}
+.admin-vendor-create input,.admin-vendor-create select{width:100%;min-width:0;padding:12px 13px;border:1px solid #c2d3e7;border-radius:11px;background:#fff;color:#142e50;outline:none}
+.admin-vendor-create input:focus,.admin-vendor-create select:focus{border-color:#1389d2;box-shadow:0 0 0 3px #168bda20}
+.admin-vendor-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-vendor-fields>div{display:grid;gap:8px}
+.admin-vendor-create .primary-btn{justify-content:center;margin-top:7px}
+.admin-vendor-security{font-size:12px;line-height:1.9;color:#667c98;margin:12px 0 0}
+.admin-vendor-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #d8e3f0}
+.admin-vendor-row .staff-details{flex:1;min-width:0}
+.admin-vendor-row .staff-details strong{display:block;overflow-wrap:anywhere;color:#153c69}
+.admin-vendor-row .staff-details span,.admin-vendor-row .staff-details small{display:block;color:#627994;font-size:12px;margin-top:4px}
+.admin-vendor-row .approve-btn{white-space:nowrap}
+@media(max-width:520px){.admin-vendor-create,.admin-vendor-pending{padding:14px}.admin-vendor-fields{grid-template-columns:1fr}.admin-vendor-row{flex-wrap:wrap}.admin-vendor-row .approve-btn{margin-right:48px}}
