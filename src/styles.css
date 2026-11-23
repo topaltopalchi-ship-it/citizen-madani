@@ -886,3 +886,5 @@ html,body,#root{
  .complaint-copy span{font-size:13px}
  .complaint-arrow{width:25px;height:25px}
 }
+
+/* Android APK build requested after approved complaint-screen redesign. */
