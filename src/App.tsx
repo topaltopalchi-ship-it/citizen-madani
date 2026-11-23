@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
-  Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2,
+  Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag,
@@ -25,7 +25,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -399,9 +399,15 @@ export default function App() {
             <Quick icon={Coffee} title="امور رفاهی" text="خدمات و امکانات رفاهی کارکنان" onClick={() => setPage('امور رفاهی')}/>
             <Quick icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
             <Quick icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
+            <Quick icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
           </section>
           <section className="notice"><div className="notice-icon"><Bell size={20}/></div><div><strong>آخرین اطلاعیه</strong><p>{announcements[0]?.title || 'در حال حاضر اطلاعیه جدیدی منتشر نشده است.'}</p></div></section>
         </>}
+
+        {page === 'ثبت خطا و تجربه' && <section className="panel">
+          <div className="panel-title"><div><h2>ثبت خطا و تجربه</h2><p>مشکل‌ها، پیشنهادها و تجربه‌های خود درباره سامانه یا محیط کار را با ما در میان بگذارید.</p></div><div className="form-icon"><Bug/></div></div>
+          <div className="empty-state"><Bug size={34}/><strong>بخش ثبت خطا و تجربه</strong><span>کلید این بخش به داشبورد اضافه شد. فرم ارسال گزارش و ذخیره آن در سامانه در مرحله بعدی متصل می‌شود.</span></div>
+        </section>}
 
         {page === 'همکاران' && <section className="panel">
           <div className="panel-title"><div><h2>فهرست همکاران</h2><p>فقط پروفایل کارکنان فعال نمایش داده می‌شود.</p></div><span className="count-pill">{filteredColleagues.length} نفر</span></div>
