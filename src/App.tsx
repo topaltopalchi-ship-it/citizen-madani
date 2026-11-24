@@ -594,11 +594,11 @@ export default function App() {
             </div>
           </div>
           <div className="complaint-actions">
-            <button type="button" className={`complaint-key complaint-audio ${complaintMode === 'audio' ? 'selected' : ''}`} onClick={() => setComplaintMode('audio')}>
+            <button type="button" className={`complaint-key complaint-audio ${complaintMode === 'audio' ? 'selected' : ''}`} onClick={() => { setComplaintSent(false); setComplaintError(''); setComplaintMode('audio') }}>
               <div className="complaint-illustration"><Mic size={58} strokeWidth={1.7}/><span className="sound-wave">▂ ▅ ▇ ▄ ▆ ▂</span></div>
               <div className="complaint-copy"><strong>ثبت صوتی</strong><span>بیان پیام با صدا</span></div><ChevronLeft className="complaint-arrow" size={25}/>
             </button>
-            <button type="button" className={`complaint-key complaint-text ${complaintMode === 'text' ? 'selected' : ''}`} onClick={() => setComplaintMode('text')}>
+            <button type="button" className={`complaint-key complaint-text ${complaintMode === 'text' ? 'selected' : ''}`} onClick={() => { setComplaintSent(false); setComplaintError(''); setComplaintMode('text') }}>
               <div className="complaint-illustration"><ClipboardList size={58} strokeWidth={1.5}/><span className="pen-mark">✒</span></div>
               <div className="complaint-copy"><strong>ثبت متنی</strong><span>نوشتن پیام</span></div><ChevronLeft className="complaint-arrow" size={25}/>
             </button>
