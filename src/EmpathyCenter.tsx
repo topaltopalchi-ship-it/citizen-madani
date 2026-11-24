@@ -27,8 +27,7 @@ const statusLabel=(v:string)=>v==='fulfilled'?'کمک انجام شد':v==='clos
 export default function EmpathyCenter({userId,role}:{userId:string;role:string}){
  const [items,setItems]=useState<RequestRow[]>([])
  const [responses,setResponses]=useState<ResponseRow[]>([])
- const [tab,setTab]=useState<'all'|'mine'|'campaigns'>('all')
- const [categoryFilter,setCategoryFilter]=useState<string|null>(null)
+ const [tab,setTab]=useState<'all'|'mine'>('all')
  const [formOpen,setFormOpen]=useState(false)
  const [campaign,setCampaign]=useState(false)
  const [selected,setSelected]=useState<RequestRow|null>(null)
@@ -89,10 +88,10 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   if(e)setError('تغییر وضعیت انجام نشد.');else{setNotice('وضعیت درخواست به‌روزرسانی شد.');await load()}
   setBusy(false)
  }
- const visible=items.filter(x=>(tab==='mine'?x.created_by===userId:tab==='campaigns'?x.source==='manager_campaign':x.status==='open'||x.status==='published')&&(!categoryFilter||x.category===categoryFilter))
+ const visible=items.filter(x=>tab==='mine'?x.created_by===userId:(x.status==='open'||x.status==='published'))
  const toggleMode=(v:string)=>setModesSelected(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])
  return <section className="panel empathy-center empathy-design-reference">
-  <header className="empathy-design-header"><button type="button" aria-label="بازگشت" onClick={()=>setTab('all')}><ArrowRight/></button><h2>همدلی</h2><button type="button" aria-label="خانه" onClick={()=>{setTab('all');setCategoryFilter(null);setFormOpen(false)}}><Home/></button></header>
+  <header className="empathy-design-header"><button type="button" aria-label="بازگشت" onClick={()=>setTab('all')}><ArrowRight/></button><h2>همدلی</h2><button type="button" aria-label="خانه" onClick={()=>{setTab('all');setFormOpen(false)}}><Home/></button></header>
   <div className="empathy-design-hero">
    <div className="empathy-heart-art empathy-illustration" role="img" aria-label="قلبی در میان دست‌های یاری‌رسان">
     <svg viewBox="0 0 360 210" aria-hidden="true">
@@ -118,8 +117,6 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   </div>
   {isAdmin&&<button className="empathy-admin-campaign-link" onClick={()=>{setShowList(true);setCampaign(true);setFormOpen(true);setError('')}}>＋ انتشار فراخوان مدیر</button>}
   <div className={"empathy-live-list "+(showList?"is-open":"is-hidden")}>
-   <div className="empathy-list-head"><div><h3>{categoryFilter?'درخواست‌های این دسته':'درخواست‌ها و فراخوان‌ها'}</h3><p>با حفظ احترام و محرمانگی، کنار هم باشیم.</p></div><button onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/> به‌روزرسانی</button></div>
-   <div className="empathy-tabs"><button className={tab==='all'?'active':''} onClick={()=>setTab('all')}>درخواست‌های همکاران</button><button className={tab==='campaigns'?'active':''} onClick={()=>setTab('campaigns')}>فراخوان‌های مدیر</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>درخواست‌های من</button><button onClick={()=>setCategoryFilter(null)}>همه دسته‌ها</button></div>
   {error&&<div className="empathy-message error">{error}</div>}{notice&&<div className="empathy-message success">{notice}</div>}
   {formOpen&&<form className="empathy-form" onSubmit={submit}>
    <div className="empathy-form-title"><div><h3>{campaign?'انتشار فراخوان رسمی مدیر':'ثبت درخواست همدلی'}</h3><p>{campaign?'این فراخوان با نام مدیریت سامانه برای همه همکاران نمایش داده می‌شود.':'درخواستت را روشن و بدون درج اطلاعات حساس دیگران توضیح بده.'}</p></div><button type="button" className="empathy-close" onClick={()=>setFormOpen(false)}><X/></button></div>
@@ -132,7 +129,7 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
    <div className="empathy-form-actions"><button disabled={busy} type="submit">{busy?'در حال ثبت...':campaign?'انتشار فراخوان':'ثبت درخواست'}</button><button type="button" className="secondary" onClick={()=>setFormOpen(false)}>انصراف</button></div>
   </form>}
   <div className="empathy-list-head"><div><h3>درخواست‌ها و فراخوان‌ها</h3><p>با حفظ احترام و محرمانگی، کنار هم باشیم.</p></div><button onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/> به‌روزرسانی</button></div>
-  <div className="empathy-tabs"><button className={tab==='all'?'active':''} onClick={()=>setTab('all')}>درخواست‌های همکاران</button><button className={tab==='campaigns'?'active':''} onClick={()=>setTab('campaigns')}>فراخوان‌های مدیر</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>درخواست‌های من</button></div>
+  <div className="empathy-tabs"><button className={tab==='all'?'active':''} onClick={()=>setTab('all')}>همه درخواست‌ها و فراخوان‌ها</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>درخواست‌های من</button></div>
   {visible.length===0?<div className="empathy-empty"><BookHeart size={35}/><b>در حال حاضر موردی برای نمایش نیست</b><span>با ثبت اولین درخواست یا فراخوان، اینجا را با همدلی پر می‌کنیم.</span></div>:<div className="empathy-cards">{visible.map(item=><article className="empathy-card" key={item.id}>
    <div className="empathy-card-top"><span className={item.source==='manager_campaign'?'campaign-tag':'request-tag'}>{item.source==='manager_campaign'?'فراخوان مدیریت سامانه':'درخواست همکار'}</span><small>{dateLabel(item.created_at)} · {item.is_anonymous?'همکار گمنام':item.source==='manager_campaign'?'مدیریت سامانه':'همکار مدنی'}</small></div>
    <span className="empathy-category">{catLabel(item.category)}</span><span className={'empathy-status '+(item.status==='fulfilled'?'done':item.status==='closed'?'closed':'active')}>{statusLabel(item.status)}</span><h4>{item.title}</h4><p className="empathy-description">{item.description}</p>
