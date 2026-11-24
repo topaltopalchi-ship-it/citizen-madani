@@ -1183,7 +1183,7 @@ html,body,#root{
 .welfare-content-manager input,.welfare-content-manager select,.welfare-content-manager textarea{width:100%;padding:11px;border:1px solid #d8dce4;border-radius:10px;background:#fff;color:#172d4d}
 .welfare-content-manager form>button{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:0;border-radius:11px;background:linear-gradient(120deg,#b48b3b,#806020);color:#fff;font-weight:900}
 .welfare-content-manager h3{margin:8px 0 0;font-size:15px}
-.welfare-content-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:12px;border:1px solid #e6e0d2;border-radius:12px;background:#fff}
+.welfare-content-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:12px;border:1px solid #e6e0d2;border-radius:12px;background:#fff}
 .welfare-content-row>div{min-width:0}
 .welfare-content-row small,.welfare-content-row span{display:block;color:#8b7444;font-size:11px}
 .welfare-content-row strong{display:block;margin:5px 0;color:#172d4d}
