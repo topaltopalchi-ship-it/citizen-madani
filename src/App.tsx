@@ -5,7 +5,7 @@ import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import WelfareContentManager from './WelfareContentManager'
-import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
+import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, setRememberedEmail } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
@@ -105,10 +105,11 @@ export default function App() {
   const [classifiedSending, setClassifiedSending] = useState(false)
   const [classifiedMessage, setClassifiedMessage] = useState('')
   const [mode, setMode] = useState<AuthMode>('login')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => getRememberedEmail())
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
   const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [department, setDepartment] = useState('')
@@ -405,6 +406,7 @@ export default function App() {
     try {
       if (mode === 'signup') {
         const normalizedEmail = email.trim().toLowerCase()
+        setRememberSession(true)
         const { data: registration, error: registrationError } = await supabase.functions.invoke('employee-signup-no-email', {
           body: { email: normalizedEmail, password },
         })
@@ -423,6 +425,7 @@ export default function App() {
           return
         }
         setSession(data.session)
+        setRememberedEmail(normalizedEmail)
         await loadProfile(data.user)
         setNotice('حساب شما ساخته شد و وارد سامانه شدید. نیازی به تأیید ایمیل نیست.')
       } else if (mode === 'recovery') {
@@ -431,7 +434,8 @@ export default function App() {
         setNotice('اگر حسابی با این ایمیل وجود داشته باشد، راهنمای بازیابی رمز عبور ارسال خواهد شد.')
       } else {
         setRememberSession(rememberMe)
-        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        const normalizedEmail = email.trim().toLowerCase()
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
         if (authError) throw authError
         const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
         if (accountProfileError) throw accountProfileError
@@ -441,6 +445,7 @@ export default function App() {
           return
         }
         setSession(data.session)
+        setRememberedEmail(rememberMe ? normalizedEmail : '')
         await loadProfile(data.user)
       }
     } catch (err) {
@@ -452,13 +457,15 @@ export default function App() {
   const updatePassword = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
+    if (newPassword.length < 8) { setError('رمز عبور باید حداقل ۸ کاراکتر باشد.'); return }
+    if (newPassword !== confirmNewPassword) { setError('تکرار رمز عبور با رمز جدید یکسان نیست.'); return }
     setBusy(true); setError(''); setNotice('')
     try {
       const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
       if (updateError) throw updateError
       setNotice('رمز عبور با موفقیت تغییر کرد. اکنون می‌توانید وارد شوید.')
       await supabase.auth.signOut()
-      setSession(null); setProfile(null); setMode('login'); setNewPassword('')
+      setSession(null); setProfile(null); setMode('login'); setNewPassword(''); setConfirmNewPassword('')
     } catch (err) { setError(err instanceof Error ? err.message : 'تغییر رمز انجام نشد.') }
     finally { setBusy(false) }
   }
@@ -562,7 +569,8 @@ export default function App() {
     <AuthHeader/>
     <form className="auth-form" onSubmit={updatePassword}>
       <h1>تعیین رمز عبور جدید</h1><label>رمز عبور جدید</label>
-      <input type="password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="حداقل ۸ کاراکتر"/>
+      <input type="password" minLength={8} required autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="حداقل ۸ کاراکتر"/>
+      <label>تکرار رمز عبور جدید</label><input type="password" minLength={8} required autoComplete="new-password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} placeholder="رمز عبور را دوباره وارد کنید"/>
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : 'ذخیره رمز عبور'}</button>
     </form>
     <Messages error={error} notice={notice}/>
@@ -591,9 +599,9 @@ export default function App() {
     </div>
     <form className="auth-form" onSubmit={submitAuth}>
       <h1>{mode === 'signup' ? 'ایجاد حساب کارمند' : mode === 'recovery' ? 'بازیابی رمز عبور' : 'ورود به سامانه'}</h1>
-      <label>ایمیل</label><input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
+      <label>ایمیل</label><input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
       {mode !== 'recovery' && <><label>رمز عبور</label><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور"/></>}
-      {mode === 'login' && <label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)}/> مرا به خاطر بسپار</label>}
+      {mode === 'login' && <label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={e => { const checked=e.target.checked; setRememberMe(checked); if(!checked) setRememberedEmail('') }}/> مرا به خاطر بسپار</label>}
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : mode === 'signup' ? 'ثبت‌نام و ورود' : mode === 'recovery' ? 'ارسال راهنمای بازیابی' : 'ورود'}</button>
       {mode === 'login' && <button type="button" className="text-action" onClick={() => {setMode('recovery');setError('');setNotice('')}}>بازیابی رمز عبور</button>}
       {mode === 'recovery' && <button type="button" className="text-action" onClick={() => setMode('login')}>بازگشت به ورود</button>}
