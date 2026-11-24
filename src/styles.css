@@ -1189,3 +1189,8 @@ html,body,#root{
 .welfare-content-row strong{display:block;margin:5px 0;color:#172d4d}
 .welfare-content-row p{margin:0;color:#667085;font-size:12px;line-height:1.8;white-space:pre-wrap}
 .welfare-content-row button{display:grid;place-items:center;width:36px;height:36px;border:1px solid #e5dcc7;border-radius:10px;background:#fff;color:#806020}
+
+
+/* Make booth names unmistakably visible in marketplace cards and storefront details */
+.market-booth-name{display:block;max-width:100%;color:#fff!important;font-size:15px!important;font-weight:900!important;line-height:1.7;text-align:center;overflow-wrap:anywhere;text-shadow:0 1px 3px #00132f}
+.vendor-store-name{display:block!important;visibility:visible!important;opacity:1!important;color:#fff!important;font-size:22px!important;font-weight:950!important;line-height:1.6;overflow-wrap:anywhere}
