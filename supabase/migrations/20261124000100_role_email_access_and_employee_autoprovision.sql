@@ -103,3 +103,6 @@ revoke all on function public.sync_role_email_access() from public, anon, authen
 revoke all on function public.handle_new_citizen_user() from public, anon, authenticated;
 revoke all on function public.is_citizen_admin() from public, anon;
 grant execute on function public.is_citizen_admin() to authenticated;
+
+revoke all on function public.submit_welfare_manager_registration(text,text,text,text) from public, anon, authenticated;
+revoke all on function public.submit_welfare_manager_registration(text,text,text,text,text) from public, anon, authenticated;
