@@ -41,6 +41,8 @@ type ExchangeRequest = {
 }
 type Announcement = { id: string; title: string; body: string; priority: string; published_at: string | null; created_at: string }
 type PortalSettings = { app_name: string; app_tagline: string; welcome_title: string; welcome_message: string }
+type MarketVendor = { user_id:string; shop_name:string; description:string|null; contact_phone:string|null; workplace:string|null; cover_image_path:string|null; booth_number:number|null; category:string|null }
+type MarketProduct = { id:string; vendor_id:string; title:string; description:string|null; price:number|null; image_path:string|null; is_available:boolean; created_at:string }
 
 const navItems: { label: Page; icon: typeof Home }[] = [
   { label: 'خانه', icon: Home },
@@ -69,8 +71,9 @@ export default function App() {
   const complaintStreamRef = useRef<MediaStream | null>(null)
   const complaintChunksRef = useRef<Blob[]>([])
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
-  const [marketBoothCount, setMarketBoothCount] = useState(30)
-  const [selectedMarketBooth, setSelectedMarketBooth] = useState<number | null>(null)
+  const [marketVendors, setMarketVendors] = useState<MarketVendor[]>([])
+  const [marketProducts, setMarketProducts] = useState<MarketProduct[]>([])
+  const [selectedMarketBooth, setSelectedMarketBooth] = useState<string | null>(null)
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
@@ -177,7 +180,7 @@ export default function App() {
   const loadPortalData = useCallback(async () => {
     if (!supabase || !session?.user || !profile?.is_active) return
     const client = supabase
-    const [peopleResult, requestResult, announcementResult, settingsResult] = await Promise.all([
+    const [peopleResult, requestResult, announcementResult, settingsResult, vendorsResult, productsResult] = await Promise.all([
       client.from('employee_profiles')
         .select('id,display_name,role,is_active,first_name,last_name,department,job_title,avatar_path,created_at')
         .eq('role', 'employee')
@@ -188,6 +191,8 @@ export default function App() {
         : client.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').eq('employee_id', session.user.id).order('created_at', { ascending: false }),
       client.from('announcements').select('id,title,body,priority,published_at,created_at').eq('is_published', true).order('published_at', { ascending: false }),
       client.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
+      client.from('vendor_profiles').select('user_id,shop_name,description,contact_phone,workplace,cover_image_path,booth_number,category').order('booth_number', { ascending: true }),
+      client.from('vendor_products').select('id,vendor_id,title,description,price,image_path,is_available,created_at').order('created_at', { ascending: false }),
     ])
     if (peopleResult.error) setError('دریافت فهرست همکاران انجام نشد.')
     else {
@@ -206,6 +211,10 @@ export default function App() {
     if (announcementResult.error) setError('دریافت اطلاعیه‌ها انجام نشد.')
     else setAnnouncements((announcementResult.data || []) as Announcement[])
     if (!settingsResult.error && settingsResult.data) setSettings(settingsResult.data as PortalSettings)
+    if (vendorsResult.error) setError('دریافت غرفه‌های بازارچه انجام نشد: ' + vendorsResult.error.message)
+    else setMarketVendors((vendorsResult.data || []) as MarketVendor[])
+    if (productsResult.error) setError('دریافت محصولات بازارچه انجام نشد: ' + productsResult.error.message)
+    else setMarketProducts((productsResult.data || []) as MarketProduct[])
   }, [profile, session])
 
   useEffect(() => {
@@ -570,21 +579,23 @@ export default function App() {
           {marketCategory && <>
             <div className="market-selection"><strong>{marketCategory}</strong><span>غرفه‌های این دسته</span><button type="button" onClick={() => {setMarketCategory(null);setSelectedMarketBooth(null)}}>بازگشت به دسته‌ها</button></div>
             {selectedMarketBooth === null ? <section className="market-booths">
-              <div className="market-booths-heading"><div><h3>غرفه‌های آماده واگذاری</h3><p>قالب غرفه‌ها یکسان است و فروشنده پس از واگذاری، کاور و محصولات خودش را قرار می‌دهد.</p></div>{isAdmin && <button type="button" className="market-add-booths" onClick={() => setMarketBoothCount(count => count + 10)}>افزودن ۱۰ غرفه دیگر <span>＋</span></button>}</div>
-              {isAdmin ? <div className="market-booth-grid">{Array.from({length:marketBoothCount},(_,index) => <button type="button" className="market-booth-empty" key={index} onClick={() => setSelectedMarketBooth(index + 1)}><span className="market-booth-number">غرفه {String(index+1).padStart(2,'0')}</span><span className="market-booth-symbol"><Store size={30}/></span><strong>غرفه خالی</strong><small>آماده واگذاری به فروشنده</small></button>)}</div> : <div className="market-empty-public"><Store size={35}/><strong>غرفه‌ای برای نمایش در این دسته موجود نیست.</strong><span>پس از واگذاری و انتشار غرفه‌ها، فروشگاه‌ها در این قسمت نمایش داده می‌شوند.</span></div>}
-            </section> : <section className="vendor-storefront">
-              <div className="vendor-store-top"><button type="button" onClick={() => setSelectedMarketBooth(null)}><ChevronLeft size={18}/> بازگشت به غرفه‌ها</button><span className="vendor-rating"><Star size={16} fill="currentColor"/> امتیاز پس از شروع فعالیت</span></div>
+              <div className="market-booths-heading"><div><h3>{isAdmin ? 'مدیریت غرفه‌های ثبت‌شده' : 'غرفه‌های بازارچه'}</h3><p>اطلاعات و تصاویر مستقیماً از پنل غرفه‌دار دریافت می‌شوند.</p></div><strong>{marketVendors.filter(v => marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).length} غرفه</strong></div>
+              {marketVendors.filter(v => marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).length ? <div className="market-booth-grid">{marketVendors.filter(v => marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).map(v => <button type="button" className="market-booth-live" key={v.user_id} onClick={() => setSelectedMarketBooth(v.user_id)}>
+                {v.cover_image_path ? <img className="market-booth-cover" src={supabase?.storage.from('vendor-assets').getPublicUrl(v.cover_image_path).data.publicUrl} alt={v.shop_name}/> : <span className="market-booth-symbol"><Store size={30}/></span>}
+                <span className="market-booth-number">{v.booth_number ? 'غرفه '+v.booth_number : 'غرفه فعال'}</span><strong>{v.shop_name || 'بدون نام'}</strong><small>{v.category || 'دسته‌بندی نشده'} · {marketProducts.filter(p => p.vendor_id === v.user_id).length} محصول</small>
+              </button>)}</div> : <div className="market-empty-public"><Store size={35}/><strong>هنوز غرفه‌ای در این دسته ثبت نشده است.</strong><span>پس از تکمیل مشخصات توسط غرفه‌دار، غرفه اینجا نمایش داده می‌شود.</span></div>}
+            </section> : (() => { const v = marketVendors.find(x => x.user_id === selectedMarketBooth); const products = marketProducts.filter(p => p.vendor_id === selectedMarketBooth); return <section className="vendor-storefront">
+              <div className="vendor-store-top"><button type="button" onClick={() => setSelectedMarketBooth(null)}><ChevronLeft size={18}/> بازگشت به غرفه‌ها</button><span className="vendor-rating"><Star size={16} fill="currentColor"/> غرفه {v?.booth_number || 'فعال'}</span></div>
               <div className="vendor-store-banner">
                 <div className="vendor-store-logo"><Store size={42}/></div>
-                <div><span className="vendor-store-kicker">{marketCategory} · غرفه {String(selectedMarketBooth).padStart(2,'0')}</span><h3>نام فروشگاه شما</h3><p>توضیحات و معرفی فروشگاه پس از واگذاری اینجا قرار می‌گیرد.</p></div>
-                <div className="vendor-cover-placeholder"><ImagePlus size={32}/><span>محل بارگذاری کاور فروشگاه</span></div>
+                <div><span className="vendor-store-kicker">{v?.category || marketCategory} · غرفه {v?.booth_number || '—'}</span><h3>{v?.shop_name || 'نام غرفه ثبت نشده'}</h3><p>{v?.description || 'توضیحاتی برای این غرفه ثبت نشده است.'}</p></div>
+                {v?.cover_image_path ? <img className="vendor-cover-placeholder" src={supabase?.storage.from('vendor-assets').getPublicUrl(v.cover_image_path).data.publicUrl} alt="کاور غرفه"/> : <div className="vendor-cover-placeholder"><ImagePlus size={32}/><span>تصویر کاور ثبت نشده</span></div>}
               </div>
-              <div className="vendor-store-actions"><span><MessageCircle size={17}/> تماس با فروشنده</span><span><Heart size={17}/> علاقه‌مندی‌ها</span><span><Share2 size={17}/> اشتراک‌گذاری</span></div>
-              <div className="vendor-products-heading"><div><Package size={23}/><h3>محصولات فروشگاه</h3></div><span>محصولات پس از ثبت فروشنده نمایش داده می‌شوند</span></div>
-              <div className="vendor-empty-products">{Array.from({length:6},(_,index) => <div className="vendor-empty-product" key={index}><ImagePlus size={35}/><strong>محصول {index+1}</strong><small>تصویر، قیمت و توضیحات محصول</small></div>)}</div>
+              <div className="vendor-store-actions"><span><Phone size={17}/> {v?.contact_phone || 'شماره تماس ثبت نشده'}</span><span><MapPin size={17}/> {v?.workplace || 'محل فعالیت ثبت نشده'}</span></div>
+              <div className="vendor-products-heading"><div><Package size={23}/><h3>محصولات غرفه ({products.length})</h3></div><span>محصولات ثبت‌شده توسط غرفه‌دار</span></div>
+              {products.length ? <div className="vendor-empty-products">{products.map(p => <article className="vendor-empty-product market-real-product" key={p.id}>{p.image_path ? <img src={supabase?.storage.from('vendor-assets').getPublicUrl(p.image_path).data.publicUrl} alt={p.title}/> : <ImagePlus size={35}/>}<strong>{p.title}</strong>{p.description && <small>{p.description}</small>}{p.price !== null && <b>{Number(p.price).toLocaleString('fa-IR')} تومان</b>}</article>)}</div> : <div className="market-empty-public">هنوز محصولی برای این غرفه ثبت نشده است.</div>}
               <div className="vendor-store-footer"><span>خرید مطمئن</span><span>ارسال سریع</span><span>پشتیبانی آنلاین</span></div>
-              <div className="vendor-owner-note">این پیش‌نمایش قالب غرفه است؛ پس از واگذاری، فروشنده کاور، مشخصات و محصولات خودش را تکمیل می‌کند.</div>
-            </section>}
+            </section> })()}
           </>}
         </section>}
         {page === 'امور رفاهی' && <section className="welfare-page" dir="rtl">
