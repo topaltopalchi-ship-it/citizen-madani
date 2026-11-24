@@ -1709,3 +1709,8 @@ html,body,#root{
 .empathy-design-reference .empathy-design-actions button b{font-size:17px}
 .empathy-design-reference .empathy-request-action>svg,.empathy-design-reference .empathy-volunteer-action>svg{width:34px;height:34px}
 @media(max-width:420px){.empathy-design-reference .empathy-illustration{height:132px}}
+
+/* Keep every dashboard shortcut tile the same blue as the left-column tiles */
+.app-shell:has(.hero-card) .quick-card:nth-child(odd){
+  background:radial-gradient(ellipse at 8% 12%,rgba(32,151,255,.95),transparent 38%),radial-gradient(ellipse at 92% 90%,rgba(0,74,159,.82),transparent 40%),linear-gradient(135deg,#062451 0%,#073e7b 48%,#031735 100%);
+}
