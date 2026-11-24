@@ -591,11 +591,12 @@ export default function App() {
           </div>
           {welfareCategory === null ? <div className="welfare-grid">
             {[
-              ['استخر و تفریح','🏊','welfare-pool'],['باشگاه ورزشی','🏋️','welfare-gym'],['فروشگاه‌ها','🛒','welfare-shops'],
-              ['سلامت و دندان‌پزشکی','🦷','welfare-health'],['رستوران و کافی‌شاپ','🍽️','welfare-food'],
-              ['سفر و اقامت','✈️','welfare-travel'],['آموزش','🎓','welfare-study'],['خدمات خودرو','🚘','welfare-car'],['خدمات خانواده','👨‍👩‍👧','welfare-family']
-            ].map(([label,emoji,style]) => <button type="button" className={`welfare-tile ${style}`} key={label} onClick={() => setWelfareCategory(label)}>
-              <span className="welfare-tile-icon">{emoji}</span><strong>{label}</strong><span className="welfare-tile-arrow">‹</span>
+              ['استخر و تفریح','🏊','welfare-pool','تفریح و مجموعه‌های آبی'],['باشگاه ورزشی','🏋️','welfare-gym','ورزش، تناسب اندام و سلامت'],['فروشگاه‌ها','🛍️','welfare-shops','خرید با تخفیف ویژه کارکنان'],
+              ['سلامت و دندان‌پزشکی','🩺','welfare-health','درمان، بیمه و خدمات پزشکی'],['رستوران و کافی‌شاپ','☕','welfare-food','غذا و دورهمی‌های دل‌چسب'],
+              ['سفر و اقامت','✈️','welfare-travel','هتل، سفر و اقامت'],['آموزش','🎓','welfare-study','دوره‌ها و مهارت‌آموزی'],['خدمات خودرو','🚘','welfare-car','سرویس، تعمیر و نگهداری'],['خدمات خانواده','👨‍👩‍👧','welfare-family','امکانات ویژه خانواده']
+            ].map(([label,emoji,style,description]) => <button type="button" className={`welfare-tile ${style}`} key={label} onClick={() => setWelfareCategory(label)}>
+              <span className="welfare-tile-art"><span className="welfare-tile-icon">{emoji}</span><span className="welfare-art-spark">✦</span></span>
+              <span className="welfare-tile-copy"><strong>{label}</strong><small>{description}</small></span><span className="welfare-tile-arrow">‹</span>
             </button>)}
           </div> : <div className="welfare-contracts">
             <div className="welfare-contracts-head"><button type="button" onClick={() => setWelfareCategory(null)}>بازگشت به دسته‌ها ‹</button><h3>{welfareCategory}</h3></div>
