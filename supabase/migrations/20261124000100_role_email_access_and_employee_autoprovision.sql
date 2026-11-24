@@ -106,3 +106,22 @@ grant execute on function public.is_citizen_admin() to authenticated;
 
 revoke all on function public.submit_welfare_manager_registration(text,text,text,text) from public, anon, authenticated;
 revoke all on function public.submit_welfare_manager_registration(text,text,text,text,text) from public, anon, authenticated;
+
+drop policy if exists "profile self or admin read" on public.employee_profiles;
+create policy "profile self admin or active employee read" on public.employee_profiles
+for select to authenticated
+using (id = (select auth.uid()) or public.is_citizen_admin() or (role = 'employee' and is_active = true));
+
+drop policy if exists "Vendors manage own products" on public.vendor_products;
+create policy "Active vendors manage own products" on public.vendor_products
+for all to authenticated
+using (vendor_id = (select auth.uid()) and exists (select 1 from public.employee_profiles p where p.id=(select auth.uid()) and p.role='vendor' and p.is_active=true))
+with check (vendor_id = (select auth.uid()) and exists (select 1 from public.employee_profiles p where p.id=(select auth.uid()) and p.role='vendor' and p.is_active=true));
+
+drop policy if exists "Vendors submit own registration request" on public.vendor_account_reviews;
+revoke insert on public.vendor_account_reviews from authenticated;
+
+drop policy if exists "active employees create own requests" on public.exchange_requests;
+create policy "active employees create own requests" on public.exchange_requests
+for insert to authenticated
+with check (employee_id = (select auth.uid()) and exists (select 1 from public.employee_profiles p where p.id=(select auth.uid()) and p.role='employee' and p.is_active=true));
