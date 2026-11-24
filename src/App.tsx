@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import AdminVendorAccounts from './AdminVendorAccounts'
+import RoleAccessManager from './RoleAccessManager'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
@@ -14,7 +15,7 @@ import {
 type Profile = {
   id: string
   display_name: string
-  role: 'employee' | 'admin' | 'hospital_management' | 'hospital_president' | 'welfare_manager'
+  role: 'employee' | 'admin' | 'hospital_management' | 'hospital_president' | 'welfare_manager' | 'vendor'
   is_active: boolean
   first_name: string | null
   last_name: string | null
@@ -236,10 +237,6 @@ export default function App() {
     setBusy(true); setError(''); setNotice('')
     try {
       if (mode === 'signup') {
-        if (email.trim().toLowerCase() === 'tabrizlialtay@gmail.com') {
-          setError('این ایمیل متعلق به حساب مدیر موجود است. برای ورود مدیر از بخش ورود استفاده کنید.')
-          return
-        }
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
@@ -247,11 +244,19 @@ export default function App() {
         })
         if (authError) throw authError
         if (data.session && data.user) {
+          const { data: createdProfile, error: createdProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
+          if (createdProfileError) throw createdProfileError
+          if (createdProfile?.role === 'vendor' || createdProfile?.role === 'welfare_manager') {
+            await supabase.auth.signOut()
+            setSession(null)
+            setError('این ایمیل برای یک پنل اختصاصی ثبت شده است. لطفاً از پنل مربوط به همان نقش وارد شوید.')
+            return
+          }
           setSession(data.session)
           await loadProfile(data.user)
-          setNotice('حساب اولیه ساخته شد. لطفاً اطلاعات پرسنلی و عکس خود را تکمیل کنید.')
+          setNotice('حساب کارمندی ساخته شد. اکنون می‌توانید وارد سامانه شوید؛ تأیید مدیر لازم نیست.')
         } else {
-          setNotice('ثبت‌نام اولیه انجام شد. لینک تأیید به ایمیل شما ارسال می‌شود؛ پس از تأیید، وارد شوید و ثبت‌نام پرسنلی را تکمیل کنید.')
+          setNotice('ثبت‌نام انجام شد. پس از تأیید ایمیل، مستقیماً وارد سامانه می‌شوید و نیازی به تأیید مدیر نیست.')
         }
       } else if (mode === 'recovery') {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
@@ -263,9 +268,9 @@ export default function App() {
         if (authError) throw authError
         const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
         if (accountProfileError) throw accountProfileError
-        if (accountProfile?.role === 'welfare_manager') {
+        if (accountProfile?.role === 'welfare_manager' || accountProfile?.role === 'vendor') {
           await supabase.auth.signOut()
-          setError('ورود مسئول امور رفاهی از اپلیکیشن غرفه‌داران انجام می‌شود.')
+          setError(accountProfile.role === 'welfare_manager' ? 'ورود مسئول امور رفاهی از پنل اختصاصی غرفه‌داران و امور رفاهی انجام می‌شود.' : 'ورود غرفه‌دار از پنل اختصاصی غرفه‌داران انجام می‌شود.')
           return
         }
         setSession(data.session)
@@ -406,7 +411,7 @@ export default function App() {
     <Messages error={error} notice={notice}/>
   </AuthShell>
 
-  if (profile.role !== 'admin' && !profile.is_active) {
+  if (!profile.is_active && profile.role !== 'admin') {
     const registrationComplete = Boolean(profile.first_name && profile.last_name && profile.department && profile.job_title && profile.avatar_path)
     if (!registrationComplete) return <AuthShell>
       <AuthHeader/>
@@ -627,8 +632,9 @@ export default function App() {
         </section>}
 
         {page === 'مدیریت' && isAdmin && <section className="panel">
+          <RoleAccessManager/>
           <AdminVendorAccounts/>
-          <div className="panel-title"><div><h2>مدیریت کارکنان</h2><p>تأیید عضویت و فعال‌سازی حساب کارکنان</p></div><button className="refresh-btn" onClick={() => {void loadPending();void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
+          <div className="panel-title"><div><h2>حساب‌های قدیمی کارکنان</h2><p>بررسی حساب‌های قدیمی غیرفعال؛ ثبت‌نام جدید کارکنان بدون تأیید مدیر فعال می‌شود.</p></div><button className="refresh-btn" onClick={() => {void loadPending();void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
           {pending.length === 0 ? <div className="empty-state"><CheckCircle2/><strong>در حال حاضر حسابی در انتظار تأیید نیست.</strong></div> : pending.map(item => {
             const ready = Boolean(item.first_name && item.last_name && item.department && item.job_title && item.avatar_path)
             return <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{[item.first_name,item.last_name].filter(Boolean).join(' ') || item.display_name || 'کارمند جدید'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات پرسنلی تکمیل نشده'}</span></div><button className="primary-btn approve-btn" disabled={busy || !ready} onClick={() => void approve(item.id)}>{ready ? 'تأیید و فعال‌سازی' : 'در انتظار تکمیل اطلاعات'}</button></div>
