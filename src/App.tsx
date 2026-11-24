@@ -138,7 +138,7 @@ export default function App() {
     setMarketOrderBusy(true); setMarketOrderError(''); setMarketOrderMessage('')
     try {
       const count=marketPaymentMode==='installment'?Math.max(2,Math.min(24,p.installment_count||3)):1
-      const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:total,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim(),payment_mode:marketPaymentMode,installment_count:count}).select('id').single()
+      const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:total,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim(),payment_mode:marketPaymentMode,installment_count:count,installment_down_payment_percent:marketPaymentMode==='installment'?p.installment_down_payment_percent:0,installment_interval_days:marketPaymentMode==='installment'?p.installment_interval_days:30}).select('id').single()
       if (error || !data) { setMarketOrderError('ثبت سفارش انجام نشد: '+(error?.message || 'خطای نامشخص')); return }
       if(marketPaymentMode==='installment' && total!==null){
         const percent=Math.max(0,Math.min(100,p.installment_down_payment_percent||0))
