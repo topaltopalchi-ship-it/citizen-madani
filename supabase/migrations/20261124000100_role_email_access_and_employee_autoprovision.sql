@@ -66,20 +66,15 @@ for each row execute function public.sync_role_email_access();
 create or replace function public.handle_new_citizen_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $function$
-declare access_role text;
-declare access_active boolean;
-declare booth integer;
-declare booth_category text;
-declare assigned_role text;
+declare access_role text; declare access_active boolean; declare booth integer; declare booth_category text; declare assigned_role text;
 begin
   select a.role,a.is_active,a.booth_number,a.category into access_role,access_active,booth,booth_category
   from public.role_email_access a where a.email=lower(new.email) limit 1;
-  if coalesce(access_active,false) then
+  if access_role is not null then
+    if not coalesce(access_active,false) then raise exception 'دسترسی این ایمیل توسط مدیر غیرفعال شده است'; end if;
     assigned_role:=access_role;
   else
-    if coalesce(new.raw_user_meta_data->>'account_type','')='vendor' then
-      raise exception 'این ایمیل از طرف مدیر برای غرفه‌داری مجاز نشده است';
-    end if;
+    if coalesce(new.raw_user_meta_data->>'account_type','')='vendor' then raise exception 'این ایمیل از طرف مدیر برای غرفه‌داری مجاز نشده است'; end if;
     assigned_role:='employee';
   end if;
   insert into public.employee_profiles(id,display_name,role,is_active)
