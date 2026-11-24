@@ -690,26 +690,29 @@ export default function App() {
           </div>}
         </section>}
 
-        {page === 'بازارچه' && <section className="marketplace-panel">
-          <div className="marketplace-intro">ابزارهای خرید، فروش و معرفی خدمات کارکنان بیمارستان مدنی</div>
-          <div className="marketplace-heading">
-            <div className="marketplace-title"><ShoppingCart size={34}/><h2>بازارچه</h2></div>
-            <button type="button" className="marketplace-all" onClick={() => setMarketCategory('همه دسته‌ها')}>مشاهده همه <ChevronLeft size={19}/></button>
+        {page === 'بازارچه' && <section className="marketplace-panel marketplace-luxury" dir="rtl">
+          <div className="marketplace-intro">بهترین خدمات و پیشنهادهای ویژه برای همکاران بیمارستان مدنی</div>
+          <div className="marketplace-hero">
+            <div className="marketplace-hero-art"><span className="marketplace-hero-spark">✦</span><span className="marketplace-handbag"><ShoppingBag size={92} strokeWidth={1.5}/></span><span className="marketplace-gift">🎁</span></div>
+            <div className="marketplace-hero-copy"><h2>بازارچه</h2><p>با بهترین خدمات و پیشنهادها</p><span>ویژه همکاران مدنی</span></div>
           </div>
           <div className="marketplace-grid">
             <button type="button" className="market-tile market-food" onClick={() => setMarketCategory('موادغذایی')}>
               <span className="market-icon market-emoji">🧺</span><strong>موادغذایی</strong>
             </button>
-            <button type="button" className="market-tile market-insurance" onClick={() => setMarketCategory('خدمات بیمه')}>
-              <span className="market-icon"><ShieldCheck size={52}/></span><strong>خدمات بیمه</strong>
-            </button>
             <button type="button" className="market-tile market-home" onClick={() => setMarketCategory('لوازم خانگی')}>
               <span className="market-icon"><Refrigerator size={48}/></span><strong>لوازم خانگی</strong>
             </button>
-            <button type="button" className="market-tile market-more" onClick={() => setMarketCategory('بیشتر')}>
-              <span className="market-icon"><MoreHorizontal size={50}/></span><strong>بیشتر</strong>
+            <button type="button" className="market-tile market-insurance" onClick={() => setMarketCategory('خدمات بیمه')}>
+              <span className="market-icon"><ShieldCheck size={52}/></span><strong>خدمات بیمه</strong>
+            </button>
+            <button type="button" className="market-tile market-gifts" onClick={() => setMarketCategory('هدایا و تخفیفات')}>
+              <span className="market-icon">🎁</span><strong>هدایا و تخفیفات</strong>
             </button>
           </div>
+          <button type="button" className="marketplace-offer" onClick={() => setMarketCategory('هدایا و تخفیفات')}>
+            <span className="marketplace-offer-tag">٪ تخفیف ویژه</span><span className="marketplace-offer-copy"><strong>پیشنهاد ویژه</strong><small>تخفیف‌های اختصاصی برای همکاران مدنی</small><b>مشاهده پیشنهادها <ChevronLeft size={16}/></b></span><span className="marketplace-offer-gift">🎁</span>
+          </button>
           <button type="button" className="marketplace-back-home" onClick={() => setPage('خانه')}>بازگشت به داشبورد <ChevronLeft size={20}/></button>
           {marketCategory && <>
             <div className="market-selection"><strong>{marketCategory}</strong><span>غرفه‌های این دسته</span><button type="button" onClick={() => {setMarketCategory(null);setSelectedMarketBooth(null)}}>بازگشت به دسته‌ها</button></div>
