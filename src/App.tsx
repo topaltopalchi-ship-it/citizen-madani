@@ -544,6 +544,7 @@ export default function App() {
         </section>}
 
         {page === 'بازارچه' && <section className="marketplace-panel">
+          <div className="marketplace-intro">ابزارهای خرید، فروش و معرفی خدمات کارکنان بیمارستان مدنی</div>
           <div className="marketplace-heading">
             <div className="marketplace-title"><ShoppingCart size={34}/><h2>بازارچه</h2></div>
             <button type="button" className="marketplace-all" onClick={() => setMarketCategory('همه دسته‌ها')}>مشاهده همه <ChevronLeft size={19}/></button>
@@ -555,16 +556,17 @@ export default function App() {
             <button type="button" className="market-tile market-food" onClick={() => setMarketCategory('موادغذایی')}>
               <span className="market-icon market-emoji">🧺</span><strong>موادغذایی</strong>
             </button>
-            <button type="button" className="market-tile market-home" onClick={() => setMarketCategory('لوازم خانگی')}>
-              <span className="market-icon"><Refrigerator size={48}/></span><strong>لوازم خانگی</strong>
-            </button>
             <button type="button" className="market-tile market-insurance" onClick={() => setMarketCategory('خدمات بیمه')}>
               <span className="market-icon"><ShieldCheck size={52}/></span><strong>خدمات بیمه</strong>
+            </button>
+            <button type="button" className="market-tile market-home" onClick={() => setMarketCategory('لوازم خانگی')}>
+              <span className="market-icon"><Refrigerator size={48}/></span><strong>لوازم خانگی</strong>
             </button>
             <button type="button" className="market-tile market-more" onClick={() => setMarketCategory('بیشتر')}>
               <span className="market-icon"><MoreHorizontal size={50}/></span><strong>بیشتر</strong>
             </button>
           </div>
+          <button type="button" className="marketplace-back-home" onClick={() => setPage('خانه')}>بازگشت به داشبورد <ChevronLeft size={20}/></button>
           {marketCategory && <>
             <div className="market-selection"><strong>{marketCategory}</strong><span>غرفه‌های این دسته</span><button type="button" onClick={() => {setMarketCategory(null);setSelectedMarketBooth(null)}}>بازگشت به دسته‌ها</button></div>
             {selectedMarketBooth === null ? <section className="market-booths">
