@@ -697,9 +697,6 @@ export default function App() {
             <button type="button" className="marketplace-all" onClick={() => setMarketCategory('همه دسته‌ها')}>مشاهده همه <ChevronLeft size={19}/></button>
           </div>
           <div className="marketplace-grid">
-            <button type="button" className="market-tile market-shopping" onClick={() => setMarketCategory('خرید و فروش')}>
-              <span className="market-icon"><ShoppingBag size={48}/></span><strong>خرید و فروش</strong>
-            </button>
             <button type="button" className="market-tile market-food" onClick={() => setMarketCategory('موادغذایی')}>
               <span className="market-icon market-emoji">🧺</span><strong>موادغذایی</strong>
             </button>
