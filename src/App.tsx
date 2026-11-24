@@ -9,7 +9,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag, Phone, MapPin,
-  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2,
+  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock,
 } from 'lucide-react'
 
 type Profile = {
@@ -75,6 +75,7 @@ export default function App() {
   const [marketProducts, setMarketProducts] = useState<MarketProduct[]>([])
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<string | null>(null)
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
+  const [publicRelationsCategory, setPublicRelationsCategory] = useState('همه اطلاعیه‌ها')
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -618,7 +619,39 @@ export default function App() {
           </div>}
           <div className="welfare-footer">✦ ویژه کارکنان بیمارستان مدنی ✦</div>
         </section>}
-        {(['حقوق و کارانه','تبلیغات','روابط عمومی','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
+        {page === 'روابط عمومی' && <section className="public-relations-board" dir="rtl">
+          <div className="public-relations-heading">
+            <div className="public-relations-title"><Megaphone size={34}/><div><h2>روابط عمومی</h2><p>تابلوی اطلاع‌رسانی سازمان</p></div></div>
+            <span className="public-relations-badge">اطلاعیه‌ها</span>
+          </div>
+          <div className="public-relations-grid">
+            <button type="button" className={publicRelationsCategory === 'بخشنامه‌ها' ? 'active' : ''} onClick={() => setPublicRelationsCategory('بخشنامه‌ها')}>
+              <span><FileText size={29}/></span><strong>بخشنامه‌ها</strong>
+            </button>
+            <button type="button" className={publicRelationsCategory === 'اطلاعیه‌ها' ? 'active' : ''} onClick={() => setPublicRelationsCategory('اطلاعیه‌ها')}>
+              <span><Bell size={29}/></span><strong>اطلاعیه‌ها</strong>
+            </button>
+            <button type="button" className={publicRelationsCategory === 'اخبار سازمان' ? 'active' : ''} onClick={() => setPublicRelationsCategory('اخبار سازمان')}>
+              <span><Newspaper size={29}/></span><strong>اخبار سازمان</strong>
+            </button>
+            <button type="button" className={publicRelationsCategory === 'مناسبت‌ها' ? 'active' : ''} onClick={() => setPublicRelationsCategory('مناسبت‌ها')}>
+              <span><CalendarDays size={29}/></span><strong>مناسبت‌ها</strong>
+            </button>
+          </div>
+          <div className="public-relations-latest">
+            <div className="public-relations-latest-head">
+              <h3>آخرین اطلاعیه‌ها</h3>
+              <button type="button" onClick={() => setPublicRelationsCategory('همه اطلاعیه‌ها')}>مشاهده همه</button>
+            </div>
+            <div className="public-relations-selected">{publicRelationsCategory}</div>
+            {announcements.length ? announcements.slice(0, publicRelationsCategory === 'همه اطلاعیه‌ها' ? announcements.length : 5).map(item => <article className="public-relations-row" key={item.id}>
+              <span className="public-relations-file"><FileText size={21}/></span>
+              <div><strong>{item.title}</strong><small><CalendarClock size={13}/> {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : new Date(item.created_at).toLocaleDateString('fa-IR')} · {item.priority === 'important' ? 'مهم' : 'اطلاعیه'}</small><p>{item.body}</p></div>
+            </article>) : <div className="public-relations-empty"><Bell size={30}/><strong>هنوز اطلاعیه‌ای منتشر نشده است.</strong><span>اطلاعیه‌های روابط عمومی پس از انتشار در این قسمت نمایش داده می‌شوند.</span></div>}
+          </div>
+          <div className="public-relations-footer">✦ روابط عمومی بیمارستان مدنی ✦</div>
+        </section>}
+        {(['حقوق و کارانه','تبلیغات','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
           <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
