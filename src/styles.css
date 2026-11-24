@@ -1618,3 +1618,65 @@ html,body,#root{
 @media(max-width:650px){.empathy-help-types{grid-template-columns:1fr}.empathy-hero{padding:15px}.empathy-hero-top h3{font-size:18px}.empathy-card{padding:12px}.empathy-form{padding:12px}.empathy-checks{grid-template-columns:1fr}}
 
 .empathy-status{display:inline-flex;margin:5px 0 8px;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800}.empathy-status.active{background:#fff5dc;color:#86621c}.empathy-status.done{background:#e8f6ee;color:#28734b}.empathy-status.closed{background:#edf0f4;color:#697586}
+
+
+/* Empathy center: selected navy / gold reference layout */
+.empathy-design-reference{direction:rtl;overflow:hidden;padding:0!important;border:1px solid #d5d9df!important;border-radius:26px!important;background:#fff!important;box-shadow:0 5px 18px rgba(4,22,45,.15)}
+.empathy-design-header{height:74px;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:0 16px;background:linear-gradient(110deg,#061a38,#092c58);color:#f8e6b7;border-bottom:2px solid #b88c3d}
+.empathy-design-header h2{margin:0;text-align:center;font-size:24px;font-weight:900;color:#f8e6b7}
+.empathy-design-header button{display:grid;place-items:center;width:42px;height:42px;border:0;background:transparent;color:#f5dfaa}
+.empathy-design-header button svg{width:28px;height:28px;stroke-width:2.6}
+.empathy-design-hero{padding:18px 18px 16px;text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 30%,#31577d 0%,#0c2c50 52%,#061b39 100%)}
+.empathy-heart-art{height:170px;position:relative;display:flex;align-items:center;justify-content:center;margin:-2px auto 8px;max-width:360px}
+.empathy-heart-art:before{content:"";position:absolute;width:180px;height:130px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,193,84,.45),rgba(255,193,84,0) 70%);filter:blur(8px)}
+.empathy-glow-heart{position:absolute;font-size:118px;line-height:1;color:#ffd47a;text-shadow:0 0 12px #ffe4a2,0 0 34px #e8a73d;transform:translateY(-7px)}
+.empathy-hands{position:absolute;bottom:0;color:#f2c98d;stroke-width:1.45;filter:drop-shadow(0 4px 5px #020d20)}
+.empathy-pulse{position:absolute;color:#fff4d6;filter:drop-shadow(0 0 5px #fff);stroke-width:1.6}
+.empathy-design-hero h3{margin:8px 0 12px;color:#f2cf78;font-size:clamp(20px,4.7vw,27px);font-weight:900}
+.empathy-design-hero p{margin:0;color:#f2f5fa;font-size:15px;font-weight:700;line-height:2}
+.empathy-design-actions{display:grid;gap:14px;padding:17px 16px 20px;background:linear-gradient(180deg,#071e3b,#0a3158)}
+.empathy-design-actions button{min-height:92px;width:100%;display:flex;align-items:center;justify-content:center;gap:15px;border-radius:22px;padding:12px 16px;font-family:inherit;cursor:pointer}
+.empathy-request-action{border:2px solid #8fa9bf;background:linear-gradient(120deg,#123c68,#0a2b51);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.empathy-request-action>svg{width:48px;height:48px;padding:7px;border-radius:50%;background:#082447;color:#fff;flex:none}
+.empathy-volunteer-action{border:2px solid #f0cb72;background:linear-gradient(110deg,#f7c34f,#ffdf83);color:#241b0d;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.empathy-volunteer-action>svg{width:45px;height:45px;flex:none;stroke-width:2.4}
+.empathy-design-actions button span{display:grid;gap:2px;text-align:center}
+.empathy-design-actions button b{font-size:clamp(19px,4.5vw,25px);font-weight:900}
+.empathy-design-actions button small{font-size:14px;font-weight:800}
+.empathy-category-panel{margin:0;padding:17px 15px 19px;border-radius:28px 28px 0 0;background:linear-gradient(180deg,#fff,#f5f6f8);box-shadow:0 -3px 14px rgba(0,0,0,.12)}
+.empathy-category-panel h3{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 16px;color:#0a2b50;font-size:21px;font-weight:900}
+.empathy-category-panel h3 svg{color:#d6a536}
+.empathy-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.empathy-category-grid button{min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:9px 5px;border:1px solid #d7dce4;border-radius:21px;background:linear-gradient(145deg,#fff,#edf1f6);color:#0b2e55;box-shadow:0 2px 5px rgba(10,31,58,.08);font-family:inherit;cursor:pointer}
+.empathy-category-grid button svg{width:35px;height:35px;stroke-width:2.8;fill:rgba(12,48,86,.08)}
+.empathy-category-grid button b{font-size:13px;line-height:1.5;text-align:center;font-weight:900}
+.empathy-category-grid button.selected{border:2px solid #d8ad4f;background:#fff4d5;box-shadow:0 0 0 2px rgba(216,173,79,.15)}
+.empathy-manager-callout{position:relative;display:flex;align-items:center;gap:13px;width:calc(100% - 24px);min-height:160px;margin:17px 12px 20px;padding:16px 48px 16px 15px;border:1px solid #e6c36f;border-radius:23px;background:linear-gradient(110deg,#f4bd42,#ffe18c 65%,#f2b62d);color:#211b0e;box-shadow:0 5px 13px rgba(113,76,10,.2);font-family:inherit;text-align:right;cursor:pointer}
+.empathy-megaphone{display:grid;place-items:center;flex:0 0 78px;color:#0a3158;transform:rotate(-12deg)}
+.empathy-callout-copy{display:grid;gap:7px;flex:1}
+.empathy-callout-copy b{font-size:24px;font-weight:900}
+.empathy-callout-copy small{font-size:14px;font-weight:800}
+.empathy-callout-arrow{position:absolute;right:0;top:0;bottom:0;width:46px;display:grid;place-items:center;border-radius:0 22px 22px 0;background:rgba(179,126,20,.23);font-size:28px;color:#fff}
+.empathy-live-list{padding:0 13px 18px;background:#fff}
+.empathy-live-list .empathy-list-head{margin-top:4px}
+.empathy-live-list .empathy-cards{padding-bottom:4px}
+.empathy-live-list .empathy-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}
+.empathy-live-list .empathy-tabs button{white-space:nowrap;flex:none}
+@media(max-width:520px){
+ .empathy-design-header{height:66px;padding:0 12px}
+ .empathy-design-header h2{font-size:22px}
+ .empathy-design-hero{padding:13px 12px}
+ .empathy-heart-art{height:145px}
+ .empathy-glow-heart{font-size:103px}
+ .empathy-design-actions{padding:14px 12px 17px;gap:12px}
+ .empathy-design-actions button{min-height:84px;border-radius:19px}
+ .empathy-category-panel{padding:15px 10px 17px}
+ .empathy-category-grid{gap:8px}
+ .empathy-category-grid button{min-height:102px;border-radius:17px}
+ .empathy-category-grid button b{font-size:12px}
+ .empathy-manager-callout{min-height:140px;margin:14px 9px 17px;width:calc(100% - 18px);padding-right:44px;gap:8px}
+ .empathy-megaphone{flex-basis:62px}
+ .empathy-megaphone svg{width:47px;height:47px}
+ .empathy-callout-copy b{font-size:20px}
+ .empathy-callout-copy small{font-size:12px}
+}
