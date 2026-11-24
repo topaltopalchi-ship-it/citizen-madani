@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { CheckCircle2, RefreshCw, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -28,7 +29,7 @@ export default function RoleAccessManager(){
   setItems((data||[]) as AccessItem[])
  }
  useEffect(()=>{void load()},[])
- const save=async(e:React.FormEvent)=>{
+ const save=async(e:FormEvent)=>{
   e.preventDefault()
   if(!supabase)return
   const normalized=email.trim().toLowerCase()
