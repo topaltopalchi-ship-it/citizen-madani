@@ -40,7 +40,7 @@ type ExchangeRequest = {
   created_at: string
   reviewed_at: string | null
 }
-type Announcement = { id: string; title: string; body: string; priority: string; published_at: string | null; created_at: string }
+type Announcement = { id: string; title: string; body: string; category: string; priority: string; published_at: string | null; created_at: string }
 type PortalSettings = { app_name: string; app_tagline: string; welcome_title: string; welcome_message: string }
 type MarketVendor = { user_id:string; shop_name:string; description:string|null; contact_phone:string|null; workplace:string|null; cover_image_path:string|null; booth_number:number|null; category:string|null }
 type MarketProduct = { id:string; vendor_id:string; title:string; description:string|null; price:number|null; image_path:string|null; is_available:boolean; created_at:string }
@@ -303,7 +303,7 @@ export default function App() {
       profile.role === 'admin'
         ? client.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').order('created_at', { ascending: false })
         : client.from('exchange_requests').select('id,employee_id,request_type,from_unit,to_unit,note,status,created_at,reviewed_at').eq('employee_id', session.user.id).order('created_at', { ascending: false }),
-      client.from('announcements').select('id,title,body,priority,published_at,created_at').eq('is_published', true).order('published_at', { ascending: false }),
+      client.from('announcements').select('id,title,body,category,priority,published_at,created_at').eq('is_published', true).order('published_at', { ascending: false }),
       client.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
       client.from('vendor_profiles').select('user_id,shop_name,description,contact_phone,workplace,cover_image_path,booth_number,category').order('booth_number', { ascending: true }),
       client.from('vendor_products').select('id,vendor_id,title,description,price,image_path,is_available,created_at').order('created_at', { ascending: false }),
