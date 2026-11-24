@@ -986,6 +986,7 @@ html,body,#root{
 .complaint-record-btn .record-dot{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
 .complaint-audio-preview{display:block;width:100%;margin-top:16px}
 .complaint-editor .complaint-error{color:#ffc0c0;font-weight:700}
+.complaint-send-btn:disabled{opacity:.55;cursor:not-allowed}.complaint-sent{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:190px;text-align:center;color:#f7d77f}.complaint-sent strong{font-size:17px;font-weight:900}.complaint-sent span{color:#d9eaff;font-size:13px}.complaint-sent .complaint-record-btn{max-width:260px}
 
 
 /* Welfare contract image cards and manager publishing form */
