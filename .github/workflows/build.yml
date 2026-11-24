@@ -67,7 +67,7 @@ jobs:
           if "android.permission.RECORD_AUDIO" not in source:
               source = source.replace(marker, permissions + marker, 1)
           elif "android.permission.MODIFY_AUDIO_SETTINGS" not in source:
-              source = source.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\\n' + marker, 1)
+              source = source.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n' + marker, 1)
           path.write_text(source)
           print("Android microphone permissions are declared.")
           PY
