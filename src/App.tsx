@@ -3,7 +3,8 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
-import Advertisements from './Advertisements'\nimport WelfareContentManager from './WelfareContentManager'
+import Advertisements from './Advertisements'
+import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
@@ -632,8 +633,8 @@ export default function App() {
         </section>}
 
         {(page === 'اطلاعیه‌ها' || page === 'اخبار بیمارستان') && <section className="panel">
-          <div className="panel-title"><div><h2>{page === 'اخبار بیمارستان' ? 'اخبار بیمارستان' : 'اطلاعیه‌های بیمارستان'}</h2><p>خبرها و اطلاعیه‌های منتشرشده برای کارکنان</p></div><span className="count-pill">{announcements.length} مورد</span></div>
-          {announcements.length === 0 ? <div className="empty-state"><Bell size={32}/><strong>اطلاعیه‌ای منتشر نشده است</strong></div> : announcements.map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Bell size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
+          <div className="panel-title"><div><h2>{page === 'اخبار بیمارستان' ? 'اخبار بیمارستان' : 'اطلاعیه‌های بیمارستان'}</h2><p>خبرها و اطلاعیه‌های منتشرشده برای کارکنان</p></div><span className="count-pill">{(page === 'اخبار بیمارستان' ? announcements.filter(item => item.category === 'اخبار بیمارستان') : announcements).length} مورد</span></div>
+          {(page === 'اخبار بیمارستان' ? announcements.filter(item => item.category === 'اخبار بیمارستان') : announcements).length === 0 ? <div className="empty-state"><Bell size={32}/><strong>مطلبی منتشر نشده است</strong></div> : (page === 'اخبار بیمارستان' ? announcements.filter(item => item.category === 'اخبار بیمارستان') : announcements).map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Bell size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.category} · {item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
         </section>}
 
         {page === 'درد دل' && <section className="complaint-page">
@@ -847,8 +848,8 @@ export default function App() {
         </section>}
         {page === 'تبلیغات' && <Advertisements />}
         {page === 'حقوق و کارانه' && <section className="panel">
-          <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
-          <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
+          <div className="panel-title"><div><h2>{page}</h2><p>اطلاعیه‌های عمومی مربوط به حقوق، مزایا و کارانه</p></div></div>
+          {announcements.filter(item => item.category === 'حقوق و کارانه').length === 0 ? <div className="empty-state"><Wallet size={34}/><strong>هنوز اطلاعیه‌ای در این بخش منتشر نشده است.</strong></div> : announcements.filter(item => item.category === 'حقوق و کارانه').map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Wallet size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
         </section>}
 
         {page === 'پروفایل' && <section className="panel profile-panel">
@@ -858,7 +859,8 @@ export default function App() {
         </section>}
 
         {page === 'مدیریت' && isAdmin && <section className="panel">
-          <WelfareContentManager/>\n          <RoleAccessManager/>
+          <WelfareContentManager/>
+          <RoleAccessManager/>
           <div className="panel-title"><div><h2>مدیریت کارکنان</h2><p>کارکنان پس از ثبت‌نام و تأیید ایمیل، بدون تأیید مدیر وارد سامانه می‌شوند. در صورت نیاز می‌توانید حسابشان را حذف کنید.</p></div><button className="refresh-btn" onClick={() => {void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
           {colleagues.length === 0 ? <div className="empty-state"><Users/><strong>کارمند فعالی ثبت نشده است.</strong></div> : colleagues.map(item => <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{item.display_name || 'کارمند'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ثبت نشده'}</span></div><button type="button" className="small-outline" disabled={busy} onClick={() => void deleteEmployee(item.id, item.display_name || 'کارمند')}><Trash2 size={16}/> حذف حساب</button></div>)}
           <div className="section-heading admin-requests-heading"><h2>درخواست‌های تبادل در انتظار بررسی</h2></div>
