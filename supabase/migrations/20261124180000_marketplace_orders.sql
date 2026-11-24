@@ -72,6 +72,7 @@ begin
   new.product_title := p.title;
   new.unit_price := p.price;
   new.total_price := case when p.price is null then null else p.price * new.quantity end;
+  new.status := 'pending';
   new.updated_at := now();
   return new;
 end;
