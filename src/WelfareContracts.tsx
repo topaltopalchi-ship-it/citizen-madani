@@ -90,7 +90,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
       <label><Percent size={15}/> میزان تخفیف</label>
       <input value={discount} onChange={e => setDiscount(e.target.value)} required placeholder="مثلاً ۳۰٪ تخفیف ویژه کارکنان"/>
       <label className="welfare-upload-label"><Upload size={17}/> تصویر قرارداد / مجموعه</label>
-      <label className="welfare-image-picker"><ImagePlus size={24}/><span>{image ? image.name : 'برای انتخاب تصویر لمس کنید'}</span><small>JPG، PNG یا WEBP · حداکثر ۵ مگابایت</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} required/></label>
+      <label className="welfare-image-picker"><ImagePlus size={24}/><span>{image ? image.name : 'برای انتخاب تصویر لمس کنید'}</span><small>JPG، PNG یا WEBP · حداکثر ۵ مگابایت</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)}/></label>
       {image && <small className="welfare-selected-image">تصویر انتخاب‌شده: {image.name}</small>}
       <button type="submit" disabled={busy}><Upload size={17}/>{busy ? 'در حال ذخیره…' : 'ثبت و انتشار قرارداد'}</button>
       {error && <p className="welfare-form-error">{error}</p>}{notice && <p className="welfare-form-notice">{notice}</p>}
