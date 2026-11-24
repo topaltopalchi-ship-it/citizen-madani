@@ -3,7 +3,8 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import WelfareContracts from './WelfareContracts'
-import Advertisements from './Advertisements'\nimport WelfareContentManager from './WelfareContentManager'
+import Advertisements from './Advertisements'
+import WelfareContentManager from './WelfareContentManager'
 import { Store, LogIn, LogOut, ImagePlus, PackagePlus, Trash2, Save, Phone, MapPin, Upload, LockKeyhole, Clock3, UserPlus, Building2, Megaphone } from 'lucide-react'
 
 type Vendor = { user_id:string; shop_name:string; description:string; contact_phone:string; workplace:string; cover_image_path:string|null; booth_number?:number|null; category?:string }
