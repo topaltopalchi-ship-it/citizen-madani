@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import RoleAccessManager from './RoleAccessManager'
+import WelfareContracts from './WelfareContracts'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
@@ -600,7 +601,7 @@ export default function App() {
             </button>)}
           </div> : <div className="welfare-contracts">
             <div className="welfare-contracts-head"><button type="button" onClick={() => setWelfareCategory(null)}>بازگشت به دسته‌ها ‹</button><h3>{welfareCategory}</h3></div>
-            <div className="welfare-empty"><span>🤝</span><strong>مراکز طرف قرارداد {welfareCategory}</strong><p>هنوز مرکزی برای این دسته ثبت و تأیید نشده است.</p><small>پس از ثبت قراردادهای رفاهی، نام مرکز، نشانی، شماره تماس و درصد تخفیف در این قسمت نمایش داده می‌شود.</small></div>
+            <WelfareContracts category={welfareCategory}/>
           </div>}
           <div className="welfare-footer">✦ ویژه کارکنان بیمارستان مدنی ✦</div>
         </section>}
