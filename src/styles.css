@@ -1218,3 +1218,32 @@ html,body,#root{
 /* Booth cover preview: fixed landscape frame, independent of source image ratio */
 .vendor-card .cover-preview{display:block;width:100%;max-width:560px;aspect-ratio:16/9;height:auto;object-fit:cover;object-position:center;border:1px solid rgba(233,198,109,.9);border-radius:16px;background:#08264e;margin:10px 0 14px}
 .vendor-card .file-pick input[type=file]{max-width:100%}
+
+/* Modern marketplace category layout — selected concept 2 */
+.marketplace-category-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 2px 13px;color:#fff}
+.marketplace-category-heading div{display:flex;flex-direction:column;gap:5px}
+.marketplace-category-heading strong{font-size:18px;font-weight:900;color:#ffe4a0}
+.marketplace-category-heading span{font-size:11px;color:#d4e5fb;line-height:1.7}
+.marketplace-category-heading>b{flex:0 0 auto;padding:7px 11px;border:1px solid rgba(255,224,160,.7);border-radius:999px;background:rgba(255,255,255,.08);color:#ffe4a0;font-size:11px}
+.marketplace-grid-modern{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.marketplace-grid-modern .market-tile{min-height:156px;padding:13px 9px 12px;gap:8px;border-radius:19px;transform:none;background:linear-gradient(145deg,#14518b,#08264e);border:1px solid rgba(255,222,155,.8);box-shadow:0 5px 12px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.25)}
+.marketplace-grid-modern .market-tile:before{background:radial-gradient(circle at 20% 0,rgba(255,255,255,.18),transparent 58%),linear-gradient(145deg,transparent 50%,rgba(255,211,125,.09))}
+.marketplace-grid-modern .market-tile>*{transform:none}
+.marketplace-grid-modern .market-tile .market-icon{width:58px;height:58px;border-radius:17px;font-size:32px;background:linear-gradient(145deg,rgba(255,255,255,.23),rgba(255,255,255,.07));border:1px solid rgba(255,225,166,.65);box-shadow:0 4px 12px rgba(0,0,0,.18);text-shadow:none}
+.marketplace-grid-modern .market-tile strong{font-size:12px;line-height:1.55;text-shadow:none;color:#fff}
+.marketplace-grid-modern .market-tile small{font-size:9px;line-height:1.5;color:#d9e8fa;text-align:center}
+.marketplace-grid-modern .market-tile:hover{transform:translateY(-3px);filter:brightness(1.12);box-shadow:0 9px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.3)}
+.marketplace-grid-modern .market-tile:active{transform:translateY(1px)}
+.marketplace-grid-modern .market-home{--tile-a:#2369a5;--tile-b:#092b55}
+.marketplace-grid-modern .market-food{--tile-a:#167b79;--tile-b:#0b414e}
+.marketplace-grid-modern .market-insurance{--tile-a:#286b72;--tile-b:#103b50}
+.marketplace-grid-modern .market-gifts{--tile-a:#80602d;--tile-b:#49351e}
+@media(max-width:650px){
+ .marketplace-grid-modern{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .marketplace-grid-modern .market-tile{min-height:142px;padding:11px 7px;border-radius:17px}
+ .marketplace-grid-modern .market-tile .market-icon{width:54px;height:54px;font-size:29px}
+ .marketplace-grid-modern .market-tile strong{font-size:12px}
+ .marketplace-grid-modern .market-tile small{font-size:9px}
+ .marketplace-grid-modern .market-tile:last-child{grid-column:auto;min-height:142px}
+ .marketplace-category-heading strong{font-size:16px}
+}
