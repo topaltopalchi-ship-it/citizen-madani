@@ -21,6 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - run: npm install
       - name: Build vendor web app
         run: |
@@ -64,7 +68,18 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-parallel --max-workers=2
+          for attempt in 1 2 3 4; do
+            set +e
+            ./gradlew assembleDebug --no-parallel --max-workers=2 2>&1 | tee gradle-debug.log
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if ! grep -Eqi '429|Too Many Requests|Could not GET' gradle-debug.log; then exit "$result"; fi
+            if [ "$attempt" -eq 4 ]; then exit "$result"; fi
+            wait_seconds=$((attempt * 30))
+            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
+            sleep "$wait_seconds"
+          done
       - name: Upload vendor debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -120,7 +135,19 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
-          ./gradlew assembleRelease --no-parallel --max-workers=2
+          chmod +x gradlew
+          for attempt in 1 2 3 4; do
+            set +e
+            ./gradlew assembleRelease --no-parallel --max-workers=2 2>&1 | tee gradle-release.log
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if ! grep -Eqi '429|Too Many Requests|Could not GET' gradle-release.log; then exit "$result"; fi
+            if [ "$attempt" -eq 4 ]; then exit "$result"; fi
+            wait_seconds=$((attempt * 30))
+            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
+            sleep "$wait_seconds"
+          done
       - name: Upload signed vendor APK
         if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
