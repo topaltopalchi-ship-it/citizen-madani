@@ -72,6 +72,7 @@ export default function App() {
   const complaintRecorderRef = useRef<MediaRecorder | null>(null)
   const complaintStreamRef = useRef<MediaStream | null>(null)
   const complaintChunksRef = useRef<Blob[]>([])
+  const complaintAudioBlobRef = useRef<Blob | null>(null)
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
   const [marketVendors, setMarketVendors] = useState<MarketVendor[]>([])
   const [marketProducts, setMarketProducts] = useState<MarketProduct[]>([])
@@ -108,17 +109,22 @@ export default function App() {
     try {
       if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
       setComplaintAudioUrl('')
+      complaintAudioBlobRef.current = null
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       complaintStreamRef.current = stream
       complaintChunksRef.current = []
-      const recorder = new MediaRecorder(stream)
+      const preferredType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type))
+      const recorder = preferredType ? new MediaRecorder(stream, { mimeType: preferredType }) : new MediaRecorder(stream)
       complaintRecorderRef.current = recorder
       recorder.ondataavailable = event => {
         if (event.data.size > 0) complaintChunksRef.current.push(event.data)
       }
       recorder.onstop = () => {
         const blob = new Blob(complaintChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        if (blob.size > 0) setComplaintAudioUrl(URL.createObjectURL(blob))
+        if (blob.size > 0) {
+          complaintAudioBlobRef.current = blob
+          setComplaintAudioUrl(URL.createObjectURL(blob))
+        }
         stream.getTracks().forEach(track => track.stop())
         complaintStreamRef.current = null
         complaintRecorderRef.current = null
@@ -135,9 +141,9 @@ export default function App() {
       setComplaintRecording(true)
     } catch (err) {
       const name = err instanceof DOMException ? err.name : ''
-      setComplaintError(name === 'NotAllowedError' || name === 'PermissionDeniedError'
-        ? 'اجازه استفاده از میکروفن داده نشد. دسترسی میکروفن برنامه را در تنظیمات گوشی فعال کنید.'
-        : 'میکروفن در دسترس نیست. دسترسی آن را بررسی و دوباره تلاش کنید.')
+      setComplaintError(name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'
+        ? 'اجازه استفاده از میکروفن داده نشد. هنگام درخواست، گزینه اجازه را انتخاب کنید و دسترسی میکروفن برنامه را در تنظیمات گوشی بررسی کنید.'
+        : 'میکروفن در دسترس نیست یا ضبط صدا توسط دستگاه پشتیبانی نمی‌شود. دوباره تلاش کنید.')
       complaintStreamRef.current?.getTracks().forEach(track => track.stop())
       complaintStreamRef.current = null
     }
@@ -145,6 +151,47 @@ export default function App() {
 
   const stopComplaintRecording = () => {
     if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
+  }
+
+  const submitAudioComplaint = async () => {
+    const audioBlob = complaintAudioBlobRef.current
+    if (!supabase || !session?.user || !audioBlob || complaintSending) return
+    if (audioBlob.size > 15 * 1024 * 1024) {
+      setComplaintError('حجم فایل صوتی بیشتر از ۱۵ مگابایت است. لطفاً پیام کوتاه‌تری ضبط کنید.')
+      return
+    }
+    setComplaintSending(true)
+    setComplaintError('')
+    let uploadedPath = ''
+    try {
+      const contentType = (audioBlob.type || 'audio/webm').split(';')[0].toLowerCase()
+      const extension = contentType === 'audio/mp4' ? 'm4a'
+        : contentType === 'audio/ogg' ? 'ogg'
+        : contentType === 'audio/aac' ? 'aac'
+        : contentType === 'audio/mpeg' ? 'mp3' : 'webm'
+      uploadedPath = `${session.user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage
+        .from('employee-complaint-audio')
+        .upload(uploadedPath, audioBlob, { contentType, cacheControl: '3600', upsert: false })
+      if (uploadError) throw uploadError
+      const { error: insertError } = await supabase.from('employee_complaints').insert({
+        employee_id: session.user.id,
+        message: 'پیام صوتی',
+        audio_path: uploadedPath,
+      })
+      if (insertError) throw insertError
+      setComplaintSent(true)
+      complaintAudioBlobRef.current = null
+      if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
+      setComplaintAudioUrl('')
+    } catch (err) {
+      if (uploadedPath) {
+        await supabase.storage.from('employee-complaint-audio').remove([uploadedPath]).catch(() => undefined)
+      }
+      setComplaintError(err instanceof Error ? err.message : 'ارسال پیام صوتی انجام نشد. لطفاً دوباره تلاش کنید.')
+    } finally {
+      setComplaintSending(false)
+    }
   }
 
   const submitTextComplaint = async () => {
@@ -573,14 +620,24 @@ export default function App() {
             </>}
           </div>}
           {complaintMode === 'audio' && <div className="complaint-editor">
-            <strong>ضبط پیام صوتی</strong>
-            <p>برای شروع، دکمه زیر را بزنید و در صورت درخواست گوشی، اجازه استفاده از میکروفن را بدهید.</p>
-            {!complaintRecording
-              ? <button type="button" className="complaint-record-btn" onClick={() => void startComplaintRecording()}><Mic size={20}/> شروع ضبط صدا</button>
-              : <button type="button" className="complaint-record-btn recording" onClick={stopComplaintRecording}><span className="record-dot"/> پایان ضبط</button>}
-            {complaintAudioUrl && <audio className="complaint-audio-preview" controls src={complaintAudioUrl}/>}
-            {complaintError && <p className="complaint-error" role="alert">{complaintError}</p>}
-            {complaintAudioUrl && <p>صدای شما ضبط شد و می‌توانید آن را بازبینی کنید.</p>}
+            {complaintSent ? <div className="complaint-sent" role="status">
+              <CheckCircle2 size={42}/>
+              <strong>پیام صوتی شما با موفقیت ارسال شد.</strong>
+              <span>صدای شما به‌صورت خصوصی برای بررسی مدیریت ثبت شد.</span>
+              <button type="button" className="complaint-record-btn" onClick={() => { setComplaintSent(false); setComplaintAudioUrl(''); complaintAudioBlobRef.current = null; setComplaintError('') }}>ثبت پیام جدید</button>
+            </div> : <>
+              <strong>ضبط پیام صوتی</strong>
+              <p>برای شروع، دکمه زیر را بزنید و در صورت درخواست گوشی، اجازه استفاده از میکروفن را بدهید.</p>
+              {!complaintRecording
+                ? <button type="button" className="complaint-record-btn" onClick={() => void startComplaintRecording()}><Mic size={20}/> شروع ضبط صدا</button>
+                : <button type="button" className="complaint-record-btn recording" onClick={stopComplaintRecording}><span className="record-dot"/> پایان ضبط</button>}
+              {complaintAudioUrl && <audio className="complaint-audio-preview" controls src={complaintAudioUrl}/>}
+              {complaintAudioUrl && <button type="button" className="complaint-record-btn complaint-send-btn" disabled={complaintSending || complaintRecording} onClick={() => void submitAudioComplaint()}>
+                {complaintSending ? 'در حال ارسال…' : 'ارسال پیام صوتی'} <ChevronLeft size={19}/>
+              </button>}
+              {complaintError && <p className="complaint-error" role="alert">{complaintError}</p>}
+              {complaintAudioUrl && <p>صدای شما ضبط شد؛ پس از بازبینی، دکمه ارسال را بزنید.</p>}
+            </>}
           </div>}
         </section>}
 
