@@ -8,7 +8,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag,
-  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus,
+  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2,
 } from 'lucide-react'
 
 type Profile = {
@@ -294,44 +294,18 @@ export default function App() {
     finally { setBusy(false) }
   }
 
-  const submitEmployeeRegistration = async (event: FormEvent) => {
-    event.preventDefault()
-    if (!supabase || !session?.user) return
-    if (!photo) { setError('بارگذاری عکس پرسنلی الزامی است.'); return }
-    if (photo.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
-      setError('عکس باید JPG، PNG یا WebP و حداکثر ۵ مگابایت باشد.'); return
-    }
+  const deleteEmployee = async (id: string, displayName: string) => {
+    if (!supabase || !window.confirm(`حساب «${displayName}» و دسترسی ورود او حذف شود؟ این کار قابل بازگشت نیست.`)) return
     setBusy(true); setError(''); setNotice('')
-    let objectPath = ''
     try {
-      const extension = photo.type === 'image/png' ? 'png' : photo.type === 'image/webp' ? 'webp' : 'jpg'
-      objectPath = session.user.id + '/' + crypto.randomUUID() + '.' + extension
-      const { error: uploadError } = await supabase.storage.from('employee-profile-photos').upload(objectPath, photo, { contentType: photo.type, upsert: false })
-      if (uploadError) throw uploadError
-      const { error: rpcError } = await supabase.rpc('submit_employee_registration', {
-        p_first_name: firstName.trim(),
-        p_last_name: lastName.trim(),
-        p_department: department.trim(),
-        p_job_title: jobTitle.trim(),
-        p_avatar_path: objectPath,
-      })
-      if (rpcError) throw rpcError
-      await loadProfile(session.user)
-      setNotice('اطلاعات پرسنلی ارسال شد. حساب شما پس از بررسی مدیر فعال می‌شود.')
-      setPhoto(null)
+      const { error: deleteError } = await supabase.functions.invoke('admin-delete-employee', { body: { user_id: id } })
+      if (deleteError) throw deleteError
+      setNotice('حساب کارمند و دسترسی ورود او حذف شد.')
+      await loadPortalData()
+      await loadPending()
     } catch (err) {
-      if (objectPath) await supabase.storage.from('employee-profile-photos').remove([objectPath])
-      setError(err instanceof Error ? err.message : 'ثبت اطلاعات پرسنلی انجام نشد.')
+      setError(err instanceof Error ? err.message : 'حذف حساب انجام نشد.')
     } finally { setBusy(false) }
-  }
-
-  const approve = async (id: string) => {
-    if (!supabase) return
-    setBusy(true); setError(''); setNotice('')
-    const { error: approveError } = await supabase.from('employee_profiles').update({ is_active: true }).eq('id', id).eq('role', 'employee')
-    if (approveError) setError('فعال‌سازی حساب انجام نشد. مجوزهای مدیر را بررسی کنید.')
-    else { setNotice('حساب کارمند با موفقیت تأیید شد.'); await loadPending() }
-    setBusy(false)
   }
 
   const reviewRequest = async (id: string, status: 'approved' | 'rejected') => {
@@ -410,30 +384,6 @@ export default function App() {
     <Messages error={error} notice={notice}/>
   </AuthShell>
 
-  if (!profile.is_active && profile.role !== 'admin') {
-    const registrationComplete = Boolean(profile.first_name && profile.last_name && profile.department && profile.job_title && profile.avatar_path)
-    if (!registrationComplete) return <AuthShell>
-      <AuthHeader/>
-      <div className="pending-banner"><Clock3/> برای ارسال درخواست عضویت، اطلاعات پرسنلی و عکس خود را تکمیل کنید.</div>
-      <form className="auth-form" onSubmit={submitEmployeeRegistration}>
-        <h1>تکمیل ثبت‌نام کارکنان</h1>
-        <label>نام</label><input required maxLength={80} value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="نام"/>
-        <label>نام خانوادگی</label><input required maxLength={100} value={lastName} onChange={e => setLastName(e.target.value)} placeholder="نام خانوادگی"/>
-        <label>بخش محل خدمت</label><input required maxLength={120} value={department} onChange={e => setDepartment(e.target.value)} placeholder="مثلاً اورژانس"/>
-        <label>عنوان شغلی</label><input required maxLength={120} value={jobTitle} onChange={e => setJobTitle(e.target.value)} placeholder="مثلاً پرستار"/>
-        <label>عکس پرسنلی (JPG، PNG یا WebP؛ حداکثر ۵ مگابایت)</label>
-        <input type="file" accept="image/jpeg,image/png,image/webp" required onChange={e => setPhoto(e.target.files?.[0] || null)}/>
-        <button className="primary-btn" disabled={busy}>{busy ? 'در حال ارسال…' : 'ارسال برای بررسی مدیر'}</button>
-      </form>
-      <Messages error={error} notice={notice}/>
-      <button className="text-action" onClick={signOut}>خروج از حساب</button>
-    </AuthShell>
-    return <AuthShell>
-      <AuthHeader/><div className="pending-banner"><Clock3/> ثبت‌نام شما کامل شده و حساب تا تأیید مدیر غیرفعال است.</div>
-      <p>پس از تأیید مدیر، با همین ایمیل و رمز عبور وارد سامانه شوید.</p>
-      <button className="text-action" onClick={signOut}>خروج از حساب</button><Messages error={error} notice={notice}/>
-    </AuthShell>
-  }
 
   const isAdmin = profile.role === 'admin'
   const appName = settings?.app_name || 'شهروند مدنی'
@@ -632,11 +582,8 @@ export default function App() {
 
         {page === 'مدیریت' && isAdmin && <section className="panel">
           <RoleAccessManager/>
-          <div className="panel-title"><div><h2>حساب‌های قدیمی کارکنان</h2><p>بررسی حساب‌های قدیمی غیرفعال؛ ثبت‌نام جدید کارکنان بدون تأیید مدیر فعال می‌شود.</p></div><button className="refresh-btn" onClick={() => {void loadPending();void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
-          {pending.length === 0 ? <div className="empty-state"><CheckCircle2/><strong>در حال حاضر حسابی در انتظار تأیید نیست.</strong></div> : pending.map(item => {
-            const ready = Boolean(item.first_name && item.last_name && item.department && item.job_title && item.avatar_path)
-            return <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{[item.first_name,item.last_name].filter(Boolean).join(' ') || item.display_name || 'کارمند جدید'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات پرسنلی تکمیل نشده'}</span></div><button className="primary-btn approve-btn" disabled={busy || !ready} onClick={() => void approve(item.id)}>{ready ? 'تأیید و فعال‌سازی' : 'در انتظار تکمیل اطلاعات'}</button></div>
-          })}
+          <div className="panel-title"><div><h2>مدیریت کارکنان</h2><p>کارکنان پس از ثبت‌نام و تأیید ایمیل، بدون تأیید مدیر وارد سامانه می‌شوند. در صورت نیاز می‌توانید حسابشان را حذف کنید.</p></div><button className="refresh-btn" onClick={() => {void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
+          {colleagues.length === 0 ? <div className="empty-state"><Users/><strong>کارمند فعالی ثبت نشده است.</strong></div> : colleagues.map(item => <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{item.display_name || 'کارمند'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ثبت نشده'}</span></div><button type="button" className="small-outline" disabled={busy} onClick={() => void deleteEmployee(item.id, item.display_name || 'کارمند')}><Trash2 size={16}/> حذف حساب</button></div>)}
           <div className="section-heading admin-requests-heading"><h2>درخواست‌های تبادل در انتظار بررسی</h2></div>
           {requests.filter(item => item.status === 'pending').length === 0 ? <p className="demo-note">درخواست در انتظار بررسی وجود ندارد.</p> : requests.filter(item => item.status === 'pending').map(item => <div className="request-row" key={item.id}><div className="request-info"><strong>{item.request_type}</strong><span>{item.from_unit} ← {item.to_unit}</span></div><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'approved')}>تأیید</button><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'rejected')}>رد</button></div>)}
         </section>}
