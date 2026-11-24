@@ -823,8 +823,7 @@ export default function App() {
           </div>
           {classifiedCategory && <div className="classified-selected">
             <div><strong>{classifiedCategory}</strong><span>آگهی‌های این دسته</span></div>
-            <button type="button" onClick={() => setClassifiedCategory(null)}>بازگشت به دسته‌ها</button>
-            <div className="classified-empty"><ShoppingBag size={31}/><strong>هنوز آگهی‌ای در این دسته ثبت نشده است.</strong><span>با فعال شدن ثبت آگهی کارکنان، موارد این دسته در همین قسمت نمایش داده می‌شوند.</span></div>
+            <button type="button" onClick={() => setClassifiedCategory(null)}>نمایش همه آگهی‌ها</button>
           </div>}
           <section className="classified-listings">
             <div className="classified-listings-head"><h3>آگهی‌های همکاران</h3><span>{classifiedAds.filter(ad=>!classifiedCategory||ad.category===classifiedCategory).length} آگهی</span></div>
