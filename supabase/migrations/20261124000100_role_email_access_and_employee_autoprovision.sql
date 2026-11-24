@@ -125,3 +125,7 @@ drop policy if exists "active employees create own requests" on public.exchange_
 create policy "active employees create own requests" on public.exchange_requests
 for insert to authenticated
 with check (employee_id = (select auth.uid()) and exists (select 1 from public.employee_profiles p where p.id=(select auth.uid()) and p.role='employee' and p.is_active=true));
+
+alter table public.employee_profiles drop constraint if exists employee_profiles_role_check;
+alter table public.employee_profiles add constraint employee_profiles_role_check
+check (role = any (array['employee','admin','hospital_management','hospital_president','welfare_manager','vendor']::text[]));
