@@ -503,7 +503,8 @@ export default function App() {
           bitmap.close()
         }
       } catch { /* Keep original photo if resizing is unavailable. */ }
-      const path = session.user.id + '/profile-' + Date.now() + '.jpg'
+      const extension = uploadFile.type === 'image/png' ? 'png' : uploadFile.type === 'image/webp' ? 'webp' : 'jpg'
+      const path = session.user.id + '/profile-' + Date.now() + '.' + extension
       const uploadPromise = supabase.storage.from('employee-profile-photos').upload(path, uploadFile, { upsert: false, contentType: uploadFile.type || 'image/jpeg' })
       const timeoutPromise = new Promise<never>((_, reject) => { timeoutId = window.setTimeout(() => reject(new Error('بارگذاری بیش از ۴۵ ثانیه طول کشید. اینترنت را بررسی کنید و دوباره تلاش کنید.')), 45000) })
       const { error: uploadError } = await Promise.race([uploadPromise, timeoutPromise])
