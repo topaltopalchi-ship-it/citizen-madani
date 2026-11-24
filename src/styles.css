@@ -1680,3 +1680,21 @@ html,body,#root{
  .empathy-callout-copy b{font-size:20px}
  .empathy-callout-copy small{font-size:12px}
 }
+
+
+/* Empathy: calm single-screen home */
+.empathy-design-reference .empathy-illustration{height:210px;max-width:360px;margin:0 auto 8px}
+.empathy-design-reference .empathy-illustration svg{display:block;width:min(100%,340px);height:100%;overflow:visible;filter:drop-shadow(0 8px 12px rgba(0,0,0,.22))}
+.empathy-design-reference .empathy-category-panel,
+.empathy-design-reference .empathy-manager-callout{display:none!important}
+.empathy-design-reference .empathy-live-list.is-hidden{display:none!important}
+.empathy-design-reference .empathy-live-list.is-open{display:block!important;padding:18px 14px 22px;background:#f7f8fa}
+.empathy-admin-campaign-link{display:block;margin:0 auto 18px;padding:8px 16px;border:1px solid rgba(239,202,122,.55);border-radius:999px;background:rgba(255,255,255,.08);color:#f6d88f;font:700 13px inherit;cursor:pointer}
+.empathy-design-reference .empathy-design-actions{padding-top:14px;padding-bottom:18px;gap:12px}
+.empathy-design-reference .empathy-design-actions button{min-height:78px;border-radius:18px}
+.empathy-design-reference .empathy-design-hero{padding:16px 18px 18px}
+@media(max-width:420px){
+ .empathy-design-reference .empathy-illustration{height:185px}
+ .empathy-design-reference .empathy-design-actions button{min-height:72px}
+ .empathy-design-reference .empathy-design-hero h3{font-size:20px}
+}
