@@ -983,6 +983,7 @@ export default function App() {
         {page === 'مدیریت' && isAdmin && <section className="panel">
           <WelfareContentManager/>
           <RoleAccessManager/>
+          <section className="admin-advertisements"><div className="section-heading"><h2>مدیریت تبلیغات</h2><p>ثبت، انتشار و حذف تبلیغات و پیشنهادهای ویژه توسط مدیر سامانه</p></div><Advertisements manage /></section>
           <div className="panel-title"><div><h2>مدیریت کارکنان</h2><p>همکاران با ایمیل و رمز عبور ثبت‌نام می‌کنند؛ تأیید ایمیل یا تأیید مدیر لازم نیست. بارگذاری عکس پروفایل برای تکمیل ورود الزامی است. در صورت نیاز می‌توانید حسابشان را حذف کنید.</p></div><button className="refresh-btn" onClick={() => {void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
           {colleagues.length === 0 ? <div className="empty-state"><Users/><strong>کارمند فعالی ثبت نشده است.</strong></div> : colleagues.map(item => <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{item.display_name || 'کارمند'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ثبت نشده'}</span></div><button type="button" className="small-outline" disabled={busy} onClick={() => void deleteEmployee(item.id, item.display_name || 'کارمند')}><Trash2 size={16}/> حذف حساب</button></div>)}
           <div className="section-heading admin-requests-heading"><h2>درخواست‌های تبادل در انتظار بررسی</h2></div>
