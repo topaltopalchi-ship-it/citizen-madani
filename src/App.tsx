@@ -148,7 +148,7 @@ export default function App() {
         const base=Math.round((restAmount/restCount)*100)/100
         const rows=Array.from({length:count},(_,i)=>{
           const amount=i===0?first:(i===count-1?Math.round((restAmount-base*(restCount-1))*100)/100:base)
-          const due=new Date();due.setDate(due.getDate()+i*(p.installment_interval_days||30))
+          const due=new Date();due.setUTCDate(due.getUTCDate()+i*(p.installment_interval_days||30))
           return {order_id:data.id,installment_number:i+1,amount,due_date:due.toISOString().slice(0,10)}
         })
         const {error:installmentError}=await supabase.from('marketplace_installments').insert(rows)
