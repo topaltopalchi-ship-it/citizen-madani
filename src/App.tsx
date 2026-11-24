@@ -702,19 +702,24 @@ export default function App() {
             <div className="marketplace-hero-art"><span className="marketplace-hero-spark">✦</span><span className="marketplace-handbag"><ShoppingBag size={92} strokeWidth={1.5}/></span><span className="marketplace-gift">🎁</span></div>
             <div className="marketplace-hero-copy"><h2>بازارچه</h2><p>با بهترین خدمات و پیشنهادها</p><span>ویژه همکاران مدنی</span></div>
           </div>
-          <div className="marketplace-grid">
-            <button type="button" className="market-tile market-food" onClick={() => setMarketCategory('موادغذایی')}>
-              <span className="market-icon market-emoji">🧺</span><strong>موادغذایی</strong>
-            </button>
-            <button type="button" className="market-tile market-home" onClick={() => setMarketCategory('لوازم خانگی')}>
-              <span className="market-icon"><Refrigerator size={48}/></span><strong>لوازم خانگی</strong>
-            </button>
-            <button type="button" className="market-tile market-insurance" onClick={() => setMarketCategory('خدمات بیمه')}>
-              <span className="market-icon"><ShieldCheck size={52}/></span><strong>خدمات بیمه</strong>
-            </button>
-            <button type="button" className="market-tile market-gifts" onClick={() => setMarketCategory('هدایا و تخفیفات')}>
-              <span className="market-icon">🎁</span><strong>هدایا و تخفیفات</strong>
-            </button>
+          <div className="marketplace-category-heading"><div><strong>دسته‌بندی‌های بازارچه</strong><span>دسته موردنظرت را انتخاب کن و غرفه‌ها را ببین</span></div><b>۱۶ دسته</b></div>
+          <div className="marketplace-grid marketplace-grid-modern">
+            <button type="button" className="market-tile market-home" onClick={() => setMarketCategory('لوازم خانگی')}><span className="market-icon">🏠</span><strong>لوازم خانگی</strong><small>خانه و آشپزخانه</small></button>
+            <button type="button" className="market-tile market-food" onClick={() => setMarketCategory('موادغذایی')}><span className="market-icon">🧺</span><strong>مواد غذایی</strong><small>خوراکی و محصولات روزمره</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('پوشاک و کیف و کفش')}><span className="market-icon">👗</span><strong>پوشاک و کیف و کفش</strong><small>استایل و اکسسوری</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('آرایشی و بهداشتی')}><span className="market-icon">🧴</span><strong>آرایشی و بهداشتی</strong><small>زیبایی و مراقبت</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('طلا و زیورآلات')}><span className="market-icon">💍</span><strong>طلا و زیورآلات</strong><small>طلا، نقره و ساعت</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('موبایل و دیجیتال')}><span className="market-icon">📱</span><strong>موبایل و دیجیتال</strong><small>گوشی و لوازم جانبی</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('دکوراسیون و صنایع‌دستی')}><span className="market-icon">🪴</span><strong>دکوراسیون و صنایع‌دستی</strong><small>زیبایی خانه و دست‌سازها</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('خودرو و خدمات خودرو')}><span className="market-icon">🚗</span><strong>خودرو و خدمات خودرو</strong><small>لوازم و سرویس خودرو</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('سفر و گردشگری')}><span className="market-icon">✈️</span><strong>سفر و گردشگری</strong><small>تور، هتل و اقامت</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('ورزش و تفریح')}><span className="market-icon">🏅</span><strong>ورزش و تفریح</strong><small>سلامت و سرگرمی</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('کودک و خانواده')}><span className="market-icon">🧸</span><strong>کودک و خانواده</strong><small>نیازهای کودک و نوزاد</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('کتاب و آموزش')}><span className="market-icon">📚</span><strong>کتاب و آموزش</strong><small>یادگیری و نوشت‌افزار</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('خوراکی‌های خانگی')}><span className="market-icon">🧁</span><strong>خوراکی‌های خانگی</strong><small>دست‌پخت و شیرینی خانگی</small></button>
+            <button type="button" className="market-tile" onClick={() => setMarketCategory('خدمات و مشاغل')}><span className="market-icon">🛠️</span><strong>خدمات و مشاغل</strong><small>خدمات تخصصی و فنی</small></button>
+            <button type="button" className="market-tile market-insurance" onClick={() => setMarketCategory('خدمات بیمه')}><span className="market-icon">🛡️</span><strong>خدمات بیمه</strong><small>بیمه و مشاوره</small></button>
+            <button type="button" className="market-tile market-gifts" onClick={() => setMarketCategory('هدایا و تخفیفات')}><span className="market-icon">🎁</span><strong>ویژه همکاران</strong><small>تخفیف و پیشنهاد اختصاصی</small></button>
           </div>
           <button type="button" className="marketplace-offer" onClick={() => setMarketCategory('هدایا و تخفیفات')}>
             <span className="marketplace-offer-tag">٪ تخفیف ویژه</span><span className="marketplace-offer-copy"><strong>پیشنهاد ویژه</strong><small>تخفیف‌های اختصاصی برای همکاران مدنی</small><b>مشاهده پیشنهادها <ChevronLeft size={16}/></b></span><span className="marketplace-offer-gift">🎁</span>
