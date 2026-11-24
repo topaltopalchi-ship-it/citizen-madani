@@ -29,6 +29,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Install dependencies
         run: npm install
       - name: Restore app icon image assets
