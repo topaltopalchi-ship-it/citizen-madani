@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
-import Advertisements from './Advertisements'
+import Advertisements from './Advertisements'\nimport WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
@@ -858,7 +858,7 @@ export default function App() {
         </section>}
 
         {page === 'مدیریت' && isAdmin && <section className="panel">
-          <RoleAccessManager/>
+          <WelfareContentManager/>\n          <RoleAccessManager/>
           <div className="panel-title"><div><h2>مدیریت کارکنان</h2><p>کارکنان پس از ثبت‌نام و تأیید ایمیل، بدون تأیید مدیر وارد سامانه می‌شوند. در صورت نیاز می‌توانید حسابشان را حذف کنید.</p></div><button className="refresh-btn" onClick={() => {void loadPortalData()}}><RefreshCw size={16}/> بروزرسانی</button></div>
           {colleagues.length === 0 ? <div className="empty-state"><Users/><strong>کارمند فعالی ثبت نشده است.</strong></div> : colleagues.map(item => <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{item.display_name || 'کارمند'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ثبت نشده'}</span></div><button type="button" className="small-outline" disabled={busy} onClick={() => void deleteEmployee(item.id, item.display_name || 'کارمند')}><Trash2 size={16}/> حذف حساب</button></div>)}
           <div className="section-heading admin-requests-heading"><h2>درخواست‌های تبادل در انتظار بررسی</h2></div>
