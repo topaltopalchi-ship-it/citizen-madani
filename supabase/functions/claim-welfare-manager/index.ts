@@ -14,11 +14,11 @@ Deno.serve(async (req: Request) => {
     const token=authorization.replace(/^Bearer\s+/i,"");
     const {data:{user},error:authError}=await callerClient.auth.getUser(token);
     if (authError || !user) return reply({error:"ابتدا وارد حساب شوید."},401);
-    if ((user.email ?? "").toLowerCase() !== "madaniref@gmail.com") return reply({error:"این ایمیل مجاز به ورود به پنل امور رفاهی نیست."},403);
+    if ((user.email ?? "").toLowerCase() !== "madanirefah@gmail.com") return reply({error:"این ایمیل مجاز به ورود به پنل امور رفاهی نیست."},403);
     const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
     const {data:existing,error:readError}=await admin.from("employee_profiles").select("id,role").eq("id",user.id).maybeSingle();
     if (readError) return reply({error:readError.message},500);
-    if (existing && existing.role !== "welfare_manager") return reply({error:"این حساب قبلاً با نقش دیگری تعریف شده و قابل تبدیل نیست."},403);
+    if (existing && !["employee","welfare_manager"].includes(existing.role)) return reply({error:"این حساب با نقش مدیریتی دیگری تعریف شده و قابل تبدیل نیست."},403);
     const {error:upsertError}=await admin.from("employee_profiles").upsert({
       id:user.id, display_name:"مسئول امور رفاهی", role:"welfare_manager", is_active:true,
       first_name:"مسئول", last_name:"امور رفاهی", department:"امور رفاهی", job_title:"مسئول امور رفاهی"
