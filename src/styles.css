@@ -1034,3 +1034,35 @@ html,body,#root{
 .market-real-product>img{width:100%;height:130px;object-fit:cover;border-radius:10px}
 .market-real-product>b{color:#ffe29a;font-size:12px}
 .market-booths-heading>strong{color:#ffe29a;font-size:13px;white-space:nowrap}
+
+
+/* Public Relations — exact navy and gold bulletin board layout */
+.public-relations-board{position:relative;overflow:hidden;padding:20px 16px 17px;border:1.5px solid #b99a55;border-radius:25px;background:radial-gradient(ellipse at 50% 0%,#1b2d4b 0%,#101d35 58%,#0b172c 100%);box-shadow:0 12px 30px #06132930,inset 0 0 24px #ffffff08;color:#fff8df}
+.public-relations-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 18px;border-bottom:1px solid #b99a5580;margin-bottom:17px}
+.public-relations-title{display:flex;align-items:center;gap:12px;min-width:0}
+.public-relations-title>svg{flex:none;width:39px;height:39px;color:#e5c77e;filter:drop-shadow(0 0 7px #c79e4b66)}
+.public-relations-title h2{margin:0;color:#e5c77e;font-size:clamp(22px,5vw,29px);font-weight:900}
+.public-relations-title p{margin:6px 0 0;color:#e0e6ef;font-size:12px}
+.public-relations-badge{flex:none;padding:7px 13px;border:1px solid #b99a55;border-radius:22px;background:#293951;color:#f0d58e;font-size:12px;font-weight:800}
+.public-relations-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:17px}
+.public-relations-grid button{min-width:0;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 8px;border:1px solid #b99a55;border-radius:17px;background:linear-gradient(145deg,#243653,#192944 75%,#15233b);color:#fff;box-shadow:inset 0 1px 0 #ffffff18,0 5px 12px #0003;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.public-relations-grid button>span{width:52px;height:52px;display:grid;place-items:center;border:1px solid #d2b66f;border-radius:15px;background:linear-gradient(145deg,#344763,#263751);color:#e5c77e;box-shadow:inset 0 2px 7px #ffffff12,0 4px 10px #0003}
+.public-relations-grid button strong{color:#fff;font-size:14px;font-weight:800}
+.public-relations-grid button.active,.public-relations-grid button:active{border-color:#f0d58e;background:linear-gradient(145deg,#35445c,#22314a);transform:translateY(1px);box-shadow:0 0 0 2px #d8b96a30,inset 0 0 18px #d8b96a12}
+.public-relations-latest{padding:14px 13px 10px;border:1px solid #b99a557a;border-radius:17px;background:#1c2d4b;box-shadow:inset 0 1px 0 #ffffff0c}
+.public-relations-latest-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:11px;border-bottom:1px solid #b99a5570}
+.public-relations-latest-head h3{margin:0;color:#e5c77e;font-size:16px;font-weight:900}
+.public-relations-latest-head button{border:0;background:transparent;color:#e8d29b;font-size:11px;font-weight:800;cursor:pointer}
+.public-relations-selected{display:none}
+.public-relations-row{display:flex;align-items:flex-start;gap:11px;padding:13px 0;border-bottom:1px solid #ffffff17}
+.public-relations-row:last-child{border-bottom:0}
+.public-relations-file{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid #b99a5580;border-radius:12px;background:#263a59;color:#e5c77e}
+.public-relations-row>div{min-width:0;flex:1}
+.public-relations-row strong{display:block;color:#fff;font-size:13px;line-height:1.8}
+.public-relations-row small{display:flex;align-items:center;gap:5px;margin-top:4px;color:#e2c981;font-size:10px}
+.public-relations-row p{margin:6px 0 0;color:#c7d0dd;font-size:11px;line-height:1.9;white-space:pre-wrap}
+.public-relations-empty{display:grid;justify-items:center;gap:9px;padding:28px 8px 20px;text-align:center;color:#e5c77e}
+.public-relations-empty strong{color:#fff;font-size:14px}
+.public-relations-empty span{color:#c7d0dd;font-size:11px;line-height:1.9}
+.public-relations-footer{padding-top:16px;text-align:center;color:#d8bd78;font-size:11px;font-weight:700}
+@media(max-width:420px){.public-relations-board{padding:17px 12px 15px;border-radius:22px}.public-relations-heading{padding-bottom:15px;margin-bottom:14px}.public-relations-title>svg{width:33px;height:33px}.public-relations-badge{padding:6px 10px;font-size:10px}.public-relations-grid{gap:9px}.public-relations-grid button{min-height:104px;border-radius:15px}.public-relations-grid button>span{width:47px;height:47px}.public-relations-grid button strong{font-size:13px}.public-relations-latest{padding:12px 10px 8px}}
