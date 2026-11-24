@@ -1698,3 +1698,14 @@ html,body,#root{
  .empathy-design-reference .empathy-design-actions button{min-height:72px}
  .empathy-design-reference .empathy-design-hero h3{font-size:20px}
 }
+
+/* Keep the empathy landing screen compact and calm */
+.empathy-design-reference .empathy-illustration{height:150px;max-width:290px;margin:0 auto 2px}
+.empathy-design-reference .empathy-design-hero{padding:10px 14px 14px}
+.empathy-design-reference .empathy-design-hero h3{margin:5px 0 7px;font-size:20px}
+.empathy-design-reference .empathy-design-hero p{font-size:13px;line-height:1.7}
+.empathy-design-reference .empathy-design-actions{gap:9px;padding:10px 12px 14px}
+.empathy-design-reference .empathy-design-actions button{min-height:64px;border-radius:15px}
+.empathy-design-reference .empathy-design-actions button b{font-size:17px}
+.empathy-design-reference .empathy-request-action>svg,.empathy-design-reference .empathy-volunteer-action>svg{width:34px;height:34px}
+@media(max-width:420px){.empathy-design-reference .empathy-illustration{height:132px}}
