@@ -1616,3 +1616,5 @@ html,body,#root{
 .empathy-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:32px 12px;background:#f4f7fa;border-radius:15px;color:#708198}.empathy-empty b{color:#234769}.empathy-response{background:#f2f5f9;border-radius:10px;padding:11px}.empathy-response b{font-size:13px;color:#294c6d}.empathy-response p{font-size:13px;line-height:1.8;color:#52657b}.empathy-response small{font-size:11px;color:#8391a2}
 .empathy-message{border-radius:10px;padding:11px 13px;margin:10px 0;font-size:13px}.empathy-message.error{background:#fff0f0;color:#a33b45}.empathy-message.success{background:#edf8f1;color:#28734b}
 @media(max-width:650px){.empathy-help-types{grid-template-columns:1fr}.empathy-hero{padding:15px}.empathy-hero-top h3{font-size:18px}.empathy-card{padding:12px}.empathy-form{padding:12px}.empathy-checks{grid-template-columns:1fr}}
+
+.empathy-status{display:inline-flex;margin:5px 0 8px;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:800}.empathy-status.active{background:#fff5dc;color:#86621c}.empathy-status.done{background:#e8f6ee;color:#28734b}.empathy-status.closed{background:#edf0f4;color:#697586}
