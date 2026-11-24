@@ -44,3 +44,6 @@ using (
   and exists (select 1 from public.employee_profiles ep where ep.id=(select auth.uid()) and ep.role='vendor' and ep.is_active=true)
 )
 with check (vendor_id=(select auth.uid()));
+
+revoke update on table public.marketplace_orders from authenticated;
+grant update(status,updated_at) on table public.marketplace_orders to authenticated;
