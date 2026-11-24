@@ -76,6 +76,7 @@ export default function App() {
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<string | null>(null)
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [publicRelationsCategory, setPublicRelationsCategory] = useState('همه اطلاعیه‌ها')
+  const [classifiedCategory, setClassifiedCategory] = useState<string | null>(null)
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -651,7 +652,36 @@ export default function App() {
           </div>
           <div className="public-relations-footer">✦ روابط عمومی بیمارستان مدنی ✦</div>
         </section>}
-        {(['حقوق و کارانه','تبلیغات','خرید و فروش'] as Page[]).includes(page) && <section className="panel">
+        {page === 'خرید و فروش' && <section className="classified-board" dir="rtl">
+          <div className="classified-heading">
+            <div className="classified-title"><ShoppingCart size={35}/><div><h2>خرید و فروش کارکنان</h2><p>بازار مبادله و آگهی‌های همکاران بیمارستان مدنی</p></div></div>
+            <span className="classified-badge">ویژه کارکنان</span>
+          </div>
+          <div className="classified-intro"><strong>چه چیزی برای خرید یا فروش داری؟</strong><span>دسته موردنظرت را انتخاب کن و آگهی‌های همکاران را پیدا کن.</span></div>
+          <div className="classified-grid">
+            {[
+              ['خودرو و موتورسیکلت','🚗','آگهی خودرو، موتور و لوازم جانبی'],
+              ['لوازم خانه و آشپزخانه','🏠','مبلمان، لوازم برقی و دکوراسیون'],
+              ['موبایل و دیجیتال','📱','گوشی، تبلت، لپ‌تاپ و تجهیزات'],
+              ['پوشاک و اکسسوری','👕','لباس، کیف، کفش و زیورآلات'],
+              ['املاک و اجاره','🏢','خانه، آپارتمان، زمین و رهن و اجاره'],
+              ['کتاب و آموزش','📚','کتاب، جزوه و لوازم آموزشی'],
+              ['ورزش و سرگرمی','⚽','وسایل ورزشی، هنری و تفریحی'],
+              ['کودک و خانواده','🧸','لوازم کودک، اسباب‌بازی و سیسمونی'],
+              ['خدمات و مهارت‌ها','🧰','خدمات فنی، آموزشی و تخصصی'],
+              ['سایر آگهی‌ها','✦','مواردی که در دسته‌های بالا نیستند']
+            ].map(([label,emoji,description]) => <button type="button" className={classifiedCategory === label ? 'classified-tile active' : 'classified-tile'} key={label} onClick={() => setClassifiedCategory(label)}>
+              <span className="classified-tile-icon">{emoji}</span><span className="classified-tile-copy"><strong>{label}</strong><small>{description}</small></span><ChevronLeft className="classified-arrow" size={20}/>
+            </button>)}
+          </div>
+          {classifiedCategory && <div className="classified-selected">
+            <div><strong>{classifiedCategory}</strong><span>آگهی‌های این دسته</span></div>
+            <button type="button" onClick={() => setClassifiedCategory(null)}>بازگشت به دسته‌ها</button>
+            <div className="classified-empty"><ShoppingBag size={31}/><strong>هنوز آگهی‌ای در این دسته ثبت نشده است.</strong><span>با فعال شدن ثبت آگهی کارکنان، موارد این دسته در همین قسمت نمایش داده می‌شوند.</span></div>
+          </div>}
+          <div className="classified-footer">✦ خرید و فروش امن در جامعه همکاران مدنی ✦</div>
+        </section>}
+        {(['حقوق و کارانه','تبلیغات'] as Page[]).includes(page) && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
           <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
