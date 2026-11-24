@@ -1566,3 +1566,6 @@ html,body,#root{
 .vendor-installment-payment button,.vendor-installment-payment a{padding:7px 10px;border:0;border-radius:8px;background:#123e70;color:#fff;font-size:11px;text-decoration:none}
 .vendor-installment-payment button+button{background:#a43b48}
 @media(max-width:480px){.vendor-installment-fields{grid-template-columns:1fr 1fr}.market-vendor-card-info b{font-size:16px}}
+
+
+.market-installment-badge{display:inline-flex;align-items:center;align-self:flex-start;padding:4px 9px;border-radius:999px;background:#fff3d7;border:1px solid #e5c77f;color:#765016;font-size:10px;font-weight:900}
