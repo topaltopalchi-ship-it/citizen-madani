@@ -28,7 +28,7 @@ type Profile = {
   created_at: string
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
-type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
+type AuthMode = 'login' | 'signup' | 'verify-email' | 'recovery' | 'new-password'
 type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی'
 type ExchangeRequest = {
   id: string
@@ -105,6 +105,7 @@ export default function App() {
   const [classifiedMessage, setClassifiedMessage] = useState('')
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
+  const [emailOtp, setEmailOtp] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
   const [newPassword, setNewPassword] = useState('')
@@ -422,8 +423,18 @@ export default function App() {
           await loadProfile(data.user)
           setNotice('حساب کارمندی ساخته شد. اکنون می‌توانید وارد سامانه شوید؛ تأیید مدیر لازم نیست.')
         } else {
-          setNotice('ثبت‌نام انجام شد. پس از تأیید ایمیل، مستقیماً وارد سامانه می‌شوید و نیازی به تأیید مدیر نیست.')
+          setMode('verify-email')
+          setNotice('کد ۶ رقمی به ایمیل شما ارسال شد. کد را همین‌جا وارد کنید؛ نیازی به باز کردن لینک یا ورود به سایت دیگری نیست.')
         }
+      } else if (mode === 'verify-email') {
+        const { data, error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: emailOtp.trim(), type: 'signup' })
+        if (verifyError) throw verifyError
+        if (!data.user || !data.session) throw new Error('تأیید ایمیل انجام نشد؛ دوباره کد را بررسی کنید.')
+        const { data: verifiedProfile, error: verifiedProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
+        if (verifiedProfileError) throw verifiedProfileError
+        if (verifiedProfile?.role === 'vendor' || verifiedProfile?.role === 'welfare_manager') { await supabase.auth.signOut(); throw new Error('این ایمیل برای پنل اختصاصی ثبت شده است.') }
+        setSession(data.session); await loadProfile(data.user); setEmailOtp('')
+        setNotice('ایمیل با موفقیت تأیید شد. اکنون عکس پروفایل را بارگذاری کنید.')
       } else if (mode === 'recovery') {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
         if (authError) throw authError
@@ -447,6 +458,17 @@ export default function App() {
     } finally { setBusy(false) }
   }
 
+  const resendSignupCode = async () => {
+    if (!supabase || !email.trim() || busy) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase() })
+      if (resendError) throw resendError
+      setNotice('کد تأیید دوباره ارسال شد. پوشه هرزنامه ایمیل را هم بررسی کنید.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'ارسال دوباره کد انجام نشد.') }
+    finally { setBusy(false) }
+  }
+
   const updatePassword = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
@@ -465,21 +487,34 @@ export default function App() {
     event.preventDefault()
     if (!supabase || !session?.user || !photo) { setError('لطفاً یک عکس پروفایل انتخاب کنید.'); return }
     if (!photo.type.startsWith('image/')) { setError('فقط فایل تصویری قابل قبول است.'); return }
-    if (photo.size > 5 * 1024 * 1024) { setError('حجم عکس نباید بیشتر از ۵ مگابایت باشد.'); return }
+    if (photo.size > 10 * 1024 * 1024) { setError('حجم عکس نباید بیشتر از ۱۰ مگابایت باشد.'); return }
     setBusy(true); setError(''); setNotice('')
+    let timeoutId: number | undefined
     try {
-      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg'
-      const path = `${session.user.id}/profile-${Date.now()}.${extension}`
-      const { error: uploadError } = await supabase.storage.from('employee-profile-photos').upload(path, photo, { upsert: true, contentType: photo.type })
+      let uploadFile = photo
+      try {
+        if ('createImageBitmap' in window) {
+          const bitmap = await createImageBitmap(photo)
+          const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height))
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+          const context = canvas.getContext('2d')
+          if (context) { context.drawImage(bitmap, 0, 0, canvas.width, canvas.height); const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82)); if (blob) uploadFile = new File([blob], 'profile.jpg', { type: 'image/jpeg' }) }
+          bitmap.close()
+        }
+      } catch { /* Keep original photo if resizing is unavailable. */ }
+      const path = session.user.id + '/profile-' + Date.now() + '.jpg'
+      const uploadPromise = supabase.storage.from('employee-profile-photos').upload(path, uploadFile, { upsert: false, contentType: uploadFile.type || 'image/jpeg' })
+      const timeoutPromise = new Promise<never>((_, reject) => { timeoutId = window.setTimeout(() => reject(new Error('بارگذاری بیش از ۴۵ ثانیه طول کشید. اینترنت را بررسی کنید و دوباره تلاش کنید.')), 45000) })
+      const { error: uploadError } = await Promise.race([uploadPromise, timeoutPromise])
+      if (timeoutId) window.clearTimeout(timeoutId)
       if (uploadError) throw uploadError
-      const { error: updateError } = await supabase.from('employee_profiles').update({ avatar_path: path }).eq('id', session.user.id)
+      const { data: updatedProfile, error: updateError } = await supabase.from('employee_profiles').update({ avatar_path: path }).eq('id', session.user.id).select('id').maybeSingle()
       if (updateError) throw updateError
-      await loadProfile(session.user)
-      setPhoto(null)
-      setNotice('عکس پروفایل ذخیره شد. اکنون می‌توانید وارد سامانه شوید.')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'ذخیره عکس انجام نشد. دوباره تلاش کنید.')
-    } finally { setBusy(false) }
+      if (!updatedProfile) throw new Error('عکس بارگذاری شد اما ثبت آن در پروفایل انجام نشد. لطفاً یک بار خارج و دوباره وارد شوید یا با پشتیبانی تماس بگیرید.')
+      await loadProfile(session.user); setPhoto(null); setNotice('عکس پروفایل ذخیره شد. اکنون می‌توانید وارد سامانه شوید.')
+    } catch (err) { setError(err instanceof Error ? err.message : 'ذخیره عکس انجام نشد. دوباره تلاش کنید.') }
+    finally { if (timeoutId) window.clearTimeout(timeoutId); setBusy(false) }
   }
 
   const deleteEmployee = async (id: string, displayName: string) => {
@@ -573,7 +608,13 @@ export default function App() {
       <button className={mode === 'login' ? 'selected' : ''} onClick={() => {setMode('login');setError('');setNotice('')}}>ورود کارکنان</button>
       <button className={mode === 'signup' ? 'selected' : ''} onClick={() => {setMode('signup');setError('');setNotice('')}}>ثبت‌نام کارکنان</button>
     </div>
-    <form className="auth-form" onSubmit={submitAuth}>
+    {mode === 'verify-email' ? <form className="auth-form" onSubmit={submitAuth}>
+      <h1>تأیید ایمیل</h1><p>کد ۶ رقمی ارسال‌شده به {email} را وارد کنید. لازم نیست روی لینک سایت کلیک کنید.</p>
+      <label>کد تأیید ۶ رقمی</label><input type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} pattern="[0-9]{6}" required value={emailOtp} onChange={e => setEmailOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="۱۲۳۴۵۶"/>
+      <button className="primary-btn" disabled={busy || emailOtp.length !== 6}>{busy ? 'در حال بررسی…' : 'تأیید ایمیل و ادامه'}</button>
+      <button type="button" className="text-action" disabled={busy} onClick={() => void resendSignupCode()}>ارسال دوباره کد</button>
+      <button type="button" className="text-action" onClick={() => {setMode('signup');setEmailOtp('');setError('');setNotice('')}}>بازگشت و اصلاح ایمیل</button>
+    </form> : <form className="auth-form" onSubmit={submitAuth}>
       <h1>{mode === 'signup' ? 'ایجاد حساب کارمند' : mode === 'recovery' ? 'بازیابی رمز عبور' : 'ورود به سامانه'}</h1>
       <label>ایمیل</label><input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
       {mode !== 'recovery' && <><label>رمز عبور</label><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور"/></>}
@@ -581,7 +622,7 @@ export default function App() {
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : mode === 'signup' ? 'ثبت‌نام اولیه' : mode === 'recovery' ? 'ارسال راهنمای بازیابی' : 'ورود'}</button>
       {mode === 'login' && <button type="button" className="text-action" onClick={() => {setMode('recovery');setError('');setNotice('')}}>بازیابی رمز عبور</button>}
       {mode === 'recovery' && <button type="button" className="text-action" onClick={() => setMode('login')}>بازگشت به ورود</button>}
-    </form>
+    </form>}
     <Messages error={error} notice={notice}/>
   </AuthShell>
 
