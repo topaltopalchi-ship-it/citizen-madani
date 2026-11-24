@@ -5,7 +5,7 @@ import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import WelfareContentManager from './WelfareContentManager'
-import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, setRememberedEmail } from './lib/supabase'
+import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
@@ -107,7 +107,7 @@ export default function App() {
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState(() => getRememberedEmail())
   const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(true)
+  const [rememberMe, setRememberMe] = useState(() => getRememberSession())
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -569,8 +569,8 @@ export default function App() {
     <AuthHeader/>
     <form className="auth-form" onSubmit={updatePassword}>
       <h1>تعیین رمز عبور جدید</h1><label>رمز عبور جدید</label>
-      <input type="password" minLength={8} required autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="حداقل ۸ کاراکتر"/>
-      <label>تکرار رمز عبور جدید</label><input type="password" minLength={8} required autoComplete="new-password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} placeholder="رمز عبور را دوباره وارد کنید"/>
+      <input type="password" name="new-password" minLength={8} required autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="حداقل ۸ کاراکتر"/>
+      <label>تکرار رمز عبور جدید</label><input type="password" name="confirm-new-password" minLength={8} required autoComplete="new-password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} placeholder="رمز عبور را دوباره وارد کنید"/>
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : 'ذخیره رمز عبور'}</button>
     </form>
     <Messages error={error} notice={notice}/>
@@ -599,8 +599,8 @@ export default function App() {
     </div>
     <form className="auth-form" onSubmit={submitAuth}>
       <h1>{mode === 'signup' ? 'ایجاد حساب کارمند' : mode === 'recovery' ? 'بازیابی رمز عبور' : 'ورود به سامانه'}</h1>
-      <label>ایمیل</label><input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
-      {mode !== 'recovery' && <><label>رمز عبور</label><input type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور"/></>}
+      <label>ایمیل</label><input type="email" name="username" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
+      {mode !== 'recovery' && <><label>رمز عبور</label><input type="password" name="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="رمز عبور"/></>}
       {mode === 'login' && <label className="remember-option"><input type="checkbox" checked={rememberMe} onChange={e => { const checked=e.target.checked; setRememberMe(checked); if(!checked) setRememberedEmail('') }}/> مرا به خاطر بسپار</label>}
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : mode === 'signup' ? 'ثبت‌نام و ورود' : mode === 'recovery' ? 'ارسال راهنمای بازیابی' : 'ورود'}</button>
       {mode === 'login' && <button type="button" className="text-action" onClick={() => {setMode('recovery');setError('');setNotice('')}}>بازیابی رمز عبور</button>}
