@@ -41,6 +41,19 @@ export default function WelfareContentManager(){
   else{setNotice(next?'مطلب منتشر شد.':'مطلب از دید کارکنان پنهان شد.');await load()}
   setBusy(false)
  }
+ const edit=async(item:ContentItem)=>{
+  if(!supabase)return
+  const nextTitle=window.prompt('عنوان مطلب را ویرایش کنید:',item.title)
+  if(nextTitle===null)return
+  const nextBody=window.prompt('متن مطلب را ویرایش کنید:',item.body)
+  if(nextBody===null)return
+  if(!nextTitle.trim()||!nextBody.trim()){setError('عنوان و متن مطلب نمی‌توانند خالی باشند.');return}
+  setBusy(true);setError('');setNotice('')
+  const {error}=await supabase.from('announcements').update({title:nextTitle.trim(),body:nextBody.trim()}).eq('id',item.id)
+  if(error)setError('ویرایش مطلب انجام نشد: '+error.message)
+  else{setNotice('مطلب ویرایش شد.');await load()}
+  setBusy(false)
+ }
  const remove=async(item:ContentItem)=>{
   if(!supabase||!window.confirm('این مطلب برای همیشه حذف شود؟'))return
   setBusy(true);setError('')
@@ -62,6 +75,7 @@ export default function WelfareContentManager(){
   <h3>مطالب ثبت‌شده ({items.length})</h3>
   {items.length===0?<p>هنوز مطلبی ثبت نشده است.</p>:items.map(item=><article className="welfare-content-row" key={item.id}>
    <div><small>{item.category} · {item.priority==='important'?'مهم':'عادی'} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</small><strong>{item.title}</strong><p>{item.body}</p><span>{item.is_published?'منتشرشده':'پیش‌نویس / پنهان'}</span></div>
+   <button type="button" disabled={busy} onClick={()=>void edit(item)} title="ویرایش مطلب">ویرایش</button>
    <button type="button" disabled={busy} onClick={()=>void toggle(item)} title={item.is_published?'پنهان‌کردن':'انتشار'}>{item.is_published?<EyeOff size={17}/>:<Eye size={17}/>}</button>
    <button type="button" disabled={busy} onClick={()=>void remove(item)} title="حذف"><Trash2 size={17}/></button>
   </article>)}
