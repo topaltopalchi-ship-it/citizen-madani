@@ -6,13 +6,15 @@ const rememberKey = 'madani-remember-session'
 const authStorageKey = 'madani-auth-session'
 
 const authStorage = {
-  getItem: (key: string) => {
-    const storage = localStorage.getItem(rememberKey) === 'true' ? localStorage : sessionStorage
-    return storage.getItem(key)
-  },
+  getItem: (key: string) => localStorage.getItem(key) ?? sessionStorage.getItem(key),
   setItem: (key: string, value: string) => {
-    const storage = localStorage.getItem(rememberKey) === 'true' ? localStorage : sessionStorage
-    storage.setItem(key, value)
+    if (localStorage.getItem(rememberKey) === 'true') {
+      sessionStorage.removeItem(key)
+      localStorage.setItem(key, value)
+    } else {
+      localStorage.removeItem(key)
+      sessionStorage.setItem(key, value)
+    }
   },
   removeItem: (key: string) => {
     localStorage.removeItem(key)
@@ -29,6 +31,19 @@ export function setRememberSession(remember: boolean) {
 export function clearRememberedSession() {
   localStorage.removeItem(authStorageKey)
   sessionStorage.removeItem(authStorageKey)
+}
+
+const rememberedEmailKey = 'madani-remembered-email'
+
+export function getRememberedEmail() {
+  try { return localStorage.getItem(rememberedEmailKey) || '' } catch { return '' }
+}
+
+export function setRememberedEmail(email: string) {
+  try {
+    if (email) localStorage.setItem(rememberedEmailKey, email)
+    else localStorage.removeItem(rememberedEmailKey)
+  } catch { /* Browser storage may be unavailable; password-manager autofill remains available. */ }
 }
 
 export const supabase = url && publishableKey
