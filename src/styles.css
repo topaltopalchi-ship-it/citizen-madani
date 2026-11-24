@@ -1307,3 +1307,5 @@ html,body,#root{
 .vendor-order-item label{font-size:12px;font-weight:800;color:#ffe3a0}
 .vendor-order-item select{width:100%;padding:10px;border:1px solid #d8bd7f;border-radius:10px;background:#fff;color:#09264c;font:inherit}
 .vendor-order-call{display:inline-flex;width:fit-content;color:#ffe3a0;font-weight:900;text-decoration:underline;direction:ltr}
+
+.market-orders-title>div{display:flex;align-items:center;gap:8px}
