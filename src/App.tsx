@@ -45,6 +45,7 @@ type Announcement = { id: string; title: string; body: string; category: string;
 type PortalSettings = { app_name: string; app_tagline: string; welcome_title: string; welcome_message: string }
 type MarketVendor = { user_id:string; shop_name:string; description:string|null; contact_phone:string|null; workplace:string|null; cover_image_path:string|null; booth_number:number|null; category:string|null }
 type MarketProduct = { id:string; vendor_id:string; title:string; description:string|null; price:number|null; image_path:string|null; is_available:boolean; created_at:string }
+type MarketOrder = { id:string; buyer_id:string; vendor_id:string; product_id:string|null; product_title:string; quantity:number; unit_price:number|null; total_price:number|null; buyer_name:string; buyer_phone:string; delivery_method:string; delivery_note:string; status:string; created_at:string }
 type ClassifiedAd = { id:string; employee_id:string; seller_name:string; title:string; category:string; description:string; price:number|null; contact_phone:string|null; created_at:string }
 
 const navItems: { label: Page; icon: typeof Home }[] = [
@@ -80,6 +81,16 @@ export default function App() {
   const [marketVendors, setMarketVendors] = useState<MarketVendor[]>([])
   const [marketProducts, setMarketProducts] = useState<MarketProduct[]>([])
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<string | null>(null)
+  const [selectedMarketProduct, setSelectedMarketProduct] = useState<MarketProduct | null>(null)
+  const [marketOrderQuantity, setMarketOrderQuantity] = useState(1)
+  const [marketBuyerPhone, setMarketBuyerPhone] = useState('')
+  const [marketDeliveryMethod, setMarketDeliveryMethod] = useState('تحویل حضوری در بیمارستان مدنی')
+  const [marketDeliveryNote, setMarketDeliveryNote] = useState('')
+  const [marketOrderBusy, setMarketOrderBusy] = useState(false)
+  const [marketOrderError, setMarketOrderError] = useState('')
+  const [marketOrderMessage, setMarketOrderMessage] = useState('')
+  const [myMarketOrders, setMyMarketOrders] = useState<MarketOrder[]>([])
+  const [showMyMarketOrders, setShowMyMarketOrders] = useState(false)
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [publicRelationsCategory, setPublicRelationsCategory] = useState('همه اطلاعیه‌ها')
   const [classifiedCategory, setClassifiedCategory] = useState<string | null>(null)
@@ -111,6 +122,31 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
+  const placeMarketOrder = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!supabase || !session?.user || !profile?.is_active || !selectedMarketProduct) return
+    const phone = marketBuyerPhone.trim()
+    if (!/^[+0-9۰-۹٠-٩][0-9۰-۹٠-٩\\s()-]{7,19}$/.test(phone)) { setMarketOrderError('شماره تماس معتبر وارد کنید.'); return }
+    setMarketOrderBusy(true); setMarketOrderError(''); setMarketOrderMessage('')
+    const p = selectedMarketProduct
+    const total = p.price === null ? null : Number(p.price) * marketOrderQuantity
+    const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:total,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim()}).select('id').single()
+    if (error || !data) setMarketOrderError('ثبت سفارش انجام نشد: '+(error?.message || 'خطای نامشخص'))
+    else {
+      setMarketOrderMessage('سفارش شما ثبت شد. غرفه‌دار پس از بررسی با شما هماهنگ می‌کند.')
+      setSelectedMarketProduct(null); setMarketOrderQuantity(1); setMarketDeliveryNote('')
+      const {data:orders}=await supabase.from('marketplace_orders').select('*').eq('buyer_id',session.user.id).order('created_at',{ascending:false})
+      setMyMarketOrders((orders||[]) as MarketOrder[]); setShowMyMarketOrders(true)
+    }
+    setMarketOrderBusy(false)
+  }
+
+  const loadMyMarketOrders = async () => {
+    if (!supabase || !session?.user) return
+    const {data,error}=await supabase.from('marketplace_orders').select('*').eq('buyer_id',session.user.id).order('created_at',{ascending:false})
+    if(error) setMarketOrderError('دریافت سفارش‌ها انجام نشد: '+error.message)
+    else {setMyMarketOrders((data||[]) as MarketOrder[]);setShowMyMarketOrders(true)}
+  }
   const submitClassifiedAd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!supabase || !session?.user || !profile?.is_active) return
@@ -742,9 +778,13 @@ export default function App() {
               </div>
               <div className="vendor-store-actions"><span><Phone size={17}/> {v?.contact_phone ? <a className="vendor-phone-link" href={`tel:${v.contact_phone}`} dir="ltr" aria-label={`تماس با ${v.shop_name || 'غرفه'}`}>{v.contact_phone}</a> : 'شماره تماس ثبت نشده'}</span><span><MapPin size={17}/> {v?.workplace || 'محل فعالیت ثبت نشده'}</span></div>
               <div className="vendor-products-heading"><div><Package size={23}/><h3>محصولات غرفه ({products.length})</h3></div><span>محصولات ثبت‌شده توسط غرفه‌دار</span></div>
-              {products.length ? <div className="vendor-empty-products">{products.map(p => <article className="vendor-empty-product market-real-product" key={p.id}>{p.image_path ? <img src={supabase?.storage.from('vendor-assets').getPublicUrl(p.image_path).data.publicUrl} alt={p.title}/> : <ImagePlus size={35}/>}<strong>{p.title}</strong>{p.description && <small>{p.description}</small>}{p.price !== null && <b>{Number(p.price).toLocaleString('fa-IR')} تومان</b>}</article>)}</div> : <div className="market-empty-public">هنوز محصولی برای این غرفه ثبت نشده است.</div>}
+              {products.length ? <div className="vendor-empty-products">{products.map(p => <article className="vendor-empty-product market-real-product" key={p.id}>{p.image_path ? <img src={supabase?.storage.from('vendor-assets').getPublicUrl(p.image_path).data.publicUrl} alt={p.title}/> : <ImagePlus size={35}/>}<strong>{p.title}</strong>{p.description && <small>{p.description}</small>}{p.price !== null && <b>{Number(p.price).toLocaleString('fa-IR')} تومان</b>}<button type="button" className="market-order-button" disabled={!p.is_available} onClick={()=>{setSelectedMarketProduct(p);setMarketOrderQuantity(1);setMarketBuyerPhone('');setMarketOrderError('');setMarketOrderMessage('')}}>{p.is_available?'ثبت سفارش':'ناموجود'}</button></article>)}</div> : <div className="market-empty-public">هنوز محصولی برای این غرفه ثبت نشده است.</div>}
               <div className="vendor-store-footer"><span>خرید مطمئن</span><span>ارسال سریع</span><span>پشتیبانی آنلاین</span></div>
-            </section> })()}
+                           <div className="market-order-actions"><button type="button" onClick={()=>void loadMyMarketOrders()}>سفارش‌های من</button></div>
+               {showMyMarketOrders && <section className="market-orders-panel"><div className="market-orders-title"><h3>پیگیری سفارش‌های من</h3><button type="button" onClick={()=>setShowMyMarketOrders(false)}>بستن</button></div>{myMarketOrders.length ? myMarketOrders.map(o=><article className="market-order-row" key={o.id}><strong>{o.product_title}</strong><span>تعداد: {o.quantity} · {o.total_price===null?'قیمت توافقی':Number(o.total_price).toLocaleString('fa-IR')+' تومان'}</span><span>وضعیت: {({pending:'در انتظار تأیید',accepted:'تأیید شده',rejected:'رد شده',preparing:'در حال آماده‌سازی',ready:'آماده تحویل',completed:'تحویل شده',cancelled:'لغو شده'} as Record<string,string>)[o.status] || o.status}</span><small>{new Date(o.created_at).toLocaleString('fa-IR')}</small></article>) : <p>هنوز سفارشی ثبت نکرده‌اید.</p>}</section>}
+               {selectedMarketProduct && <div className="market-order-backdrop" role="presentation" onClick={()=>setSelectedMarketProduct(null)}><section className="market-order-dialog" role="dialog" aria-modal="true" aria-label="ثبت سفارش محصول" onClick={e=>e.stopPropagation()}><button type="button" className="market-order-close" onClick={()=>setSelectedMarketProduct(null)}>×</button><h3>ثبت سفارش · {selectedMarketProduct.title}</h3><p>{selectedMarketProduct.price===null?'قیمت با غرفه‌دار هماهنگ می‌شود':Number(selectedMarketProduct.price).toLocaleString('fa-IR')+' تومان'}</p><form onSubmit={placeMarketOrder}><label>تعداد</label><input type="number" min="1" max="999" value={marketOrderQuantity} onChange={e=>setMarketOrderQuantity(Math.max(1,Math.min(999,Number(e.target.value)||1)))} required/><label>شماره تماس شما</label><input type="tel" dir="ltr" value={marketBuyerPhone} onChange={e=>setMarketBuyerPhone(e.target.value)} placeholder="09…" required/><label>روش دریافت</label><select value={marketDeliveryMethod} onChange={e=>setMarketDeliveryMethod(e.target.value)}><option>تحویل حضوری در بیمارستان مدنی</option><option>هماهنگی مستقیم با غرفه‌دار</option></select><label>توضیحات سفارش (اختیاری)</label><textarea rows={3} value={marketDeliveryNote} onChange={e=>setMarketDeliveryNote(e.target.value)} placeholder="زمان مناسب تحویل یا توضیحات دیگر"/>{selectedMarketProduct.price!==null && <strong>مبلغ کل: {(Number(selectedMarketProduct.price)*marketOrderQuantity).toLocaleString('fa-IR')} تومان</strong>}{marketOrderError&&<p className="market-order-error">{marketOrderError}</p>}<button type="submit" disabled={marketOrderBusy}>{marketOrderBusy?'در حال ثبت سفارش…':'تأیید و ثبت سفارش'}</button></form></section></div>}
+               {marketOrderMessage && <p className="market-order-success">{marketOrderMessage}</p>}
+             </section> })()}
           </>}
         </section>}
         {page === 'امور رفاهی' && <section className="welfare-page" dir="rtl">
