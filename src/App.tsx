@@ -8,7 +8,7 @@ import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
-  Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag,
+  Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag, Phone, MapPin,
   Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2,
 } from 'lucide-react'
 
@@ -579,7 +579,7 @@ export default function App() {
           {marketCategory && <>
             <div className="market-selection"><strong>{marketCategory}</strong><span>غرفه‌های این دسته</span><button type="button" onClick={() => {setMarketCategory(null);setSelectedMarketBooth(null)}}>بازگشت به دسته‌ها</button></div>
             {selectedMarketBooth === null ? <section className="market-booths">
-              <div className="market-booths-heading"><div><h3>{isAdmin ? 'مدیریت غرفه‌های ثبت‌شده' : 'غرفه‌های بازارچه'}</h3><p>اطلاعات و تصاویر مستقیماً از پنل غرفه‌دار دریافت می‌شوند.</p></div><strong>{marketVendors.filter(v => marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).length} غرفه</strong></div>
+              <div className="market-booths-heading"><div><h3>{isAdmin ? 'مدیریت غرفه‌های ثبت‌شده' : 'غرفه‌های بازارچه'}</h3><p>اطلاعات و تصاویر مستقیماً از پنل غرفه‌دار دریافت می‌شوند.</p></div><strong>{marketVendors.filter(v => !marketCategory || marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).length} غرفه</strong></div>
               {marketVendors.filter(v => marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).length ? <div className="market-booth-grid">{marketVendors.filter(v => marketCategory === 'همه دسته‌ها' || !v.category || v.category === marketCategory).map(v => <button type="button" className="market-booth-live" key={v.user_id} onClick={() => setSelectedMarketBooth(v.user_id)}>
                 {v.cover_image_path ? <img className="market-booth-cover" src={supabase?.storage.from('vendor-assets').getPublicUrl(v.cover_image_path).data.publicUrl} alt={v.shop_name}/> : <span className="market-booth-symbol"><Store size={30}/></span>}
                 <span className="market-booth-number">{v.booth_number ? 'غرفه '+v.booth_number : 'غرفه فعال'}</span><strong>{v.shop_name || 'بدون نام'}</strong><small>{v.category || 'دسته‌بندی نشده'} · {marketProducts.filter(p => p.vendor_id === v.user_id).length} محصول</small>
