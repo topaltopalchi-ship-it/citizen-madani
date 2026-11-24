@@ -129,17 +129,19 @@ export default function App() {
     const phone = marketBuyerPhone.trim()
     if (!/^[+0-9۰-۹٠-٩][0-9۰-۹٠-٩\s()-]{7,19}$/.test(phone)) { setMarketOrderError('شماره تماس معتبر وارد کنید.'); return }
     setMarketOrderBusy(true); setMarketOrderError(''); setMarketOrderMessage('')
-    const p = selectedMarketProduct
-    const total = p.price === null ? null : Number(p.price) * marketOrderQuantity
-    const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:total,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim()}).select('id').single()
-    if (error || !data) setMarketOrderError('ثبت سفارش انجام نشد: '+(error?.message || 'خطای نامشخص'))
-    else {
+    try {
+      const p = selectedMarketProduct
+      const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:p.price===null?null:Number(p.price)*marketOrderQuantity,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim()}).select('id').single()
+      if (error || !data) { setMarketOrderError('ثبت سفارش انجام نشد: '+(error?.message || 'خطای نامشخص')); return }
       setMarketOrderMessage('سفارش شما ثبت شد. غرفه‌دار پس از بررسی با شما هماهنگ می‌کند.')
       setSelectedMarketProduct(null); setMarketOrderQuantity(1); setMarketDeliveryNote('')
       const {data:orders}=await supabase.from('marketplace_orders').select('*').eq('buyer_id',session.user.id).order('created_at',{ascending:false})
       setMyMarketOrders((orders||[]) as MarketOrder[]); setShowMyMarketOrders(true)
+    } catch (e) {
+      setMarketOrderError('ارتباط با سامانه سفارش برقرار نشد. اینترنت را بررسی و دوباره تلاش کنید.')
+    } finally {
+      setMarketOrderBusy(false)
     }
-    setMarketOrderBusy(false)
   }
 
   const loadMyMarketOrders = async () => {
