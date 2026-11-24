@@ -64,6 +64,8 @@ export default function App() {
   const [page, setPage] = useState<Page>('خانه')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
   const [complaintText, setComplaintText] = useState('')
+  const [complaintSending, setComplaintSending] = useState(false)
+  const [complaintSent, setComplaintSent] = useState(false)
   const [complaintRecording, setComplaintRecording] = useState(false)
   const [complaintAudioUrl, setComplaintAudioUrl] = useState('')
   const [complaintError, setComplaintError] = useState('')
@@ -143,6 +145,23 @@ export default function App() {
 
   const stopComplaintRecording = () => {
     if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
+  }
+
+  const submitTextComplaint = async () => {
+    const message = complaintText.trim()
+    if (!supabase || !session?.user || !message || complaintSending) return
+    setComplaintSending(true)
+    setComplaintError('')
+    try {
+      const { error: submitError } = await supabase.from('employee_complaints').insert({ employee_id: session.user.id, message })
+      if (submitError) throw submitError
+      setComplaintText('')
+      setComplaintSent(true)
+    } catch (err) {
+      setComplaintError(err instanceof Error ? err.message : 'ارسال پیام انجام نشد. لطفاً دوباره تلاش کنید.')
+    } finally {
+      setComplaintSending(false)
+    }
   }
 
   useEffect(() => () => {
@@ -538,9 +557,20 @@ export default function App() {
             </button>
           </div>
           {complaintMode === 'text' && <div className="complaint-editor">
-            <label htmlFor="complaint-message">متن درد دل یا پیشنهاد شما</label>
-            <textarea id="complaint-message" autoFocus value={complaintText} onChange={event => setComplaintText(event.target.value)} rows={6} placeholder="پیام خود را اینجا بنویسید..."/>
-            <p>برای تایپ، داخل کادر بالا لمس کنید تا صفحه‌کلید باز شود.</p>
+            {complaintSent ? <div className="complaint-sent" role="status">
+              <CheckCircle2 size={42}/>
+              <strong>درد دل شما با موفقیت ارسال شد.</strong>
+              <span>پیام شما برای بررسی ثبت شد.</span>
+              <button type="button" className="complaint-record-btn" onClick={() => { setComplaintSent(false); setComplaintText(''); setComplaintError('') }}>ثبت پیام جدید</button>
+            </div> : <>
+              <label htmlFor="complaint-message">متن درد دل یا پیشنهاد شما</label>
+              <textarea id="complaint-message" autoFocus value={complaintText} onChange={event => setComplaintText(event.target.value)} rows={6} placeholder="پیام خود را اینجا بنویسید..."/>
+              <p>برای تایپ، داخل کادر بالا لمس کنید تا صفحه‌کلید باز شود.</p>
+              <button type="button" className="complaint-record-btn complaint-send-btn" disabled={complaintSending || !complaintText.trim()} onClick={() => void submitTextComplaint()}>
+                {complaintSending ? 'در حال ارسال…' : 'ارسال پیام'} <ChevronLeft size={19}/>
+              </button>
+              {complaintError && <p className="complaint-error" role="alert">{complaintError}</p>}
+            </>}
           </div>}
           {complaintMode === 'audio' && <div className="complaint-editor">
             <strong>ضبط پیام صوتی</strong>
