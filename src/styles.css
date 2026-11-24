@@ -1492,3 +1492,51 @@ html,body,#root{
     font-size: 16px;
   }
 }
+
+
+/* Compact marketplace order dialog on phones: keep clear of app header and bottom navigation */
+@media (max-width: 600px) {
+  .market-order-backdrop {
+    align-items: center !important;
+    padding-top: max(76px, calc(env(safe-area-inset-top) + 64px)) !important;
+    padding-bottom: max(92px, calc(env(safe-area-inset-bottom) + 78px)) !important;
+  }
+  .market-order-dialog {
+    max-height: min(74dvh, calc(100dvh - 180px)) !important;
+    padding: 12px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  .market-order-dialog h3 {
+    margin-top: 0;
+    margin-bottom: 5px;
+    font-size: 18px;
+    line-height: 1.55;
+  }
+  .market-order-dialog > p {
+    margin: 5px 0 8px;
+    font-size: 14px;
+  }
+  .market-order-dialog form {
+    gap: 6px;
+  }
+  .market-order-dialog label {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .market-order-dialog input,
+  .market-order-dialog select {
+    min-height: 42px;
+    padding: 8px 10px !important;
+  }
+  .market-order-dialog textarea {
+    min-height: 68px;
+    max-height: 90px;
+    padding: 8px 10px !important;
+  }
+  .market-order-dialog form > button {
+    min-height: 44px;
+    margin-top: 3px;
+    padding: 9px !important;
+  }
+}
