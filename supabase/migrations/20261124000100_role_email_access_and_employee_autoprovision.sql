@@ -98,3 +98,8 @@ update public.employee_profiles set is_active=true where role='employee' and is_
 insert into public.role_email_access(email,role,is_active,booth_number,category)
 values('madanirefah@gmail.com','welfare_manager',true,null,'')
 on conflict(email) do update set role=excluded.role,is_active=true,booth_number=null,category='',updated_at=now();
+
+revoke all on function public.sync_role_email_access() from public, anon, authenticated;
+revoke all on function public.handle_new_citizen_user() from public, anon, authenticated;
+revoke all on function public.is_citizen_admin() from public, anon;
+grant execute on function public.is_citizen_admin() to authenticated;
