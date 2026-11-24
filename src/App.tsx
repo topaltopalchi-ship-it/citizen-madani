@@ -403,27 +403,27 @@ export default function App() {
     setBusy(true); setError(''); setNotice('')
     try {
       if (mode === 'signup') {
-        const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
-          password,
-          options: { data: { display_name: email.trim().split('@')[0] } },
+        const normalizedEmail = email.trim().toLowerCase()
+        const { data: registration, error: registrationError } = await supabase.functions.invoke('employee-signup-no-email', {
+          body: { email: normalizedEmail, password },
         })
-        if (authError) throw authError
-        if (data.session && data.user) {
-          const { data: createdProfile, error: createdProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
-          if (createdProfileError) throw createdProfileError
-          if (createdProfile?.role === 'vendor' || createdProfile?.role === 'welfare_manager') {
-            await supabase.auth.signOut()
-            setSession(null)
-            setError('این ایمیل برای یک پنل اختصاصی ثبت شده است. لطفاً از پنل مربوط به همان نقش وارد شوید.')
-            return
-          }
-          setSession(data.session)
-          await loadProfile(data.user)
-          setNotice('حساب کارمندی ساخته شد. اکنون می‌توانید وارد سامانه شوید؛ تأیید مدیر لازم نیست.')
-        } else {
-          throw new Error('حساب ساخته شد، اما تأیید ایمیل در Supabase هنوز فعال است. مدیر سامانه باید Confirm email را خاموش کند تا کاربر بدون تأیید وارد شود.')
+        if (registrationError) throw new Error('ارتباط با سرویس ثبت‌نام برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.')
+        if (registration?.error) throw new Error(registration.error)
+        const { data, error: loginError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
+        if (loginError || !data.user || !data.session) {
+          throw new Error('حساب ساخته شد، اما ورود خودکار انجام نشد. به صفحه ورود بروید و با همین ایمیل و رمز وارد شوید.')
         }
+        const { data: createdProfile, error: createdProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
+        if (createdProfileError) throw createdProfileError
+        if (createdProfile?.role === 'vendor' || createdProfile?.role === 'welfare_manager') {
+          await supabase.auth.signOut()
+          setSession(null)
+          setError('این ایمیل برای یک پنل اختصاصی ثبت شده است. لطفاً از پنل مربوط به همان نقش وارد شوید.')
+          return
+        }
+        setSession(data.session)
+        await loadProfile(data.user)
+        setNotice('حساب شما ساخته شد و وارد سامانه شدید. نیازی به تأیید ایمیل نیست.')
       } else if (mode === 'recovery') {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
         if (authError) throw authError
