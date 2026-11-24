@@ -127,7 +127,7 @@ export default function App() {
     event.preventDefault()
     if (!supabase || !session?.user || !profile?.is_active || !selectedMarketProduct) return
     const phone = marketBuyerPhone.trim()
-    if (!/^[+0-9۰-۹٠-٩][0-9۰-۹٠-٩\\s()-]{7,19}$/.test(phone)) { setMarketOrderError('شماره تماس معتبر وارد کنید.'); return }
+    if (!/^[+0-9۰-۹٠-٩][0-9۰-۹٠-٩\s()-]{7,19}$/.test(phone)) { setMarketOrderError('شماره تماس معتبر وارد کنید.'); return }
     setMarketOrderBusy(true); setMarketOrderError(''); setMarketOrderMessage('')
     const p = selectedMarketProduct
     const total = p.price === null ? null : Number(p.price) * marketOrderQuantity
