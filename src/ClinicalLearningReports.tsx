@@ -116,9 +116,9 @@ export default function ClinicalLearningReports({ userId, role }: { userId: stri
     </div>
 
     <div className="clinical-feature-grid">
-      <div><AlertTriangle/><strong>ثبت خطای پزشکی یا پرستاری</strong><span>شرح اتفاق، عوامل مؤثر و اقدام اصلاحی</span></div>
-      <div><Lightbulb/><strong>ثبت تجربه موفق</strong><span>روش‌های مؤثر و تجربه‌های قابل انتقال</span></div>
-      <div><GraduationCap/><strong>درس‌آموخته‌های همکاران</strong><span>مطالعه تجربه‌های تأییدشده</span></div>
+      <button type="button" onClick={() => { setReportType('medical_error'); setMode('form'); setError(''); setNotice('') }}><AlertTriangle/><strong>ثبت خطای پزشکی یا پرستاری</strong><span>شرح اتفاق، عوامل مؤثر و اقدام اصلاحی</span></button>
+      <button type="button" onClick={() => { setReportType('successful_experience'); setMode('form'); setError(''); setNotice('') }}><Lightbulb/><strong>ثبت تجربه موفق</strong><span>روش‌های مؤثر و تجربه‌های قابل انتقال</span></button>
+      <button type="button" onClick={() => { setMode('list'); setFilter('all'); setError(''); setNotice('') }}><GraduationCap/><strong>درس‌آموخته‌های همکاران</strong><span>مطالعه تجربه‌های تأییدشده</span></button>
     </div>
 
     {error && <div className="clinical-alert error">{error}</div>}
