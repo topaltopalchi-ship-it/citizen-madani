@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { ImagePlus, Trash2, Upload, Percent, MapPin, Phone, FileText } from 'lucide-react'
 
@@ -39,7 +40,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
 
   const imageUrl = (path: string) => supabase?.storage.from(bucket).getPublicUrl(path).data.publicUrl || ''
 
-  const add = async (event: React.FormEvent) => {
+  const add = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !image) { setError('لطفاً تصویر قرارداد را انتخاب کنید.'); return }
     if (!image.type.startsWith('image/') || image.size > 5 * 1024 * 1024) { setError('تصویر باید معتبر و حداکثر ۵ مگابایت باشد.'); return }
@@ -52,7 +53,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
       if (uploadError) throw uploadError
       const { error: insertError } = await supabase.from('welfare_contracts').insert({
         category: selectedCategory, title: title.trim(), description: description.trim(),
-        discount_text: discount.trim(), image_path: path,
+        discount_text: discount.trim(), image_path: path, created_by: (await supabase.auth.getUser()).data.user?.id,
       })
       if (insertError) throw insertError
       setTitle(''); setDescription(''); setDiscount(''); setImage(null)
@@ -90,7 +91,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
       <input value={discount} onChange={e => setDiscount(e.target.value)} required placeholder="مثلاً ۳۰٪ تخفیف ویژه کارکنان"/>
       <label className="welfare-upload-label"><Upload size={17}/> تصویر قرارداد / مجموعه</label>
       <label className="welfare-image-picker"><ImagePlus size={24}/><span>{image ? image.name : 'برای انتخاب تصویر لمس کنید'}</span><small>JPG، PNG یا WEBP · حداکثر ۵ مگابایت</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} required/></label>
-      {image && <img className="welfare-upload-preview" src={URL.createObjectURL(image)} alt="پیش‌نمایش تصویر قرارداد"/>}
+      {image && <small className="welfare-selected-image">تصویر انتخاب‌شده: {image.name}</small>}
       <button type="submit" disabled={busy}><Upload size={17}/>{busy ? 'در حال ذخیره…' : 'ثبت و انتشار قرارداد'}</button>
       {error && <p className="welfare-form-error">{error}</p>}{notice && <p className="welfare-form-notice">{notice}</p>}
     </form>}
