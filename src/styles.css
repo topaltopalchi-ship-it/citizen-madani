@@ -1027,3 +1027,37 @@ html,body,#root{
 .complaint-record-btn .record-dot{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
 .complaint-audio-preview{display:block;width:100%;margin-top:16px}
 .complaint-editor .complaint-error{color:#ffc0c0;font-weight:700}
+
+
+/* Welfare contract image cards and manager publishing form */
+.welfare-contract-list{width:100%}
+.welfare-contracts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.welfare-contract-card{overflow:hidden;border:1px solid #c8e1f3;border-radius:20px;background:#fff;box-shadow:0 8px 20px #174b7b12;color:#123b60}
+.welfare-contract-card>img{display:block;width:100%;height:175px;object-fit:cover;background:#e7f4fc}
+.welfare-contract-card-body{padding:15px}
+.welfare-contract-category{display:inline-block;padding:5px 10px;border-radius:20px;background:#e8f6ff;color:#0872b2;font-size:10px;font-weight:800}
+.welfare-contract-card h4{margin:10px 0;color:#123b60;font-size:16px}
+.welfare-contract-card p{margin:12px 0 0;color:#587894;font-size:12px;line-height:2;white-space:pre-wrap}
+.welfare-discount{display:flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:8px 12px;border-radius:12px;background:linear-gradient(120deg,#087fc4,#07549b);color:#fff;font-size:13px}
+.welfare-manager-content{display:grid;gap:18px;margin-top:18px}
+.welfare-contract-form{display:grid;gap:10px;padding:18px;border:1px solid #c8e1f3;border-radius:18px;background:linear-gradient(145deg,#fff,#eef8ff);color:#123b60}
+.welfare-contract-form h3,.welfare-manager-contracts h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:#123f68;font-size:16px}
+.welfare-contract-form label{font-size:12px;font-weight:800;color:#315d7e}
+.welfare-contract-form input,.welfare-contract-form select,.welfare-contract-form textarea{width:100%;padding:12px;border:1px solid #c8ddeb;border-radius:12px;background:#fff;color:#173d5d;outline:none}
+.welfare-contract-form textarea{resize:vertical;line-height:1.9}
+.welfare-image-picker{display:grid;justify-items:center;gap:8px;padding:18px;border:1px dashed #65b5df;border-radius:15px;background:#f3faff;color:#0874b3;cursor:pointer;text-align:center}
+.welfare-image-picker input{display:none}
+.welfare-image-picker small,.welfare-selected-image{color:#64829c;font-size:11px}
+.welfare-contract-form>button{display:flex;justify-content:center;align-items:center;gap:8px;padding:13px;border:0;border-radius:13px;background:linear-gradient(120deg,#087fc4,#07549b);color:#fff;font-weight:900}
+.welfare-contract-form>button:disabled{opacity:.6}
+.welfare-form-error,.welfare-form-notice{margin:3px 0;padding:10px;border-radius:10px;font-size:12px}
+.welfare-form-error{background:#fff0f0;color:#a72b35}.welfare-form-notice{background:#eaf8f0;color:#20734a}
+.welfare-manager-contracts{padding:16px;border:1px solid #d7e8f5;border-radius:17px;background:#fff}
+.welfare-manager-contracts>p{font-size:12px;color:#64829c}
+.welfare-manager-contract-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #edf3f8}
+.welfare-manager-contract-row img{width:62px;height:55px;object-fit:cover;border-radius:10px}
+.welfare-manager-contract-row>div{display:grid;gap:5px;flex:1;min-width:0}
+.welfare-manager-contract-row strong{font-size:12px;color:#173d5d}
+.welfare-manager-contract-row small{font-size:10px;color:#64829c}
+.welfare-manager-contract-row button{display:grid;place-items:center;width:36px;height:36px;border:1px solid #f0c9cc;border-radius:10px;background:#fff5f5;color:#b3333d}
+@media(max-width:520px){.welfare-contracts-grid{grid-template-columns:1fr}.welfare-contract-card>img{height:190px}}
