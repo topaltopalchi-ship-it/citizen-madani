@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { AlertTriangle, BookOpenCheck, CheckCircle2, ClipboardList, GraduationCap, Lightbulb, PlusCircle, RefreshCw, ShieldCheck, Stethoscope, Users } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -59,7 +60,7 @@ export default function ClinicalLearningReports({ userId, role }: { userId: stri
 
   useEffect(() => { void loadReports() }, [loadReports])
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
     if (title.trim().length < 5 || incident.trim().length < 10 || action.trim().length < 5) {
