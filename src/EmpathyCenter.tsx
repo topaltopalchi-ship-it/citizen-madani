@@ -113,7 +113,7 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   </div>
   <div className="empathy-design-actions">
    <button className="empathy-request-action" onClick={()=>{setCampaign(false);setShowList(true);setFormOpen(true);setError('')}}><PlusCircle/><span><b>ثبت درخواست کمک</b><small>(با نام یا گمنام)</small></span></button>
-   <button className="empathy-volunteer-action" onClick={()=>{setShowList(true);setTab('all');setCategoryFilter(null)}}><HandHeart/><span><b>اعلام آمادگی کمک</b><small>(اطلاعاتی، مالی، معنوی)</small></span></button>
+   <button className="empathy-volunteer-action" onClick={()=>{setShowList(true);setTab('all')}}><HandHeart/><span><b>اعلام آمادگی کمک</b><small>(اطلاعاتی، مالی، معنوی)</small></span></button>
   </div>
   {isAdmin&&<button className="empathy-admin-campaign-link" onClick={()=>{setShowList(true);setCampaign(true);setFormOpen(true);setError('')}}>＋ انتشار فراخوان مدیر</button>}
   <div className={"empathy-live-list "+(showList?"is-open":"is-hidden")}>
