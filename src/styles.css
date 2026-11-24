@@ -1540,3 +1540,29 @@ html,body,#root{
     padding: 9px !important;
   }
 }
+
+
+/* Marketplace installment checkout and payment receipts */
+.market-installment-preview,.market-installment-panel{display:flex;flex-direction:column;gap:9px;margin:12px 0;padding:13px;border:1px solid #d9e4f1;border-radius:14px;background:linear-gradient(145deg,#f7fbff,#edf4fc);color:#18365a;font-size:12px;line-height:1.8}
+.market-installment-preview strong,.market-installment-panel>strong{color:#092d5c;font-size:13px}
+.market-vendor-card-info{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:11px;background:#fff;border:1px dashed #c3d4e8}
+.market-vendor-card-info b{font-size:18px;letter-spacing:1px;color:#092d5c}
+.market-vendor-card-info small{color:#536b87}
+.market-installment-row{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid #dce6f1}
+.market-installment-row b{color:#0b477f}
+.market-installment-row small{color:#657b95}
+.market-receipt-upload{display:flex;align-items:center;justify-content:center;min-height:40px;padding:9px 12px;border-radius:10px;background:#0b376c;color:#fff;font-weight:800;cursor:pointer}
+.market-receipt-upload input{max-width:100%;font-size:11px;margin-inline-start:8px}
+.vendor-installment-toggle{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #d8e4f0;border-radius:11px;background:#f2f7fd;color:#17365c;font-weight:800}
+.vendor-installment-toggle input{width:19px;height:19px;accent-color:#0c477d}
+.vendor-installment-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:8px 0 13px}
+.vendor-installment-fields>div{min-width:0}
+.vendor-installment-fields input{width:100%;min-width:0}
+.vendor-installment-review{display:flex;flex-direction:column;gap:9px;margin:12px 0;padding:12px;border:1px solid #e0d2a9;border-radius:13px;background:#fffaf0}
+.vendor-installment-review>strong{color:#16365b}
+.vendor-installment-review-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid #eadfca}
+.vendor-installment-review-row small{color:#687b91}
+.vendor-installment-payment{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;border-radius:10px;background:#fff;border:1px solid #e7eaf0;font-size:12px}
+.vendor-installment-payment button,.vendor-installment-payment a{padding:7px 10px;border:0;border-radius:8px;background:#123e70;color:#fff;font-size:11px;text-decoration:none}
+.vendor-installment-payment button+button{background:#a43b48}
+@media(max-width:480px){.vendor-installment-fields{grid-template-columns:1fr 1fr}.market-vendor-card-info b{font-size:16px}}
