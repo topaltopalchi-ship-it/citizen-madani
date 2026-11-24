@@ -1214,3 +1214,7 @@ html,body,#root{
  .welfare-manager-card>p{font-size:12px;line-height:1.8}
  .welfare-manager-card form,.welfare-manager-card>div{max-width:100%}
 }
+
+/* Booth cover preview: fixed landscape frame, independent of source image ratio */
+.vendor-card .cover-preview{display:block;width:100%;max-width:560px;aspect-ratio:16/9;height:auto;object-fit:cover;object-position:center;border:1px solid rgba(233,198,109,.9);border-radius:16px;background:#08264e;margin:10px 0 14px}
+.vendor-card .file-pick input[type=file]{max-width:100%}
