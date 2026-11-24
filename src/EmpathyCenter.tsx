@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { HeartHandshake, HandHeart, MessageCircle, PlusCircle, RefreshCw, ShieldCheck, Gift, Stethoscope, MapPin, Users, CheckCircle2, X, Send, BookHeart } from 'lucide-react'
+import { HeartHandshake, HandHeart, MessageCircle, PlusCircle, RefreshCw, ShieldCheck, Gift, Stethoscope, MapPin, Users, CheckCircle2, X, Send, BookHeart, Home, ArrowRight, FileText, Pill, Heart, Megaphone, Star } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type RequestRow = {
@@ -28,6 +28,7 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
  const [items,setItems]=useState<RequestRow[]>([])
  const [responses,setResponses]=useState<ResponseRow[]>([])
  const [tab,setTab]=useState<'all'|'mine'|'campaigns'>('all')
+ const [categoryFilter,setCategoryFilter]=useState<string|null>(null)
  const [formOpen,setFormOpen]=useState(false)
  const [campaign,setCampaign]=useState(false)
  const [selected,setSelected]=useState<RequestRow|null>(null)
@@ -87,19 +88,38 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   if(e)setError('تغییر وضعیت انجام نشد.');else{setNotice('وضعیت درخواست به‌روزرسانی شد.');await load()}
   setBusy(false)
  }
- const visible=items.filter(x=>tab==='mine'?x.created_by===userId:tab==='campaigns'?x.source==='manager_campaign':x.status==='open'||x.status==='published')
+ const visible=items.filter(x=>(tab==='mine'?x.created_by===userId:tab==='campaigns'?x.source==='manager_campaign':x.status==='open'||x.status==='published')&&(!categoryFilter||x.category===categoryFilter))
  const toggleMode=(v:string)=>setModesSelected(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])
- return <section className="panel empathy-center">
-  <div className="panel-title"><div><h2>مرکز همدلی و یاری‌رسانی</h2><p>گاهی یک راهنمایی، یک معرفی یا یک همراهی کوچک می‌تواند گره بزرگی باز کند.</p></div><div className="form-icon"><HeartHandshake/></div></div>
-  <div className="empathy-hero">
-   <div className="empathy-hero-top"><div><span>مدنی؛ کنار هم برای هم</span><h3>هیچ‌کس در میان همکاران تنها نیست</h3><p>درخواست کمک ثبت کن یا به یاری همکارت بشتاب؛ مادی، معنوی یا حتی با یک راهنمایی ساده.</p></div><HeartHandshake size={42}/></div>
-   <div className="empathy-hero-actions"><button onClick={()=>{setCampaign(false);setFormOpen(true);setError('')}}><PlusCircle size={18}/> درخواست کمک</button>{isAdmin&&<button className="manager-campaign" onClick={()=>{setCampaign(true);setFormOpen(true);setError('')}}><Gift size={18}/> انتشار فراخوان مدیر</button>}</div>
+ return <section className="panel empathy-center empathy-design-reference">
+  <header className="empathy-design-header"><button type="button" aria-label="بازگشت" onClick={()=>setTab('all')}><ArrowRight/></button><h2>همدلی</h2><button type="button" aria-label="خانه" onClick={()=>{setTab('all');setCategoryFilter(null);setFormOpen(false)}}><Home/></button></header>
+  <div className="empathy-design-hero">
+   <div className="empathy-heart-art"><HandHeart className="empathy-hands" size={100}/><span className="empathy-glow-heart">♥</span><HeartHandshake className="empathy-pulse" size={35}/></div>
+   <h3>درخواست کمک یا اعلام آمادگی</h3>
+   <p>هر همکار می‌تواند نیاز خود را ثبت کند<br/>و دیگران برای کمک اعلام آمادگی کنند.</p>
   </div>
-  <div className="empathy-help-types">
-   <div><MapPin/><b>راهنمایی اداری</b><small>معرفی مسیر، تجربه یا فرد آگاه</small></div>
-   <div><Stethoscope/><b>دارو و درمان</b><small>کمک برای یافتن دارو یا خدمات</small></div>
-   <div><HandHeart/><b>حمایت مادی و معنوی</b><small>کمک مالی، روحی و همراهی</small></div>
+  <div className="empathy-design-actions">
+   <button className="empathy-request-action" onClick={()=>{setCampaign(false);setFormOpen(true);setError('')}}><PlusCircle/><span><b>ثبت درخواست کمک</b><small>(با نام یا گمنام)</small></span></button>
+   <button className="empathy-volunteer-action" onClick={()=>{setTab('all');setCategoryFilter(null)}}><HandHeart/><span><b>اعلام آمادگی کمک</b><small>(اطلاعاتی، مالی، معنوی)</small></span></button>
   </div>
+  <section className="empathy-category-panel">
+   <h3>دسته‌بندی نیازها <Star size={19} fill="currentColor"/></h3>
+   <div className="empathy-category-grid">
+    <button className={categoryFilter==='administrative_guidance'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='administrative_guidance'?null:'administrative_guidance');setTab('all')}}><FileText/><b>امور اداری<br/>و اداری</b></button>
+    <button className={categoryFilter==='rare_medicine'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='rare_medicine'?null:'rare_medicine');setTab('all')}}><Pill/><b>دارو و درمان</b></button>
+    <button className={categoryFilter==='financial'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='financial'?null:'financial');setTab('all')}}><Heart/><b>کمک مالی<br/>و معیشتی</b></button>
+    <button className={categoryFilter==='spiritual'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='spiritual'?null:'spiritual');setTab('all')}}><HeartHandshake/><b>حمایت معنوی</b></button>
+    <button className={categoryFilter==='family_support'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='family_support'?null:'family_support');setTab('all')}}><Users/><b>حمایت خانوادگی</b></button>
+    <button className={categoryFilter==='other'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='other'?null:'other');setTab('all')}}><HandHeart/><b>سایر موارد</b></button>
+   </div>
+  </section>
+  <button className="empathy-manager-callout" onClick={()=>{if(isAdmin){setCampaign(true);setFormOpen(true);setError('')}else{setTab('campaigns');setCategoryFilter(null)}}}>
+   <span className="empathy-megaphone"><Megaphone size={55}/></span>
+   <span className="empathy-callout-copy"><b>فراخوان مدیر</b><small>کمک به همکار نیازمند</small><small>(تهیه جهیزیه و ...)</small></span>
+   <span className="empathy-callout-arrow">←</span>
+  </button>
+  <div className="empathy-live-list">
+   <div className="empathy-list-head"><div><h3>{categoryFilter?'درخواست‌های این دسته':'درخواست‌ها و فراخوان‌ها'}</h3><p>با حفظ احترام و محرمانگی، کنار هم باشیم.</p></div><button onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/> به‌روزرسانی</button></div>
+   <div className="empathy-tabs"><button className={tab==='all'?'active':''} onClick={()=>setTab('all')}>درخواست‌های همکاران</button><button className={tab==='campaigns'?'active':''} onClick={()=>setTab('campaigns')}>فراخوان‌های مدیر</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>درخواست‌های من</button><button onClick={()=>setCategoryFilter(null)}>همه دسته‌ها</button></div>
   {error&&<div className="empathy-message error">{error}</div>}{notice&&<div className="empathy-message success">{notice}</div>}
   {formOpen&&<form className="empathy-form" onSubmit={submit}>
    <div className="empathy-form-title"><div><h3>{campaign?'انتشار فراخوان رسمی مدیر':'ثبت درخواست همدلی'}</h3><p>{campaign?'این فراخوان با نام مدیریت سامانه برای همه همکاران نمایش داده می‌شود.':'درخواستت را روشن و بدون درج اطلاعات حساس دیگران توضیح بده.'}</p></div><button type="button" className="empathy-close" onClick={()=>setFormOpen(false)}><X/></button></div>
@@ -123,5 +143,6 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   {replyOpen&&<form className="empathy-reply" onSubmit={sendResponse}><h3>اعلام آمادگی برای کمک</h3><label>نوع کمک<select value={replyMode} onChange={e=>setReplyMode(e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label>پیام شما<textarea rows={3} value={replyText} onChange={e=>setReplyText(e.target.value)} placeholder="مثلاً: می‌توانم مسیر اداری را توضیح بدهم یا برای تهیه دارو راهنمایی کنم..." required/></label><div className="empathy-privacy"><ShieldCheck size={17}/> پیام شما فقط برای ثبت‌کننده درخواست و مدیران مجاز قابل مشاهده است.</div><div className="empathy-form-actions"><button disabled={busy} type="submit"><Send size={16}/> ارسال اعلام آمادگی</button><button type="button" className="secondary" onClick={()=>setReplyOpen(null)}>انصراف</button></div></form>}
   {selected&&<div className="empathy-response-panel"><div className="empathy-form-title"><h3>اعلام آمادگی‌های ثبت‌شده</h3><button className="empathy-close" onClick={()=>setSelected(null)}><X/></button></div>{responses.length===0?<p>هنوز اعلام آمادگی برای این درخواست ثبت نشده است.</p>:responses.map(r=><div className="empathy-response" key={r.id}><b>{modeLabel(r.support_mode)}</b><p>{r.message}</p><small>{dateLabel(r.created_at)}</small></div>)}</div>}
   <div className="empathy-guidance"><ShieldCheck size={18}/><span>برای حفظ حریم خصوصی، کمک‌های مالی، شماره تماس و اطلاعات درمانی از طریق پیام عمومی مبادله نمی‌شود. این بخش محل اعلام نیاز و آمادگی است؛ هماهنگی نهایی باید با رضایت طرفین و در مسیر امن انجام شود.</span></div>
+ </div>
  </section>
 }
