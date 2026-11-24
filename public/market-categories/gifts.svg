@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a47a37"/><stop offset="1" stop-color="#49301b"/></linearGradient><radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect width="720" height="420" fill="url(#bg)"/><circle cx="110" cy="80" r="210" fill="url(#glow)"/><circle cx="650" cy="370" r="240" fill="url(#glow)" opacity=".45"/>
+<path d="M0 335 Q180 275 360 335 T720 320 V420 H0Z" fill="#06172d" opacity=".28"/>
+<circle cx="360" cy="190" r="124" fill="#ffffff" fill-opacity=".10" stroke="#f4d995" stroke-opacity=".78" stroke-width="3"/>
+<circle cx="360" cy="190" r="102" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".22" stroke-width="2"/>
+<text x="360" y="226" text-anchor="middle" font-size="142" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">🎁</text>
+<path d="M44 44h110M44 44v42M676 376H566m110 0v-42" fill="none" stroke="#f2d38d" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+<text x="360" y="385" text-anchor="middle" fill="#fff5d9" font-size="24" font-family="sans-serif" font-weight="700">ویژه همکاران</text>
+</svg>
