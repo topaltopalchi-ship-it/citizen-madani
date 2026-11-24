@@ -751,6 +751,7 @@ export default function App() {
         </section>}
 
         {page === 'بازارچه' && <section className="marketplace-panel marketplace-luxury" dir="rtl">
+          {marketCategory === null && <>
           <div className="marketplace-intro">بهترین خدمات و پیشنهادهای ویژه برای همکاران بیمارستان مدنی</div>
           <div className="marketplace-hero">
             <div className="marketplace-hero-art"><span className="marketplace-hero-spark">✦</span><span className="marketplace-handbag"><ShoppingBag size={92} strokeWidth={1.5}/></span><span className="marketplace-gift">🎁</span></div>
@@ -779,6 +780,7 @@ export default function App() {
             <span className="marketplace-offer-tag">٪ تخفیف ویژه</span><span className="marketplace-offer-copy"><strong>پیشنهاد ویژه</strong><small>تخفیف‌های اختصاصی برای همکاران مدنی</small><b>مشاهده پیشنهادها <ChevronLeft size={16}/></b></span><span className="marketplace-offer-gift">🎁</span>
           </button>
           <button type="button" className="marketplace-back-home" onClick={() => setPage('خانه')}>بازگشت به داشبورد <ChevronLeft size={20}/></button>
+          </>}
           {marketCategory && <>
             <div className="market-selection"><strong>{marketCategory}</strong><span>غرفه‌های این دسته</span><button type="button" onClick={() => {setMarketCategory(null);setSelectedMarketBooth(null)}}>بازگشت به دسته‌ها</button></div>
             {selectedMarketBooth === null ? <section className="market-booths">
