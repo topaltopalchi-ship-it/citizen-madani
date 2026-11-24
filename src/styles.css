@@ -1329,3 +1329,10 @@ html,body,#root{
 .product-edit-actions button{padding:12px;border:1px solid #e2c477;border-radius:11px;background:#fff;color:#09264c;font-weight:900}
 .product-edit-actions button[type=submit]{background:linear-gradient(135deg,#0874c8,#082b58);color:#fff}
 @media(max-width:380px){.product-card-actions{grid-template-columns:1fr}.product-edit-dialog{padding:18px}}
+
+/* Clear tap-to-call action on employee marketplace booth pages */
+.vendor-store-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vendor-store-actions .vendor-phone-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:12px 8px;border:1px solid #f1d18a;border-radius:18px;background:linear-gradient(145deg,#0872c9,#031d49);color:#fff;text-decoration:none;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+.vendor-store-actions .vendor-phone-action span{display:block;padding:0;border:0;background:none;box-shadow:none;color:#ffdf91;font-size:12px}
+.vendor-store-actions .vendor-phone-action strong{direction:ltr;unicode-bidi:embed;color:#fff;font-size:14px;white-space:nowrap}
+.vendor-store-actions .vendor-phone-action:active{transform:scale(.98);opacity:.82}
