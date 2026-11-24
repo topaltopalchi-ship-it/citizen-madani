@@ -957,18 +957,28 @@ html,body,#root{
   .market-tile strong{font-size:12px}
 }
 
-/* Welfare page */
-.welfare-page{position:relative;overflow:hidden;padding:22px 18px 18px;border:2px solid #e9c96e;border-radius:30px;background:radial-gradient(ellipse at 50% 8%,#0759b2 0%,#062e68 34%,#031538 78%);box-shadow:0 0 22px #078cff55,inset 0 0 34px #087dff33;color:#fff}
-.welfare-heading{position:relative;text-align:center;padding:8px 4px 24px;border-bottom:1px solid #f5d77b88;margin-bottom:22px}
-.welfare-plan{display:inline-block;padding:7px 22px;border-radius:30px;background:linear-gradient(135deg,#fff3a0,#f2a900 60%,#ffe58a);color:#10264d;font-weight:900;border:2px solid #fff0a8;box-shadow:0 0 15px #ffc83c88}
-.welfare-title-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:13px}.welfare-title-row h2{font-size:clamp(22px,5vw,30px);margin:0;color:#fff;text-shadow:0 2px 8px #6bbcff}.welfare-title-row p{margin:8px 0 0;color:#e2efff;font-size:14px;line-height:1.8}.welfare-gift{font-size:42px;filter:drop-shadow(0 0 8px #ffcf55)}
-.welfare-ribbon{margin:16px auto 0;width:max-content;max-width:100%;padding:9px 20px;border-radius:22px;background:linear-gradient(120deg,#ffdf75,#d99413,#ffe9a2);border:1px solid #fff1b8;color:#142b52;font-weight:900;box-shadow:0 4px 14px #f7b82b66}
+/* Welfare page — blue and white visual service cards */
+.welfare-page{position:relative;overflow:hidden;padding:22px 18px 18px;border:1px solid #d8e9f8;border-radius:28px;background:radial-gradient(ellipse at 50% 0%,#e7f6ff 0%,#f7fbff 48%,#edf5ff 100%);box-shadow:0 12px 32px #174b7b14;color:#12365b}
+.welfare-heading{position:relative;text-align:center;padding:8px 4px 22px;border-bottom:1px solid #cfe2f4;margin-bottom:20px}
+.welfare-plan{display:inline-block;padding:7px 22px;border-radius:30px;background:linear-gradient(135deg,#e4f6ff,#b9e5ff);color:#07528a;font-weight:900;border:1px solid #a8d9f5;box-shadow:0 4px 12px #168bd51c}
+.welfare-title-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:13px}.welfare-title-row h2{font-size:clamp(22px,5vw,30px);margin:0;color:#123f68}.welfare-title-row p{margin:8px 0 0;color:#587894;font-size:14px;line-height:1.8}.welfare-gift{font-size:42px;filter:drop-shadow(0 5px 8px #2a8bc333)}
+.welfare-ribbon{margin:15px auto 0;width:max-content;max-width:100%;padding:9px 20px;border-radius:22px;background:linear-gradient(120deg,#087fc4,#07549b);border:1px solid #56b5e8;color:#fff;font-weight:900;box-shadow:0 5px 13px #075b9b2b}
 .welfare-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.welfare-tile{min-height:116px;display:flex;align-items:center;gap:10px;padding:16px 12px;border-radius:20px;border:1.5px solid #f4d783;background:linear-gradient(135deg,#06245a,#0754a2 55%,#061b45);color:white;box-shadow:inset 0 0 18px #39b9ff38,0 5px 0 #03112d,0 0 12px #168eff66;text-align:right;cursor:pointer}
-.welfare-tile:active{transform:translateY(2px);filter:brightness(1.18)}.welfare-tile-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#eaf5ff,#91c9ff 50%,#fff);border:2px solid #ffe49a;font-size:31px;box-shadow:0 0 13px #42baff88}.welfare-tile strong{font-size:15px;line-height:1.6;flex:1}.welfare-tile-arrow{font-size:28px;color:#ffdf83}
-.welfare-gym,.welfare-health,.welfare-study{background:linear-gradient(135deg,#06234f,#0758a4,#07376b)}.welfare-shops,.welfare-food,.welfare-car{background:linear-gradient(135deg,#041d4a,#087b9b,#063b75)}.welfare-travel,.welfare-family{background:linear-gradient(135deg,#06224f,#1555a1,#08254f)}
-.welfare-contracts{border:1px solid #e9cc7b;border-radius:22px;padding:16px;background:linear-gradient(145deg,#061b40,#0a3e78);min-height:300px}.welfare-contracts-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.welfare-contracts-head h3{margin:0;font-size:20px}.welfare-contracts-head button{border:1px solid #f3d17b;border-radius:22px;background:#082b5b;color:#ffe7a0;padding:10px 14px;font-weight:800}.welfare-empty{text-align:center;padding:45px 10px 30px}.welfare-empty>span{font-size:44px}.welfare-empty strong{display:block;font-size:18px;margin:12px 0}.welfare-empty p{color:#ffe39a}.welfare-empty small{display:block;color:#d5e5fa;line-height:2}.welfare-footer{text-align:center;padding:20px 0 4px;color:#ffdf8b;font-size:12px}
-@media(max-width:390px){.welfare-page{padding:16px 12px}.welfare-grid{gap:10px}.welfare-tile{min-height:105px;padding:12px 9px;gap:7px}.welfare-tile-icon{width:48px;height:48px;flex-basis:48px;font-size:26px}.welfare-tile strong{font-size:13px}}
+.welfare-tile{position:relative;min-width:0;min-height:154px;display:flex;align-items:center;gap:10px;padding:13px 11px;border-radius:21px;border:1px solid #c8e1f3;background:linear-gradient(145deg,#fff 0%,#f4faff 58%,#e4f3ff 100%);color:#123b60;box-shadow:0 7px 17px #1b5b8815,inset 0 1px 0 #fff;text-align:right;cursor:pointer;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.welfare-tile:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#52c4f1,#0878bd,#a7e5ff)}
+.welfare-tile:after{content:"";position:absolute;width:118px;height:118px;border-radius:50%;left:-35px;top:-45px;background:radial-gradient(circle,#cceeffaa,#dff4ff00 72%);pointer-events:none}
+.welfare-tile:active{transform:translateY(2px);box-shadow:0 3px 9px #1b5b8820}
+.welfare-tile-art{position:relative;z-index:1;width:65px;height:65px;flex:0 0 65px;display:grid;place-items:center;border-radius:19px;background:linear-gradient(145deg,#e8f8ff,#b9e7ff 58%,#8acbf0);border:1px solid #a5d8f3;box-shadow:inset 0 2px 5px #fff,0 5px 12px #1676aa20}
+.welfare-tile-icon{display:grid;place-items:center;font-size:35px;filter:drop-shadow(0 3px 2px #145b8030)}
+.welfare-art-spark{position:absolute;top:3px;right:5px;color:#fff;font-size:13px;text-shadow:0 1px 4px #087fc4}
+.welfare-tile-copy{position:relative;z-index:1;display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+.welfare-tile strong{font-size:14px;line-height:1.55;font-weight:900;color:#123b60}
+.welfare-tile-copy small{font-size:10px;line-height:1.7;color:#64829c}
+.welfare-tile-arrow{position:relative;z-index:1;align-self:center;font-size:25px;color:#087fc4;font-weight:900}
+.welfare-gym,.welfare-health,.welfare-study,.welfare-shops,.welfare-food,.welfare-travel,.welfare-car,.welfare-family{background:linear-gradient(145deg,#fff 0%,#f4faff 58%,#e4f3ff 100%)}
+.welfare-contracts{border:1px solid #c8e1f3;border-radius:22px;padding:16px;background:linear-gradient(145deg,#fff,#eef8ff);min-height:300px;color:#123b60}.welfare-contracts-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.welfare-contracts-head h3{margin:0;font-size:20px;color:#123b60}.welfare-contracts-head button{border:1px solid #b9dced;border-radius:22px;background:#eaf7ff;color:#075b91;padding:10px 14px;font-weight:800}.welfare-empty{text-align:center;padding:45px 10px 30px}.welfare-empty>span{font-size:44px}.welfare-empty strong{display:block;font-size:18px;margin:12px 0;color:#123b60}.welfare-empty p{color:#087fc4}.welfare-empty small{display:block;color:#64829c;line-height:2}.welfare-footer{text-align:center;padding:20px 0 4px;color:#39769e;font-size:12px}
+@media(max-width:520px){.welfare-page{padding:16px 12px}.welfare-grid{gap:10px}.welfare-tile{min-height:132px;padding:11px 8px;gap:7px;border-radius:17px}.welfare-tile-art{width:54px;height:54px;flex-basis:54px;border-radius:16px}.welfare-tile-icon{font-size:29px}.welfare-tile strong{font-size:12px}.welfare-tile-copy small{font-size:9px}.welfare-tile-arrow{font-size:21px}}
+@media(max-width:360px){.welfare-grid{grid-template-columns:1fr}.welfare-tile{min-height:110px}.welfare-tile-copy small{font-size:10px}}
 
 
 /* Admin vendor account creation and review queue */
