@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
+import Advertisements from './Advertisements'
 import { supabase, setRememberSession, clearRememberedSession } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
@@ -768,7 +769,8 @@ export default function App() {
           </div>}
           <div className="classified-footer">✦ خرید و فروش امن در جامعه همکاران مدنی ✦</div>
         </section>}
-        {(['حقوق و کارانه','تبلیغات'] as Page[]).includes(page) && <section className="panel">
+        {page === 'تبلیغات' && <Advertisements />}
+        {page === 'حقوق و کارانه' && <section className="panel">
           <div className="panel-title"><div><h2>{page}</h2><p>بخش {page} در سامانه شهروند مدنی</p></div></div>
           <div className="empty-state"><Building2 size={34}/><strong>این بخش ایجاد شده و آماده تکمیل امکانات است.</strong><span>برای فعال‌سازی امکانات این بخش، جزئیات موردنظرت را مشخص می‌کنیم.</span></div>
         </section>}
