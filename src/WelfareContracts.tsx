@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { ImagePlus, Trash2, Upload, Percent, MapPin, Phone, FileText } from 'lucide-react'
+import { ImagePlus, Trash2, Upload, Percent, FileText } from 'lucide-react'
 
 type Contract = {
   id: string
