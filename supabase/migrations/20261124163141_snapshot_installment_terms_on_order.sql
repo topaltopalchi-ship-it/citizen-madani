@@ -1,3 +1,10 @@
+alter table public.vendor_products
+  drop constraint if exists vendor_products_installment_down_payment_check,
+  add constraint vendor_products_installment_down_payment_check check (installment_down_payment_percent between 0 and 99);
+alter table public.marketplace_orders
+  drop constraint if exists marketplace_orders_installment_down_payment_check,
+  add constraint marketplace_orders_installment_down_payment_check check (installment_down_payment_percent between 0 and 99);
+
 alter table public.marketplace_orders
   add column if not exists installment_down_payment_percent integer not null default 0,
   add column if not exists installment_interval_days integer not null default 30;
