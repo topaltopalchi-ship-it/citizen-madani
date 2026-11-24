@@ -22,6 +22,10 @@ const authStorage = {
   },
 }
 
+export function getRememberSession() {
+  try { return localStorage.getItem(rememberKey) !== 'false' } catch { return true }
+}
+
 export function setRememberSession(remember: boolean) {
   localStorage.removeItem(authStorageKey)
   sessionStorage.removeItem(authStorageKey)
