@@ -28,7 +28,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -588,12 +588,18 @@ export default function App() {
             <Quick emoji="☎️" icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
+            <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
           </section>
         </>}
 
         {page === 'ثبت خطا و تجربه' && <section className="panel">
           <div className="panel-title"><div><h2>ثبت خطا و تجربه</h2><p>مشکل‌ها، پیشنهادها و تجربه‌های خود درباره سامانه یا محیط کار را با ما در میان بگذارید.</p></div><div className="form-icon"><Bug/></div></div>
           <div className="empty-state"><Bug size={34}/><strong>بخش ثبت خطا و تجربه</strong><span>کلید این بخش به داشبورد اضافه شد. فرم ارسال گزارش و ذخیره آن در سامانه در مرحله بعدی متصل می‌شود.</span></div>
+        </section>}
+
+        {page === 'همدلی' && <section className="panel">
+          <div className="panel-title"><div><h2>همدلی</h2><p>فضایی برای همراهی، حمایت و مهربانی میان همکاران بیمارستان مدنی.</p></div><div className="form-icon"><Heart/></div></div>
+          <div className="empty-state"><Heart size={34}/><strong>کنار هم، برای روزهای بهتر</strong><span>بخش همدلی برای معرفی و ارائه حمایت‌های همکارانه در نظر گرفته شده است؛ امکانات آن در مرحله بعدی تکمیل می‌شود.</span></div>
         </section>}
 
         {page === 'همکاران' && <section className="panel">
