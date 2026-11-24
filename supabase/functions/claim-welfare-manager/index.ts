@@ -15,7 +15,6 @@ Deno.serve(async (req: Request) => {
     const {data:{user},error:authError}=await callerClient.auth.getUser(token);
     if (authError || !user) return reply({error:"ابتدا وارد حساب شوید."},401);
     if ((user.email ?? "").toLowerCase() !== "madaniref@gmail.com") return reply({error:"این ایمیل مجاز به ورود به پنل امور رفاهی نیست."},403);
-    if (!user.email_confirmed_at) return reply({error:"ابتدا ایمیل اختصاصی را تأیید کنید."},403);
     const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false}});
     const {data:existing,error:readError}=await admin.from("employee_profiles").select("id,role").eq("id",user.id).maybeSingle();
     if (readError) return reply({error:readError.message},500);
