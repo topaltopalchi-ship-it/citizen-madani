@@ -589,7 +589,6 @@ export default function App() {
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
           </section>
-          <section className="notice"><div className="notice-icon"><Bell size={20}/></div><div><strong>آخرین اطلاعیه</strong><p>{announcements[0]?.title || 'در حال حاضر اطلاعیه جدیدی منتشر نشده است.'}</p></div></section>
         </>}
 
         {page === 'ثبت خطا و تجربه' && <section className="panel">
