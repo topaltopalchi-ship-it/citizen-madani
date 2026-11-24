@@ -294,6 +294,27 @@ export default function App() {
     finally { setBusy(false) }
   }
 
+  const uploadProfilePhoto = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !session?.user || !photo) { setError('لطفاً یک عکس پروفایل انتخاب کنید.'); return }
+    if (!photo.type.startsWith('image/')) { setError('فقط فایل تصویری قابل قبول است.'); return }
+    if (photo.size > 5 * 1024 * 1024) { setError('حجم عکس نباید بیشتر از ۵ مگابایت باشد.'); return }
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg'
+      const path = `${session.user.id}/profile-${Date.now()}.${extension}`
+      const { error: uploadError } = await supabase.storage.from('employee-profile-photos').upload(path, photo, { upsert: true, contentType: photo.type })
+      if (uploadError) throw uploadError
+      const { error: updateError } = await supabase.from('employee_profiles').update({ avatar_path: path }).eq('id', session.user.id)
+      if (updateError) throw updateError
+      await loadProfile(session.user)
+      setPhoto(null)
+      setNotice('عکس پروفایل ذخیره شد. اکنون می‌توانید وارد سامانه شوید.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ذخیره عکس انجام نشد. دوباره تلاش کنید.')
+    } finally { setBusy(false) }
+  }
+
   const deleteEmployee = async (id: string, displayName: string) => {
     if (!supabase || !window.confirm(`حساب «${displayName}» و دسترسی ورود او حذف شود؟ این کار قابل بازگشت نیست.`)) return
     setBusy(true); setError(''); setNotice('')
@@ -362,6 +383,19 @@ export default function App() {
       <button className="primary-btn" disabled={busy}>{busy ? 'لطفاً صبر کنید…' : 'ذخیره رمز عبور'}</button>
     </form>
     <Messages error={error} notice={notice}/>
+  </AuthShell>
+
+  if (session && profile?.role === 'employee' && !profile.avatar_path) return <AuthShell>
+    <AuthHeader/>
+    <form className="auth-form" onSubmit={uploadProfilePhoto}>
+      <h1>تکمیل ثبت‌نام</h1>
+      <p>برای ادامه و ورود به سامانه، بارگذاری عکس پروفایل الزامی است.</p>
+      <label>عکس پروفایل</label>
+      <input type="file" accept="image/*" required onChange={e => setPhoto(e.target.files?.[0] || null)}/>
+      <button className="primary-btn" disabled={busy || !photo}>{busy ? 'در حال بارگذاری…' : 'ذخیره عکس و ادامه'}</button>
+    </form>
+    <Messages error={error} notice={notice}/>
+    <button className="text-action" onClick={signOut}>خروج از حساب</button>
   </AuthShell>
 
   if (profile?.role === 'welfare_manager') return <AuthShell><AuthHeader/><h1>ورود مسئول امور رفاهی منتقل شده است</h1><p>برای ورود، اپلیکیشن غرفه‌داران را باز کنید و گزینه «ورود مسئول امور رفاهی» را انتخاب کنید.</p><button className="primary-btn" onClick={signOut}>خروج از حساب</button></AuthShell>
