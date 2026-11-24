@@ -92,6 +92,7 @@ export default function App() {
   const [marketOrderMessage, setMarketOrderMessage] = useState('')
   const [myMarketOrders, setMyMarketOrders] = useState<MarketOrder[]>([])
   const [showMyMarketOrders, setShowMyMarketOrders] = useState(false)
+  useEffect(() => { setSelectedMarketProduct(null); setMarketOrderQuantity(1); setMarketBuyerPhone(''); setMarketDeliveryMethod('تحویل حضوری در بیمارستان مدنی'); setMarketDeliveryNote(''); setMarketOrderError(''); setMarketOrderMessage(''); setMarketOrderBusy(false) }, [selectedMarketBooth, marketCategory])
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [publicRelationsCategory, setPublicRelationsCategory] = useState('همه اطلاعیه‌ها')
   const [classifiedCategory, setClassifiedCategory] = useState<string | null>(null)
