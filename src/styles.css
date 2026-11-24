@@ -1066,3 +1066,35 @@ html,body,#root{
 .public-relations-empty span{color:#c7d0dd;font-size:11px;line-height:1.9}
 .public-relations-footer{padding-top:16px;text-align:center;color:#d8bd78;font-size:11px;font-weight:700}
 @media(max-width:420px){.public-relations-board{padding:17px 12px 15px;border-radius:22px}.public-relations-heading{padding-bottom:15px;margin-bottom:14px}.public-relations-title>svg{width:33px;height:33px}.public-relations-badge{padding:6px 10px;font-size:10px}.public-relations-grid{gap:9px}.public-relations-grid button{min-height:104px;border-radius:15px}.public-relations-grid button>span{width:47px;height:47px}.public-relations-grid button strong{font-size:13px}.public-relations-latest{padding:12px 10px 8px}}
+
+
+/* Classifieds — navy and gold category columns */
+.classified-board{position:relative;overflow:hidden;padding:20px 16px 17px;border:1.5px solid #b99a55;border-radius:25px;background:radial-gradient(ellipse at 50% 0%,#1b2d4b 0%,#101d35 58%,#0b172c 100%);box-shadow:0 12px 30px #06132930,inset 0 0 24px #ffffff08;color:#fff8df}
+.classified-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 17px;border-bottom:1px solid #b99a5580;margin-bottom:16px}
+.classified-title{display:flex;align-items:center;gap:11px;min-width:0}
+.classified-title>svg{flex:none;color:#e5c77e;filter:drop-shadow(0 0 7px #c79e4b66)}
+.classified-title h2{margin:0;color:#e5c77e;font-size:clamp(20px,5vw,27px);font-weight:900}
+.classified-title p{margin:6px 0 0;color:#e0e6ef;font-size:11px;line-height:1.8}
+.classified-badge{flex:none;padding:7px 11px;border:1px solid #b99a55;border-radius:22px;background:#293951;color:#f0d58e;font-size:10px;font-weight:800}
+.classified-intro{display:grid;gap:5px;margin:0 2px 14px}
+.classified-intro strong{color:#fff;font-size:14px}
+.classified-intro span{color:#c7d0dd;font-size:11px;line-height:1.8}
+.classified-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.classified-tile{display:flex;align-items:center;gap:10px;min-width:0;min-height:91px;padding:11px 9px;border:1px solid #b99a55;border-radius:16px;background:linear-gradient(145deg,#243653,#192944 75%,#15233b);color:#fff;text-align:right;box-shadow:inset 0 1px 0 #ffffff18,0 5px 12px #0003;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.classified-tile:active{transform:translateY(1px)}
+.classified-tile.active{border-color:#f0d58e;background:linear-gradient(145deg,#35445c,#22314a);box-shadow:0 0 0 2px #d8b96a30,inset 0 0 18px #d8b96a12}
+.classified-tile-icon{flex:none;width:43px;height:43px;display:grid;place-items:center;border:1px solid #d2b66f;border-radius:13px;background:linear-gradient(145deg,#344763,#263751);font-size:23px;box-shadow:inset 0 2px 7px #ffffff12,0 4px 10px #0003}
+.classified-tile-copy{display:grid;gap:5px;min-width:0;flex:1}
+.classified-tile-copy strong{color:#fff;font-size:12px;font-weight:850;line-height:1.6}
+.classified-tile-copy small{color:#c7d0dd;font-size:9px;line-height:1.6}
+.classified-arrow{flex:none;color:#e5c77e}
+.classified-selected{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:15px;padding:13px;border:1px solid #b99a557a;border-radius:16px;background:#1c2d4b}
+.classified-selected>div:first-child{display:grid;gap:4px}
+.classified-selected>div:first-child strong{color:#e5c77e;font-size:14px}
+.classified-selected>div:first-child span{color:#c7d0dd;font-size:10px}
+.classified-selected>button{border:1px solid #b99a55;border-radius:10px;background:#263a59;color:#f0d58e;padding:8px 10px;font-size:10px}
+.classified-empty{grid-column:1/-1;display:grid;justify-items:center;gap:8px;padding:18px 6px 8px;text-align:center;color:#e5c77e}
+.classified-empty strong{color:#fff;font-size:13px}
+.classified-empty span{color:#c7d0dd;font-size:10px;line-height:1.9}
+.classified-footer{padding-top:17px;text-align:center;color:#d8bd78;font-size:11px;font-weight:700}
+@media(max-width:420px){.classified-board{padding:17px 12px 15px;border-radius:22px}.classified-heading{padding-bottom:14px;margin-bottom:14px}.classified-title>svg{width:30px}.classified-badge{padding:6px 8px;font-size:9px}.classified-grid{gap:8px}.classified-tile{min-height:88px;padding:9px 7px;gap:8px;border-radius:14px}.classified-tile-icon{width:38px;height:38px;font-size:20px}.classified-tile-copy strong{font-size:11px}.classified-tile-copy small{font-size:8px}}
