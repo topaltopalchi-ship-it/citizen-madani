@@ -1,9 +1,5 @@
 name: Build Citizen Madani Android
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,6 +52,25 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor Android
         run: npx cap sync android
+      - name: Declare Android microphone permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text()
+          marker = "    <application"
+          if marker not in source:
+              raise SystemExit("Could not find Android application section in manifest.")
+          permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          """
+          if "android.permission.RECORD_AUDIO" not in source:
+              source = source.replace(marker, permissions + marker, 1)
+          elif "android.permission.MODIFY_AUDIO_SETTINGS" not in source:
+              source = source.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\\n' + marker, 1)
+          path.write_text(source)
+          print("Android microphone permissions are declared.")
+          PY
       - name: Apply restored icon to Android launcher
         run: |
           python3 - <<'PY'
