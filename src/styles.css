@@ -1571,3 +1571,31 @@ html,body,#root{
 .market-installment-badge{display:inline-flex;align-items:center;align-self:flex-start;padding:4px 9px;border-radius:999px;background:#fff3d7;border:1px solid #e5c77f;color:#765016;font-size:10px;font-weight:900}
 
 .market-vendor-card-info button{align-self:flex-start;border:0;border-radius:9px;background:#0b477f;color:#fff;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
+
+/* Clinical learning and incident reporting */
+.clinical-reports{direction:rtl}
+.clinical-hero{background:linear-gradient(120deg,#071b38,#123e70);color:#fff;border:1px solid #d9bd72;border-radius:20px;padding:20px;margin:16px 0}
+.clinical-hero-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f3d991}
+.clinical-hero-heading h3{margin:0 0 7px;font-size:19px}.clinical-hero-heading p{margin:0;color:#d7e2f1;font-size:13px;line-height:1.9}
+.clinical-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.clinical-hero-actions button,.clinical-form-actions button,.clinical-review-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:11px 16px;background:linear-gradient(110deg,#e5c879,#f5e5b2);color:#102b4d;font-weight:800;cursor:pointer}
+.clinical-hero-actions .clinical-refresh{background:#fff;color:#17385d}
+.clinical-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 22px}
+.clinical-feature-grid>div{display:flex;flex-direction:column;gap:8px;background:#f1f5fa;border:1px solid #dce5f0;border-radius:15px;padding:15px;color:#15365d}
+.clinical-feature-grid svg{color:#b28a36}.clinical-feature-grid strong{font-size:14px}.clinical-feature-grid span{font-size:12px;color:#66778d;line-height:1.8}
+.clinical-section-heading{display:flex;align-items:center;justify-content:space-between;color:#15365d;margin:20px 0 12px}.clinical-section-heading h3,.clinical-process h3{margin:0 0 5px}.clinical-section-heading p{margin:0;color:#718096;font-size:13px}.clinical-section-heading svg{color:#b28a36}
+.clinical-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.clinical-tabs button{border:1px solid #d7e0eb;background:#fff;border-radius:10px;padding:9px 13px;color:#35516f;font-weight:700}.clinical-tabs button.active{background:#0b2548;color:#f3d991;border-color:#0b2548}
+.clinical-report-list{display:grid;gap:12px}.clinical-report-card{border:1px solid #dce4ee;border-radius:16px;padding:16px;background:#fff}.clinical-report-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#77869a;font-size:12px}.clinical-type{background:#eaf1f8;color:#163a63;border-radius:20px;padding:5px 10px;font-weight:800}
+.clinical-report-card h4{font-size:17px;color:#14365d;margin:12px 0 6px}.clinical-report-card>small{color:#7a8798}
+.clinical-report-block{background:#f7f9fc;border-radius:10px;padding:11px 13px;margin-top:10px}.clinical-report-block strong{font-size:13px;color:#244568}.clinical-report-block p{margin:5px 0 0;color:#4e5e72;font-size:13px;line-height:1.9;white-space:pre-wrap}
+.clinical-report-block.solution{border-right:3px solid #b28a36}.clinical-report-block.learning{border-right:3px solid #2c8b70}
+.clinical-review-actions{display:flex;gap:8px;margin-top:13px}.clinical-review-actions .reject{background:#fff0f0;color:#a33b45}
+.clinical-pending,.clinical-rejected{display:inline-block;margin-top:12px;color:#a87924}.clinical-rejected{color:#a33b45}
+.clinical-empty{display:flex;align-items:center;flex-direction:column;text-align:center;gap:9px;padding:35px 15px;background:#f5f7fa;border-radius:15px;color:#6d7c90}.clinical-empty strong{color:#234466}
+.clinical-form{display:grid;gap:13px;border:1px solid #dce4ee;border-radius:16px;padding:17px;background:#fbfcfe}.clinical-form-heading h3{margin:0 0 5px;color:#15365d}.clinical-form-heading p{margin:0;color:#9a5b43;font-size:12px;line-height:1.8}
+.clinical-form>label{display:grid;gap:7px;color:#284563;font-weight:700;font-size:13px}.clinical-form input:not([type=checkbox]),.clinical-form textarea,.clinical-form select{width:100%;border:1px solid #ccd8e5;border-radius:10px;padding:11px;background:#fff;color:#203b59;font:inherit;box-sizing:border-box}.clinical-form textarea{resize:vertical;line-height:1.8}
+.clinical-anonymous{display:flex!important;align-items:center;gap:10px;background:#edf3f9;padding:12px;border-radius:12px}.clinical-anonymous input{width:19px;height:19px;accent-color:#173d68}.clinical-anonymous span{display:grid;gap:3px}.clinical-anonymous small{font-weight:400;color:#6b7d91}
+.clinical-form-note,.clinical-safety-note{display:flex;gap:9px;align-items:flex-start;background:#fff8e8;color:#765b20;border:1px solid #ead9a8;border-radius:11px;padding:11px;font-size:12px;line-height:1.8}.clinical-form-actions{display:flex;gap:9px;flex-wrap:wrap}.clinical-form-actions .secondary{background:#e9eef4;color:#38516c}
+.clinical-process{margin-top:22px;padding:16px;background:#f2f5f9;border-radius:14px;color:#17395e}.clinical-process ol{margin:10px 0 0;padding-right:22px;color:#53667d;line-height:2.1;font-size:13px}
+.clinical-safety-note{margin-top:14px;background:#f2f6fb;border-color:#dbe5ef;color:#4c6078}.clinical-alert{padding:11px 13px;border-radius:10px;margin:10px 0;font-size:13px}.clinical-alert.error{background:#fff0f0;color:#a33b45}.clinical-alert.success{background:#edf8f1;color:#28734b}
+@media(max-width:650px){.clinical-feature-grid{grid-template-columns:1fr}.clinical-hero{padding:15px}.clinical-report-card{padding:13px}.clinical-form{padding:12px}.clinical-hero-heading h3{font-size:17px}}
