@@ -778,7 +778,7 @@ html,body,#root{
 .app-shell:has(.hero-card) .quick-card strong{color:#fff;font-size:17px;font-weight:800}
 .app-shell:has(.hero-card) .quick-card span{color:#e2eff8;font-size:12px;line-height:1.8}
 .app-shell:has(.hero-card) .quick-card .quick-arrow{display:none}
-.app-shell:has(.hero-card) .quick-card:nth-child(9){grid-column:1/-1;min-height:166px}
+.app-shell:has(.hero-card) .quick-card:nth-child(9),.app-shell:has(.hero-card) .quick-card:nth-child(10){grid-column:auto;min-height:166px}
 .app-shell:has(.hero-card) .notice{
   margin-top:24px;padding:20px 21px;min-height:120px;
   background:linear-gradient(115deg,#0d4d80,#082b58 72%,#061d42);
@@ -797,7 +797,7 @@ html,body,#root{
  .app-shell:has(.hero-card) .quick-card .quick-icon svg{width:36px;height:36px}
  .app-shell:has(.hero-card) .quick-card strong{font-size:15px}
  .app-shell:has(.hero-card) .quick-card span{font-size:11px}
- .app-shell:has(.hero-card) .quick-card:nth-child(9){min-height:155px}
+ .app-shell:has(.hero-card) .quick-card:nth-child(9),.app-shell:has(.hero-card) .quick-card:nth-child(10){min-height:155px}
 }
 
 /* Dashboard shortcut illustrations: native full-colour emoji, not outline SVG icons */
