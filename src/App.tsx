@@ -44,6 +44,7 @@ type Announcement = { id: string; title: string; body: string; priority: string;
 type PortalSettings = { app_name: string; app_tagline: string; welcome_title: string; welcome_message: string }
 type MarketVendor = { user_id:string; shop_name:string; description:string|null; contact_phone:string|null; workplace:string|null; cover_image_path:string|null; booth_number:number|null; category:string|null }
 type MarketProduct = { id:string; vendor_id:string; title:string; description:string|null; price:number|null; image_path:string|null; is_available:boolean; created_at:string }
+type ClassifiedAd = { id:string; employee_id:string; seller_name:string; title:string; category:string; description:string; price:number|null; contact_phone:string|null; created_at:string }
 
 const navItems: { label: Page; icon: typeof Home }[] = [
   { label: 'خانه', icon: Home },
@@ -81,6 +82,14 @@ export default function App() {
   const [welfareCategory, setWelfareCategory] = useState<string | null>(null)
   const [publicRelationsCategory, setPublicRelationsCategory] = useState('همه اطلاعیه‌ها')
   const [classifiedCategory, setClassifiedCategory] = useState<string | null>(null)
+  const [classifiedAds, setClassifiedAds] = useState<ClassifiedAd[]>([])
+  const [classifiedTitle, setClassifiedTitle] = useState('')
+  const [classifiedDescription, setClassifiedDescription] = useState('')
+  const [classifiedPrice, setClassifiedPrice] = useState('')
+  const [classifiedPhone, setClassifiedPhone] = useState('')
+  const [classifiedFormCategory, setClassifiedFormCategory] = useState('سایر آگهی‌ها')
+  const [classifiedSending, setClassifiedSending] = useState(false)
+  const [classifiedMessage, setClassifiedMessage] = useState('')
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -100,6 +109,42 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+
+  const submitClassifiedAd = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!supabase || !session?.user || !profile?.is_active) return
+    if (!classifiedTitle.trim() || classifiedDescription.trim().length < 5) {
+      setClassifiedMessage('عنوان و توضیحات آگهی را کامل وارد کنید.')
+      return
+    }
+    setClassifiedSending(true)
+    setClassifiedMessage('')
+    const { data, error } = await supabase.from('employee_classified_ads').insert({
+      employee_id: session.user.id,
+      seller_name: profile.display_name || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'همکار مدنی',
+      title: classifiedTitle.trim(),
+      category: classifiedFormCategory,
+      description: classifiedDescription.trim(),
+      price: classifiedPrice.trim() ? Number(classifiedPrice.replace(/,/g, '')) : null,
+      contact_phone: classifiedPhone.trim() || null,
+      status: 'published',
+    }).select('id,employee_id,seller_name,title,category,description,price,contact_phone,created_at').single()
+    if (error) setClassifiedMessage('ثبت آگهی انجام نشد: ' + error.message)
+    else {
+      setClassifiedAds(old => [data as ClassifiedAd, ...old])
+      setClassifiedTitle(''); setClassifiedDescription(''); setClassifiedPrice(''); setClassifiedPhone('')
+      setClassifiedMessage('آگهی شما با موفقیت منتشر شد و برای همه همکاران قابل مشاهده است.')
+    }
+    setClassifiedSending(false)
+  }
+
+  const deleteClassifiedAd = async (id:string) => {
+    if (!supabase || !session?.user) return
+    if (!window.confirm('آگهی خودتان حذف شود؟')) return
+    const { error } = await supabase.from('employee_classified_ads').delete().eq('id',id).eq('employee_id',session.user.id)
+    if (error) setClassifiedMessage('حذف آگهی انجام نشد: ' + error.message)
+    else { setClassifiedAds(old => old.filter(item => item.id !== id)); setClassifiedMessage('آگهی حذف شد.') }
+  }
 
   const startComplaintRecording = async () => {
     setComplaintError('')
@@ -249,7 +294,7 @@ export default function App() {
   const loadPortalData = useCallback(async () => {
     if (!supabase || !session?.user || !profile?.is_active) return
     const client = supabase
-    const [peopleResult, requestResult, announcementResult, settingsResult, vendorsResult, productsResult] = await Promise.all([
+    const [peopleResult, requestResult, announcementResult, settingsResult, vendorsResult, productsResult, classifiedResult] = await Promise.all([
       client.from('employee_profiles')
         .select('id,display_name,role,is_active,first_name,last_name,department,job_title,avatar_path,created_at')
         .eq('role', 'employee')
@@ -262,6 +307,7 @@ export default function App() {
       client.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
       client.from('vendor_profiles').select('user_id,shop_name,description,contact_phone,workplace,cover_image_path,booth_number,category').order('booth_number', { ascending: true }),
       client.from('vendor_products').select('id,vendor_id,title,description,price,image_path,is_available,created_at').order('created_at', { ascending: false }),
+      client.from('employee_classified_ads').select('id,employee_id,seller_name,title,category,description,price,contact_phone,created_at').eq('status','published').order('created_at',{ascending:false}),
     ])
     if (peopleResult.error) setError('دریافت فهرست همکاران انجام نشد.')
     else {
@@ -284,6 +330,8 @@ export default function App() {
     else setMarketVendors((vendorsResult.data || []) as MarketVendor[])
     if (productsResult.error) setError('دریافت محصولات بازارچه انجام نشد: ' + productsResult.error.message)
     else setMarketProducts((productsResult.data || []) as MarketProduct[])
+    if (classifiedResult.error) setError('دریافت آگهی‌های خرید و فروش انجام نشد: ' + classifiedResult.error.message)
+    else setClassifiedAds((classifiedResult.data || []) as ClassifiedAd[])
   }, [profile, session])
 
   useEffect(() => {
@@ -745,7 +793,18 @@ export default function App() {
             <div className="classified-title"><ShoppingCart size={35}/><div><h2>خرید و فروش کارکنان</h2><p>بازار مبادله و آگهی‌های همکاران بیمارستان مدنی</p></div></div>
             <span className="classified-badge">ویژه کارکنان</span>
           </div>
-          <div className="classified-intro"><strong>چه چیزی برای خرید یا فروش داری؟</strong><span>دسته موردنظرت را انتخاب کن و آگهی‌های همکاران را پیدا کن.</span></div>
+          <div className="classified-intro"><strong>چه چیزی برای خرید یا فروش داری؟</strong><span>همه همکاران فعال می‌توانند آگهی ثبت کنند؛ آگهی پس از ثبت فوراً برای سایر همکاران نمایش داده می‌شود.</span></div>
+          <form className="classified-form" onSubmit={submitClassifiedAd}>
+            <h3><ShoppingBag size={21}/> ثبت آگهی فروش جدید</h3>
+            <div className="classified-form-grid">
+              <label>عنوان آگهی<input required maxLength={100} value={classifiedTitle} onChange={e=>setClassifiedTitle(e.target.value)} placeholder="مثلاً فروش گوشی سامسونگ"/></label>
+              <label>دسته‌بندی<select value={classifiedFormCategory} onChange={e=>setClassifiedFormCategory(e.target.value)}>{['خودرو و موتورسیکلت','لوازم خانه و آشپزخانه','موبایل و دیجیتال','پوشاک و اکسسوری','املاک و اجاره','کتاب و آموزش','ورزش و سرگرمی','کودک و خانواده','خدمات و مهارت‌ها','سایر آگهی‌ها'].map(x=><option key={x}>{x}</option>)}</select></label>
+              <label>قیمت (تومان)<input inputMode="numeric" value={classifiedPrice} onChange={e=>setClassifiedPrice(e.target.value)} placeholder="در صورت توافقی خالی بگذارید"/></label>
+              <label>شماره تماس<input inputMode="tel" value={classifiedPhone} onChange={e=>setClassifiedPhone(e.target.value)} placeholder="شماره تماس جهت هماهنگی"/></label>
+              <label className="classified-form-wide">توضیحات<textarea required minLength={5} maxLength={2000} rows={3} value={classifiedDescription} onChange={e=>setClassifiedDescription(e.target.value)} placeholder="مشخصات کالا، وضعیت و شرایط فروش را بنویسید."/></label>
+            </div>
+            <div className="classified-form-actions"><span>{classifiedMessage}</span><button type="submit" disabled={classifiedSending}>{classifiedSending?'در حال ثبت…':'انتشار آگهی'}</button></div>
+          </form>
           <div className="classified-grid">
             {[
               ['خودرو و موتورسیکلت','🚗','آگهی خودرو، موتور و لوازم جانبی'],
@@ -767,6 +826,19 @@ export default function App() {
             <button type="button" onClick={() => setClassifiedCategory(null)}>بازگشت به دسته‌ها</button>
             <div className="classified-empty"><ShoppingBag size={31}/><strong>هنوز آگهی‌ای در این دسته ثبت نشده است.</strong><span>با فعال شدن ثبت آگهی کارکنان، موارد این دسته در همین قسمت نمایش داده می‌شوند.</span></div>
           </div>}
+          <section className="classified-listings">
+            <div className="classified-listings-head"><h3>آگهی‌های همکاران</h3><span>{classifiedAds.filter(ad=>!classifiedCategory||ad.category===classifiedCategory).length} آگهی</span></div>
+            <div className="classified-listings-grid">
+              {classifiedAds.filter(ad=>!classifiedCategory||ad.category===classifiedCategory).map(ad=><article className="classified-ad-card" key={ad.id}>
+                <div className="classified-ad-meta"><span>{ad.category}</span><time>{new Date(ad.created_at).toLocaleDateString('fa-IR')}</time></div>
+                <h4>{ad.title}</h4><p>{ad.description}</p>
+                <div className="classified-ad-bottom"><strong>{ad.price===null?'توافقی':Number(ad.price).toLocaleString('fa-IR')+' تومان'}</strong><span>ثبت‌کننده: {ad.seller_name}</span></div>
+                {ad.contact_phone&&<a href={'tel:'+ad.contact_phone}>تماس با فروشنده: {ad.contact_phone}</a>}
+                {ad.employee_id===session?.user.id&&<button type="button" className="classified-ad-delete" onClick={()=>void deleteClassifiedAd(ad.id)}>حذف آگهی من</button>}
+              </article>)}
+              {!classifiedAds.some(ad=>!classifiedCategory||ad.category===classifiedCategory)&&<div className="classified-empty"><ShoppingBag size={30}/><strong>هنوز آگهی‌ای در این دسته ثبت نشده است.</strong><span>اولین آگهی را شما ثبت کنید.</span></div>}
+            </div>
+          </section>
           <div className="classified-footer">✦ خرید و فروش امن در جامعه همکاران مدنی ✦</div>
         </section>}
         {page === 'تبلیغات' && <Advertisements />}
