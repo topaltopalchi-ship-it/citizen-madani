@@ -47,3 +47,36 @@ with check (vendor_id=(select auth.uid()));
 
 revoke update on table public.marketplace_orders from authenticated;
 grant update(status,updated_at) on table public.marketplace_orders to authenticated;
+
+create or replace function public.set_marketplace_order_snapshot()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  p record;
+begin
+  if new.buyer_id is distinct from (select auth.uid()) then
+    raise exception 'buyer_id must match the signed-in employee';
+  end if;
+  select vp.id, vp.vendor_id, vp.title, vp.price, vp.is_available
+    into p
+    from public.vendor_products vp
+   where vp.id = new.product_id;
+  if not found or not p.is_available then
+    raise exception 'This product is no longer available';
+  end if;
+  if p.vendor_id is distinct from new.vendor_id then
+    raise exception 'Order vendor does not match product vendor';
+  end if;
+  new.product_title := p.title;
+  new.unit_price := p.price;
+  new.total_price := case when p.price is null then null else p.price * new.quantity end;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+drop trigger if exists marketplace_order_snapshot_before_insert on public.marketplace_orders;
+create trigger marketplace_order_snapshot_before_insert
+before insert on public.marketplace_orders
+for each row execute function public.set_marketplace_order_snapshot();
