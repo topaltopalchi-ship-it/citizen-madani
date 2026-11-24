@@ -4,6 +4,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
+import ClinicalLearningReports from './ClinicalLearningReports'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
@@ -701,10 +702,7 @@ export default function App() {
           </section>
         </>}
 
-        {page === 'ثبت خطا و تجربه' && <section className="panel">
-          <div className="panel-title"><div><h2>ثبت خطا و تجربه</h2><p>مشکل‌ها، پیشنهادها و تجربه‌های خود درباره سامانه یا محیط کار را با ما در میان بگذارید.</p></div><div className="form-icon"><Bug/></div></div>
-          <div className="empty-state"><Bug size={34}/><strong>بخش ثبت خطا و تجربه</strong><span>کلید این بخش به داشبورد اضافه شد. فرم ارسال گزارش و ذخیره آن در سامانه در مرحله بعدی متصل می‌شود.</span></div>
-        </section>}
+        {page === 'ثبت خطا و تجربه' && profile && <ClinicalLearningReports userId={profile.id} role={profile.role} />}
 
         {page === 'همدلی' && <section className="panel">
           <div className="panel-title"><div><h2>همدلی</h2><p>فضایی برای همراهی، حمایت و مهربانی میان همکاران بیمارستان مدنی.</p></div><div className="form-icon"><Heart/></div></div>
