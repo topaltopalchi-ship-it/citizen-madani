@@ -1247,3 +1247,10 @@ html,body,#root{
  .marketplace-grid-modern .market-tile:last-child{grid-column:auto;min-height:142px}
  .marketplace-category-heading strong{font-size:16px}
 }
+
+/* Photographic category tiles for the marketplace */
+.marketplace-grid-modern .market-tile .market-photo-icon{position:relative;display:block;width:100%;height:96px;max-width:none;overflow:hidden;border:1px solid rgba(255,225,166,.78);border-radius:14px;background:#09264b;box-shadow:0 5px 14px rgba(0,0,0,.22)}
+.marketplace-grid-modern .market-tile .market-photo-icon img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .25s ease}
+.marketplace-grid-modern .market-tile .market-photo-icon:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(4,22,48,.52));pointer-events:none}
+.marketplace-grid-modern .market-tile:hover .market-photo-icon img{transform:scale(1.06)}
+@media(max-width:650px){.marketplace-grid-modern .market-tile .market-photo-icon{height:90px;width:100%;max-width:none;border-radius:12px}.marketplace-grid-modern .market-tile{min-height:145px}}
