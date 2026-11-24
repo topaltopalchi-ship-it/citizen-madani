@@ -5,6 +5,7 @@ import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
+import EmpathyCenter from './EmpathyCenter'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
@@ -704,10 +705,7 @@ export default function App() {
 
         {page === 'ثبت خطا و تجربه' && profile && <ClinicalLearningReports userId={profile.id} role={profile.role} />}
 
-        {page === 'همدلی' && <section className="panel">
-          <div className="panel-title"><div><h2>همدلی</h2><p>فضایی برای همراهی، حمایت و مهربانی میان همکاران بیمارستان مدنی.</p></div><div className="form-icon"><Heart/></div></div>
-          <div className="empty-state"><Heart size={34}/><strong>کنار هم، برای روزهای بهتر</strong><span>بخش همدلی برای معرفی و ارائه حمایت‌های همکارانه در نظر گرفته شده است؛ امکانات آن در مرحله بعدی تکمیل می‌شود.</span></div>
-        </section>}
+        {page === 'همدلی' && profile && <EmpathyCenter userId={profile.id} role={profile.role} />}
 
         {page === 'همکاران' && <section className="panel">
           <div className="panel-title"><div><h2>فهرست همکاران</h2><p>فقط پروفایل کارکنان فعال نمایش داده می‌شود.</p></div><span className="count-pill">{filteredColleagues.length} نفر</span></div>
