@@ -23,6 +23,7 @@ const modes:[string,string][]=[['information','کمک اطلاعاتی'],['mater
 const catLabel=(v:string)=>categories.find(x=>x[0]===v)?.[1]||'درخواست همدلی'
 const modeLabel=(v:string)=>modes.find(x=>x[0]===v)?.[1]||v
 const dateLabel=(v:string)=>new Date(v).toLocaleDateString('fa-IR')
+const statusLabel=(v:string)=>v==='fulfilled'?'کمک انجام شد':v==='closed'?'بسته‌شده':v==='published'?'فراخوان فعال':'در انتظار کمک'
 export default function EmpathyCenter({userId,role}:{userId:string;role:string}){
  const [items,setItems]=useState<RequestRow[]>([])
  const [responses,setResponses]=useState<ResponseRow[]>([])
@@ -71,14 +72,14 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   setBusy(true);setError('');setNotice('')
   const {error:e2}=await supabase.from('empathy_responses').insert({request_id:replyOpen,responder_id:userId,support_mode:replyMode,message:replyText.trim()})
   if(e2)setError('ارسال اعلام آمادگی انجام نشد.')
-  else{setNotice('اعلام آمادگی شما ثبت شد. برای هماهنگی خصوصی اقدام می‌شود.');setReplyText('');setReplyOpen(null)}
+  else{setNotice('اعلام آمادگی شما ثبت شد. ثبت شد. ثبت‌کننده درخواست می‌تواند پیام شما را ببیند و برای هماهنگی با شما اقدام کند.');setReplyText('');setReplyOpen(null)}
   setBusy(false)
  }
  const loadResponses=async(item:RequestRow)=>{
   if(!supabase)return
   setSelected(item);setResponses([])
   const {data,error:e}=await supabase.from('empathy_responses').select('*').eq('request_id',item.id).order('created_at',{ascending:false})
-  if(!e)setResponses((data||[]) as ResponseRow[])
+  if(e){setError('نمایش اعلام آمادگی‌ها فقط برای ثبت‌کننده درخواست و مدیر مجاز است.');setSelected(null)}else setResponses((data||[]) as ResponseRow[])
  }
  const updateStatus=async(item:RequestRow,status:'fulfilled'|'closed')=>{
   if(!supabase||!isAdmin)return
@@ -113,10 +114,10 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   <div className="empathy-list-head"><div><h3>درخواست‌ها و فراخوان‌ها</h3><p>با حفظ احترام و محرمانگی، کنار هم باشیم.</p></div><button onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/> به‌روزرسانی</button></div>
   <div className="empathy-tabs"><button className={tab==='all'?'active':''} onClick={()=>setTab('all')}>درخواست‌های همکاران</button><button className={tab==='campaigns'?'active':''} onClick={()=>setTab('campaigns')}>فراخوان‌های مدیر</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>درخواست‌های من</button></div>
   {visible.length===0?<div className="empathy-empty"><BookHeart size={35}/><b>در حال حاضر موردی برای نمایش نیست</b><span>با ثبت اولین درخواست یا فراخوان، اینجا را با همدلی پر می‌کنیم.</span></div>:<div className="empathy-cards">{visible.map(item=><article className="empathy-card" key={item.id}>
-   <div className="empathy-card-top"><span className={item.source==='manager_campaign'?'campaign-tag':'request-tag'}>{item.source==='manager_campaign'?'فراخوان مدیر':'درخواست همکار'}</span><small>{dateLabel(item.created_at)} · {item.is_anonymous?'همکار گمنام':item.source==='manager_campaign'?'مدیریت سامانه':'همکار مدنی'}</small></div>
-   <span className="empathy-category">{catLabel(item.category)}</span><h4>{item.title}</h4><p className="empathy-description">{item.description}</p>
+   <div className="empathy-card-top"><span className={item.source==='manager_campaign'?'campaign-tag':'request-tag'}>{item.source==='manager_campaign'?'فراخوان مدیریت سامانه':'درخواست همکار'}</span><small>{dateLabel(item.created_at)} · {item.is_anonymous?'همکار گمنام':item.source==='manager_campaign'?'مدیریت سامانه':'همکار مدنی'}</small></div>
+   <span className="empathy-category">{catLabel(item.category)}</span><span className={'empathy-status '+(item.status==='fulfilled'?'done':item.status==='closed'?'closed':'active')}>{statusLabel(item.status)}</span><h4>{item.title}</h4><p className="empathy-description">{item.description}</p>
    <div className="empathy-mode-tags">{item.support_modes.map(m=><span key={m}>{modeLabel(m)}</span>)}</div>
-   <div className="empathy-card-actions"><button onClick={()=>void loadResponses(item)}><MessageCircle size={16}/> مشاهده اعلام آمادگی‌ها</button>{item.created_by!==userId&&<button className="empathy-help-btn" onClick={()=>{setReplyOpen(item.id);setError('')}}><HandHeart size={16}/> می‌خواهم کمک کنم</button>}</div>
+   <div className="empathy-card-actions">{(item.created_by===userId||isAdmin)&&<button onClick={()=>void loadResponses(item)}><MessageCircle size={16}/> مشاهده اعلام آمادگی‌ها</button>}{item.created_by!==userId&&(item.status==='open'||item.status==='published')&&<button className="empathy-help-btn" onClick={()=>{setReplyOpen(item.id);setError('')}}><HandHeart size={16}/> می‌خواهم کمک کنم</button>}</div>
    {isAdmin&&item.status!=='closed'&&<div className="empathy-admin-actions"><button onClick={()=>void updateStatus(item,'fulfilled')} disabled={busy}>اعلام انجام کمک</button><button onClick={()=>void updateStatus(item,'closed')} disabled={busy}>بستن درخواست</button></div>}
   </article>)}</div>}
   {replyOpen&&<form className="empathy-reply" onSubmit={sendResponse}><h3>اعلام آمادگی برای کمک</h3><label>نوع کمک<select value={replyMode} onChange={e=>setReplyMode(e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label>پیام شما<textarea rows={3} value={replyText} onChange={e=>setReplyText(e.target.value)} placeholder="مثلاً: می‌توانم مسیر اداری را توضیح بدهم یا برای تهیه دارو راهنمایی کنم..." required/></label><div className="empathy-privacy"><ShieldCheck size={17}/> پیام شما فقط برای ثبت‌کننده درخواست و مدیران مجاز قابل مشاهده است.</div><div className="empathy-form-actions"><button disabled={busy} type="submit"><Send size={16}/> ارسال اعلام آمادگی</button><button type="button" className="secondary" onClick={()=>setReplyOpen(null)}>انصراف</button></div></form>}
