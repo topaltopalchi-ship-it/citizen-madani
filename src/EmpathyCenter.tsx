@@ -104,7 +104,7 @@ export default function EmpathyCenter({userId,role}:{userId:string;role:string})
   <section className="empathy-category-panel">
    <h3>دسته‌بندی نیازها <Star size={19} fill="currentColor"/></h3>
    <div className="empathy-category-grid">
-    <button className={categoryFilter==='administrative_guidance'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='administrative_guidance'?null:'administrative_guidance');setTab('all')}}><FileText/><b>امور اداری<br/>و اداری</b></button>
+    <button className={categoryFilter==='administrative_guidance'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='administrative_guidance'?null:'administrative_guidance');setTab('all')}}><FileText/><b>امور اداری<br/>و پیگیری</b></button>
     <button className={categoryFilter==='rare_medicine'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='rare_medicine'?null:'rare_medicine');setTab('all')}}><Pill/><b>دارو و درمان</b></button>
     <button className={categoryFilter==='financial'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='financial'?null:'financial');setTab('all')}}><Heart/><b>کمک مالی<br/>و معیشتی</b></button>
     <button className={categoryFilter==='spiritual'?'selected':''} onClick={()=>{setCategoryFilter(categoryFilter==='spiritual'?null:'spiritual');setTab('all')}}><HeartHandshake/><b>حمایت معنوی</b></button>
