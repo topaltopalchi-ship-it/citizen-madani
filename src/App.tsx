@@ -44,8 +44,8 @@ type ExchangeRequest = {
 type Announcement = { id: string; title: string; body: string; category: string; priority: string; published_at: string | null; created_at: string }
 type PortalSettings = { app_name: string; app_tagline: string; welcome_title: string; welcome_message: string }
 type MarketVendor = { user_id:string; shop_name:string; description:string|null; contact_phone:string|null; workplace:string|null; cover_image_path:string|null; booth_number:number|null; category:string|null }
-type MarketProduct = { id:string; vendor_id:string; title:string; description:string|null; price:number|null; image_path:string|null; is_available:boolean; created_at:string }
-type MarketOrder = { id:string; buyer_id:string; vendor_id:string; product_id:string|null; product_title:string; quantity:number; unit_price:number|null; total_price:number|null; buyer_name:string; buyer_phone:string; delivery_method:string; delivery_note:string; status:string; created_at:string }
+type MarketProduct = { id:string; vendor_id:string; title:string; description:string|null; price:number|null; image_path:string|null; is_available:boolean; installment_enabled:boolean; installment_count:number; installment_down_payment_percent:number; installment_interval_days:number; created_at:string }
+type MarketInstallmentPayment = { id:string; receipt_path:string; status:string; vendor_note:string; created_at:string }; type MarketInstallment = { id:string; installment_number:number; amount:number; due_date:string; status:string; marketplace_installment_payments?:MarketInstallmentPayment[] }; type MarketOrder = { id:string; buyer_id:string; vendor_id:string; product_id:string|null; product_title:string; quantity:number; unit_price:number|null; total_price:number|null; buyer_name:string; buyer_phone:string; delivery_method:string; delivery_note:string; status:string; payment_mode:'cash'|'installment'; installment_count:number; marketplace_installments?:MarketInstallment[]; created_at:string }
 const toDialablePhone = (value:string) => value.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^0-9+]/g,'')
 type ClassifiedAd = { id:string; employee_id:string; seller_name:string; title:string; category:string; description:string; price:number|null; contact_phone:string|null; created_at:string }
 
@@ -84,6 +84,8 @@ export default function App() {
   const [selectedMarketBooth, setSelectedMarketBooth] = useState<string | null>(null)
   const [selectedMarketProduct, setSelectedMarketProduct] = useState<MarketProduct | null>(null)
   const [marketOrderQuantity, setMarketOrderQuantity] = useState(1)
+  const [marketPaymentMode, setMarketPaymentMode] = useState<'cash'|'installment'>('cash')
+  const [marketVendorCards, setMarketVendorCards] = useState<Record<string,{bank_card_number:string;bank_card_holder:string}>>({})
   const [marketBuyerPhone, setMarketBuyerPhone] = useState('')
   const [marketDeliveryMethod, setMarketDeliveryMethod] = useState('تحویل حضوری در بیمارستان مدنی')
   const [marketDeliveryNote, setMarketDeliveryNote] = useState('')
@@ -129,28 +131,66 @@ export default function App() {
     event.preventDefault()
     if (!supabase || !session?.user || !profile?.is_active || !selectedMarketProduct) return
     const phone = marketBuyerPhone.trim()
-    if (!/^[+0-9۰-۹٠-٩][0-9۰-۹٠-٩\s()-]{7,19}$/.test(phone)) { setMarketOrderError('شماره تماس معتبر وارد کنید.'); return }
+    if (!/^[+0-9۰-۹٠-٩][0-9۰-۹٠-٩\\s()-]{7,19}$/.test(phone)) { setMarketOrderError('شماره تماس معتبر وارد کنید.'); return }
+    const p = selectedMarketProduct
+    const total = p.price===null ? null : Number(p.price)*marketOrderQuantity
+    if (marketPaymentMode==='installment' && (!p.installment_enabled || total===null || !Number.isFinite(total))) { setMarketOrderError('فروش اقساطی برای این محصول فعال نیست.'); return }
     setMarketOrderBusy(true); setMarketOrderError(''); setMarketOrderMessage('')
     try {
-      const p = selectedMarketProduct
-      const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:p.price===null?null:Number(p.price)*marketOrderQuantity,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim()}).select('id').single()
+      const count=marketPaymentMode==='installment'?Math.max(2,Math.min(24,p.installment_count||3)):1
+      const { data, error } = await supabase.from('marketplace_orders').insert({buyer_id:session.user.id,vendor_id:p.vendor_id,product_id:p.id,product_title:p.title,quantity:marketOrderQuantity,unit_price:p.price,total_price:total,buyer_name:profile.display_name || 'کارمند بیمارستان مدنی',buyer_phone:phone,delivery_method:marketDeliveryMethod,delivery_note:marketDeliveryNote.trim(),payment_mode:marketPaymentMode,installment_count:count}).select('id').single()
       if (error || !data) { setMarketOrderError('ثبت سفارش انجام نشد: '+(error?.message || 'خطای نامشخص')); return }
-      setMarketOrderMessage('سفارش شما ثبت شد. غرفه‌دار پس از بررسی با شما هماهنگ می‌کند.')
-      setSelectedMarketProduct(null); setMarketOrderQuantity(1); setMarketDeliveryNote('')
-      const {data:orders}=await supabase.from('marketplace_orders').select('*').eq('buyer_id',session.user.id).order('created_at',{ascending:false})
-      setMyMarketOrders((orders||[]) as MarketOrder[]); setShowMyMarketOrders(true)
-    } catch (e) {
+      if(marketPaymentMode==='installment' && total!==null){
+        const percent=Math.max(0,Math.min(100,p.installment_down_payment_percent||0))
+        const first=percent>0?Math.round(total*percent)/100:Math.round((total/count)*100)/100
+        const restCount=percent>0?count-1:count
+        const restAmount=percent>0?total-first:total
+        const base=Math.round((restAmount/restCount)*100)/100
+        const rows=Array.from({length:count},(_,i)=>{
+          const amount=i===0?first:(i===count-1?Math.round((restAmount-base*(restCount-1))*100)/100:base)
+          const due=new Date();due.setDate(due.getDate()+i*(p.installment_interval_days||30))
+          return {order_id:data.id,installment_number:i+1,amount,due_date:due.toISOString().slice(0,10)}
+        })
+        const {error:installmentError}=await supabase.from('marketplace_installments').insert(rows)
+        if(installmentError){setMarketOrderError('سفارش ثبت شد اما ساخت جدول اقساط کامل نشد؛ با پشتیبانی تماس بگیرید. '+installmentError.message);return}
+      }
+      setMarketOrderMessage(marketPaymentMode==='installment'?'سفارش اقساطی ثبت شد. برای پرداخت پیش‌پرداخت، وارد بخش سفارش‌های من شوید.':'سفارش شما ثبت شد. غرفه‌دار پس از بررسی با شما هماهنگ می‌کند.')
+      setSelectedMarketProduct(null); setMarketOrderQuantity(1); setMarketPaymentMode('cash'); setMarketDeliveryNote('')
+      await loadMyMarketOrders()
+    } catch {
       setMarketOrderError('ارتباط با سامانه سفارش برقرار نشد. اینترنت را بررسی و دوباره تلاش کنید.')
-    } finally {
-      setMarketOrderBusy(false)
-    }
+    } finally { setMarketOrderBusy(false) }
   }
 
   const loadMyMarketOrders = async () => {
     if (!supabase || !session?.user) return
-    const {data,error}=await supabase.from('marketplace_orders').select('*').eq('buyer_id',session.user.id).order('created_at',{ascending:false})
+    const {data,error}=await supabase.from('marketplace_orders').select('*,marketplace_installments(*,marketplace_installment_payments(*))').eq('buyer_id',session.user.id).order('created_at',{ascending:false})
     if(error) setMarketOrderError('دریافت سفارش‌ها انجام نشد: '+error.message)
-    else {setMyMarketOrders((data||[]) as MarketOrder[]);setShowMyMarketOrders(true)}
+    else {
+      const orders=(data||[]) as MarketOrder[]
+      setMyMarketOrders(orders)
+      const vendorIds=[...new Set(orders.filter(o=>o.payment_mode==='installment').map(o=>o.vendor_id))]
+      if(vendorIds.length){const {data:cards}=await supabase.from('vendor_payment_settings').select('vendor_id,bank_card_number,bank_card_holder').in('vendor_id',vendorIds);const map:Record<string,{bank_card_number:string;bank_card_holder:string}>={};(cards||[]).forEach((x:any)=>{map[x.vendor_id]={bank_card_number:x.bank_card_number,bank_card_holder:x.bank_card_holder}});setMarketVendorCards(map)}
+      setShowMyMarketOrders(true)
+    }
+  }
+
+  const submitInstallmentReceipt = async (installmentId:string,file:File) => {
+    if(!supabase||!session?.user)return
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){setMarketOrderError('رسید باید تصویر JPG، PNG یا WEBP و حداکثر ۱۰ مگابایت باشد.');return}
+    setMarketOrderBusy(true);setMarketOrderError('')
+    const paymentId=crypto.randomUUID()
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg'
+    const path=paymentId+'/receipt.'+ext
+    try{
+      const {error:rowError}=await supabase.from('marketplace_installment_payments').insert({id:paymentId,installment_id:installmentId,buyer_id:session.user.id,receipt_path:path})
+      if(rowError)throw rowError
+      const {error:uploadError}=await supabase.storage.from('marketplace-payment-receipts').upload(path,file,{contentType:file.type,upsert:false})
+      if(uploadError){await supabase.from('marketplace_installment_payments').delete().eq('id',paymentId);throw uploadError}
+      setMarketOrderMessage('رسید با موفقیت ارسال شد و منتظر تأیید غرفه‌دار است.')
+      await loadMyMarketOrders()
+    }catch(e){setMarketOrderError('ارسال رسید انجام نشد: '+(e instanceof Error?e.message:'خطای ارتباطی'))}
+    finally{setMarketOrderBusy(false)}
   }
   const submitClassifiedAd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -348,7 +388,7 @@ export default function App() {
       client.from('announcements').select('id,title,body,category,priority,published_at,created_at').eq('is_published', true).order('published_at', { ascending: false }),
       client.from('portal_settings').select('app_name,app_tagline,welcome_title,welcome_message').eq('singleton', true).maybeSingle(),
       client.from('vendor_profiles').select('user_id,shop_name,description,contact_phone,workplace,cover_image_path,booth_number,category').order('booth_number', { ascending: true }),
-      client.from('vendor_products').select('id,vendor_id,title,description,price,image_path,is_available,created_at').order('created_at', { ascending: false }),
+      client.from('vendor_products').select('id,vendor_id,title,description,price,image_path,is_available,installment_enabled,installment_count,installment_down_payment_percent,installment_interval_days,created_at').order('created_at', { ascending: false }),
       client.from('employee_classified_ads').select('id,employee_id,seller_name,title,category,description,price,contact_phone,created_at').eq('status','published').order('created_at',{ascending:false}),
     ])
     if (peopleResult.error) setError('دریافت فهرست همکاران انجام نشد.')
