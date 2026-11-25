@@ -89,7 +89,7 @@ begin
 end;
 $function$;
 
-update public.employee_profiles set is_active=true where role='employee' and is_active=false;
+-- Intentionally do not bulk-activate inactive employee accounts.
 insert into public.role_email_access(email,role,is_active,booth_number,category)
 values('madanirefah@gmail.com','welfare_manager',true,null,'')
 on conflict(email) do update set role=excluded.role,is_active=true,booth_number=null,category='',updated_at=now();
