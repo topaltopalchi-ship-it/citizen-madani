@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return reply({ error: "آدرس ایمیل معتبر نیست." }, 400);
     }
     if (password.length < 8 || password.length > 128) {
@@ -37,6 +37,21 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+
+    // Do not let employee self-signup overwrite an account reserved for another role.
+    const { data: access, error: accessError } = await admin
+      .from("role_email_access")
+      .select("role,is_active")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (accessError) {
+      console.error("Employee access lookup failed:", accessError.message);
+      return reply({ error: "بررسی مجوز این ایمیل انجام نشد. کمی بعد دوباره تلاش کنید." }, 500);
+    }
+    if (access && (!access.is_active || access.role !== "employee")) {
+      return reply({ error: "این ایمیل برای ثبت‌نام عادی کارکنان مجاز نیست. از پنل مربوط به نقش خود استفاده کنید." }, 403);
+    }
 
     const { data, error } = await admin.auth.admin.createUser({
       email,
