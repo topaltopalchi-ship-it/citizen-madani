@@ -1,4 +1,4 @@
-alter table public.vendor_profiles drop column if exists bank_card_number, drop column if exists bank_card_holder;
+-- Keep any legacy card columns intact; payment settings live in a dedicated table.
 create table if not exists public.vendor_payment_settings (
  vendor_id uuid primary key references public.vendor_profiles(user_id) on delete cascade,
  bank_card_number text not null default '',
