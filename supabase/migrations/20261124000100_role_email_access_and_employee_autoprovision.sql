@@ -99,8 +99,6 @@ revoke all on function public.handle_new_citizen_user() from public, anon, authe
 revoke all on function public.is_citizen_madani_admin() from public, anon;
 grant execute on function public.is_citizen_madani_admin() to authenticated;
 
-revoke all on function public.submit_welfare_manager_registration(text,text,text,text) from public, anon, authenticated;
-revoke all on function public.submit_welfare_manager_registration(text,text,text,text,text) from public, anon, authenticated;
 
 drop policy if exists "profile self or admin read" on public.employee_profiles;
 create policy "profile self admin or active employee read" on public.employee_profiles
