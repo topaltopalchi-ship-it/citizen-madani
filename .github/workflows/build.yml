@@ -62,7 +62,8 @@ jobs:
         run: npx cap sync android
       - name: Set Android version above previous builds
         env:
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_CODE: ${{ github.run_id }}
+          ANDROID_VERSION_NAME: 1.0.905
         run: |
           python3 - <<'PY'
           import os
@@ -70,27 +71,26 @@ jobs:
           from pathlib import Path
 
           version_code = int(os.environ["ANDROID_VERSION_CODE"])
-          if version_code <= 902:
-              raise SystemExit(f"Refusing version downgrade: {version_code} must be greater than 902.")
+          version_name = os.environ["ANDROID_VERSION_NAME"]
+          if version_code <= 904:
+              raise SystemExit(f"Refusing version downgrade: versionCode {version_code} must exceed 904.")
 
           path = Path("android/app/build.gradle")
           source = path.read_text()
           source, code_count = re.subn(
               r"(?m)^(\s*versionCode\s+)\d+\s*$",
               lambda match: match.group(1) + str(version_code),
-              source,
-              count=1,
+              source, count=1
           )
           source, name_count = re.subn(
               r"(?m)^(\s*versionName\s+)[\"'][^\"']+[\"']\s*$",
-              lambda match: match.group(1) + f"\"1.0.{version_code}\"",
-              source,
-              count=1,
+              lambda match: match.group(1) + f'\"{version_name}\"',
+              source, count=1
           )
           if code_count != 1 or name_count != 1:
               raise SystemExit(f"Could not safely update Android version fields: code={code_count}, name={name_count}.")
           path.write_text(source)
-          print(f"Android version set: versionCode={version_code}, versionName=1.0.{version_code}")
+          print(f"Android version set: versionCode={version_code}, versionName={version_name}")
           PY
       - name: Declare Android microphone permissions
         run: |
