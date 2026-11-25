@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/release-only-both-android-apps-20261125
 permissions:
   contents: read
 concurrency:
@@ -59,6 +60,280 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor Android
         run: npx cap sync android
+      - name: Set Android version above previous builds
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version_code = int(os.environ["ANDROID_VERSION_CODE"])
+          if version_code <= 902:
+              raise SystemExit(f"Refusing to create a downgrade: versionCode {version_code} must be greater than 902.")
+
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          source, code_count = re.subn(
+              r'(?m)^(\\s*versionCode\\s+)\\d+\\s*        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text()
+          marker = "    <application"
+          if marker not in source:
+              raise SystemExit("Could not find Android application section in manifest.")
+          permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          """
+          if "android.permission.RECORD_AUDIO" not in source:
+              source = source.replace(marker, permissions + marker, 1)
+          elif "android.permission.MODIFY_AUDIO_SETTINGS" not in source:
+              source = source.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n' + marker, 1)
+          path.write_text(source)
+          print("Android microphone permissions are declared.")
+          PY
+      - name: Apply restored icon to Android launcher
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          source = Path("public/icons/app-icon-512.png")
+          if not source.is_file():
+              raise SystemExit(f"Launcher icon source not found: {source}")
+          resource_root = Path("android/app/src/main/res")
+          sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+          with Image.open(source) as original:
+              icon = original.convert("RGBA")
+              if icon.width != icon.height:
+                  raise SystemExit("Launcher icon must be square.")
+              for folder, size in sizes.items():
+                  target_dir = resource_root / folder
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  resized = icon.resize((size, size), Image.Resampling.LANCZOS)
+                  resized.save(target_dir / "ic_launcher.png", format="PNG")
+                  resized.save(target_dir / "ic_launcher_round.png", format="PNG")
+          for folder in ("mipmap-anydpi-v26", "mipmap-anydpi"):
+              target_dir = resource_root / folder
+              for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  target = target_dir / name
+                  if target.exists():
+                      target.unlink()
+          print("Restored Citizen Madani Android launcher icon.")
+          PY
+      - name: Require Android release signing
+        id: release-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing existing Android signing keystore secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing Android keystore password secret"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing Android key alias secret"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing Android key password secret"; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          keytool -list -keystore android/app/release-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+      - name: Configure Android release signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if marker not in source:
+              raise SystemExit("Could not locate Android buildTypes block.")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type.")
+          if "signingConfig signingConfigs.release" not in source:
+              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
+          path.write_text(source)
+          PY
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3 4; do
+            set +e
+            ./gradlew assembleRelease --no-parallel --max-workers=2 2>&1 | tee gradle-release.log
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if ! grep -Eqi '429|Too Many Requests|Could not GET' gradle-release.log; then exit "$result"; fi
+            if [ "$attempt" -eq 4 ]; then exit "$result"; fi
+            wait_seconds=$((attempt * 30))
+            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
+            sleep "$wait_seconds"
+          done
+      - name: Verify signed release APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner" verify --verbose "$APK"
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+,
+              lambda match: match.group(1) + str(version_code),
+              source,
+              count=1,
+          )
+          source, name_count = re.subn(
+              r'''(?m)^(\\s*versionName\\s+)[\\"'][^\\"']+[\\"']\\s*        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text()
+          marker = "    <application"
+          if marker not in source:
+              raise SystemExit("Could not find Android application section in manifest.")
+          permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          """
+          if "android.permission.RECORD_AUDIO" not in source:
+              source = source.replace(marker, permissions + marker, 1)
+          elif "android.permission.MODIFY_AUDIO_SETTINGS" not in source:
+              source = source.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n' + marker, 1)
+          path.write_text(source)
+          print("Android microphone permissions are declared.")
+          PY
+      - name: Apply restored icon to Android launcher
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          source = Path("public/icons/app-icon-512.png")
+          if not source.is_file():
+              raise SystemExit(f"Launcher icon source not found: {source}")
+          resource_root = Path("android/app/src/main/res")
+          sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+          with Image.open(source) as original:
+              icon = original.convert("RGBA")
+              if icon.width != icon.height:
+                  raise SystemExit("Launcher icon must be square.")
+              for folder, size in sizes.items():
+                  target_dir = resource_root / folder
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  resized = icon.resize((size, size), Image.Resampling.LANCZOS)
+                  resized.save(target_dir / "ic_launcher.png", format="PNG")
+                  resized.save(target_dir / "ic_launcher_round.png", format="PNG")
+          for folder in ("mipmap-anydpi-v26", "mipmap-anydpi"):
+              target_dir = resource_root / folder
+              for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  target = target_dir / name
+                  if target.exists():
+                      target.unlink()
+          print("Restored Citizen Madani Android launcher icon.")
+          PY
+      - name: Require Android release signing
+        id: release-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing existing Android signing keystore secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing Android keystore password secret"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing Android key alias secret"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing Android key password secret"; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          keytool -list -keystore android/app/release-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+      - name: Configure Android release signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if marker not in source:
+              raise SystemExit("Could not locate Android buildTypes block.")
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace(marker, signing + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in source:
+              raise SystemExit("Could not locate release build type.")
+          if "signingConfig signingConfigs.release" not in source:
+              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
+          path.write_text(source)
+          PY
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3 4; do
+            set +e
+            ./gradlew assembleRelease --no-parallel --max-workers=2 2>&1 | tee gradle-release.log
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then exit 0; fi
+            if ! grep -Eqi '429|Too Many Requests|Could not GET' gradle-release.log; then exit "$result"; fi
+            if [ "$attempt" -eq 4 ]; then exit "$result"; fi
+            wait_seconds=$((attempt * 30))
+            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
+            sleep "$wait_seconds"
+          done
+      - name: Verify signed release APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner" verify --verbose "$APK"
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: citizen-madani-android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+'',
+              lambda match: match.group(1) + f'"1.0.{version_code}"',
+              source,
+              count=1,
+          )
+          if code_count != 1 or name_count != 1:
+              raise SystemExit(
+                  f"Could not safely update Android version fields (versionCode matches={code_count}, versionName matches={name_count})."
+              )
+          path.write_text(source)
+          print(f"Android version set to versionCode={version_code}, versionName=1.0.{version_code}")
+          PY
       - name: Declare Android microphone permissions
         run: |
           python3 - <<'PY'
