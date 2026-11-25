@@ -8,9 +8,11 @@ create table if not exists public.vendor_payment_settings (
 );
 alter table public.vendor_payment_settings enable row level security;
 grant select, insert, update on public.vendor_payment_settings to authenticated;
+drop policy if exists "Vendors manage own payment settings" on public.vendor_payment_settings;
 create policy "Vendors manage own payment settings" on public.vendor_payment_settings for all to authenticated
 using (vendor_id=(select auth.uid()) and exists(select 1 from public.employee_profiles ep where ep.id=(select auth.uid()) and ep.role='vendor' and ep.is_active=true))
 with check (vendor_id=(select auth.uid()) and exists(select 1 from public.employee_profiles ep where ep.id=(select auth.uid()) and ep.role='vendor' and ep.is_active=true));
+drop policy if exists "Buyers view card details for own installment orders" on public.vendor_payment_settings;
 create policy "Buyers view card details for own installment orders" on public.vendor_payment_settings for select to authenticated
 using (exists(select 1 from public.marketplace_orders o where o.vendor_id=vendor_payment_settings.vendor_id and o.buyer_id=(select auth.uid()) and o.payment_mode='installment'));
 
