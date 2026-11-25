@@ -23,10 +23,10 @@ Deno.serve(async(req:Request)=>{
   if(!review||review.status!=="pending")return reply({error:"درخواست در انتظار بررسی پیدا نشد."},404);
   const {error:profileError}=await admin.from("vendor_profiles").upsert({user_id:id,shop_name:"غرفه "+booth,description:"",contact_phone:"",workplace:"",booth_number:booth,category,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(profileError)return reply({error:"اختصاص غرفه ناموفق بود: "+profileError.message},500);
-  const {error:updateError}=await admin.from("vendor_account_reviews").update({status:"approved",booth_number:booth,category,reviewed_at:new Date().toISOString(),reviewed_by:caller.id}).eq("user_id",id).eq("status","pending");
-  if(updateError)return reply({error:"غرفه ساخته شد اما تأیید نهایی ناموفق بود: "+updateError.message},500);
   const {error:roleError}=await admin.from("employee_profiles").update({role:"vendor",is_active:true}).eq("id",id).neq("role","admin");
-  if(roleError)return reply({error:"غرفه تأیید شد اما فعال‌سازی نقش ناموفق بود: "+roleError.message},500);
+  if(roleError)return reply({error:"فعال‌سازی نقش غرفه‌دار ناموفق بود: "+roleError.message},500);
+  const {error:updateError}=await admin.from("vendor_account_reviews").update({status:"approved",booth_number:booth,category,reviewed_at:new Date().toISOString(),reviewed_by:caller.id}).eq("user_id",id).eq("status","pending");
+  if(updateError)return reply({error:"حساب فعال شد اما ثبت نهایی تأیید ناموفق بود: "+updateError.message},500);
   return reply({ok:true});
  }catch(e){return reply({error:e instanceof Error?e.message:"خطای داخلی"},500);}
 });
