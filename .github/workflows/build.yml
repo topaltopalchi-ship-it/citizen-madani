@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, restore/build-821-baseline-v906]
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,6 +56,20 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor Android
         run: npx cap sync android
+      - name: Set Android version above latest build
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          source, code_count = re.subn(r"(?m)^(\\s*versionCode\\s+)\\d+\\s*$", r"\\g<1>906", source, count=1)
+          source, name_count = re.subn(r"(?m)^(\\s*versionName\\s+)[\\\"'][^\\\"']+[\\\"']\\s*$", r'\\g<1>"1.0.906"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit(f"Could not set Android version safely: code={code_count}, name={name_count}")
+          path.write_text(source)
+          print("Android versionCode=906, versionName=1.0.906")
+          PY
       - name: Apply restored icon to Android launcher
         run: |
           python3 - <<'PY'
@@ -84,28 +98,6 @@ jobs:
                       target.unlink()
           print("Restored Citizen Madani Android launcher icon.")
           PY
-      - name: Build debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          for attempt in 1 2 3 4; do
-            set +e
-            ./gradlew assembleDebug --no-parallel --max-workers=2 2>&1 | tee gradle-debug.log
-            result=${PIPESTATUS[0]}
-            set -e
-            if [ "$result" -eq 0 ]; then exit 0; fi
-            if ! grep -Eqi '429|Too Many Requests|Could not GET' gradle-debug.log; then exit "$result"; fi
-            if [ "$attempt" -eq 4 ]; then exit "$result"; fi
-            wait_seconds=$((attempt * 30))
-            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
-            sleep "$wait_seconds"
-          done
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: citizen-madani-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
       - name: Prepare Android release signing
         id: release-signing
         env:
@@ -114,12 +106,13 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing existing Android signing keystore secret"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing Android signing keystore secret"; exit 1; }
           test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing Android keystore password secret"; exit 1; }
           test -n "$ANDROID_KEY_ALIAS" || { echo "Missing Android key alias secret"; exit 1; }
           test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing Android key password secret"; exit 1; }
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
           test -s android/app/release-key.jks
+          keytool -list -keystore android/app/release-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "enabled=true" >> "$GITHUB_OUTPUT"
       - name: Configure Android release signing
         if: steps.release-signing.outputs.enabled == 'true'
@@ -171,6 +164,14 @@ jobs:
             echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
             sleep "$wait_seconds"
           done
+      - name: Verify signed Release APK
+        if: steps.release-signing.outputs.enabled == 'true'
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
       - name: Upload signed release APK
         if: steps.release-signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
