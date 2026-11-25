@@ -13,8 +13,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     env:
-      VITE_SUPABASE_URL: https://gpahbmkjxlbwcfdavsns.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_uIpKBoqHADBjhBf4tEybiw_Oo37gZiA
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
         run: |
           test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL repository secret"; exit 1; }
           test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
-          node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.hostname !== "gpahbmkjxlbwcfdavsns.supabase.co") process.exit(1); console.log("Supabase project configuration verified.");'
+          node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.protocol !== "https:" || !u.hostname.endsWith(".supabase.co")) process.exit(1); console.log("Supabase project configuration verified.");'
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
