@@ -108,6 +108,7 @@ for select to authenticated
 using (id = (select auth.uid()) or public.is_citizen_admin() or (role = 'employee' and is_active = true));
 
 drop policy if exists "Vendors manage own products" on public.vendor_products;
+drop policy if exists "Active vendors manage own products" on public.vendor_products;
 create policy "Active vendors manage own products" on public.vendor_products
 for all to authenticated
 using (vendor_id = (select auth.uid()) and exists (select 1 from public.employee_profiles p where p.id=(select auth.uid()) and p.role='vendor' and p.is_active=true))
