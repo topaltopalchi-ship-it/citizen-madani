@@ -77,6 +77,16 @@ jobs:
               s = s.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n' + marker, 1)
           p.write_text(s)
           print("Declared microphone recording and audio settings permissions.")
+          # Register the password-recovery URI so Android can reopen the vendor app.
+          s = p.read_text()
+          if "com.citizenmadani.vendor" not in s:
+              activity_end = s.find("</activity>", s.find("<activity"))
+              if activity_end < 0:
+                  raise SystemExit("Could not find the Android MainActivity closing tag.")
+              deep_link = """\n              <intent-filter>\n                  <action android:name="android.intent.action.VIEW" />\n                  <category android:name="android.intent.category.DEFAULT" />\n                  <category android:name="android.intent.category.BROWSABLE" />\n                  <data android:scheme="com.citizenmadani.vendor" android:host="auth" android:pathPrefix="/reset" />\n              </intent-filter>\n          """
+              s = s[:activity_end] + deep_link + s[activity_end:]
+              p.write_text(s)
+          print("Registered com.citizenmadani.vendor://auth/reset deep link.")
           PY
       - name: Prepare vendor release signing
         id: signing
