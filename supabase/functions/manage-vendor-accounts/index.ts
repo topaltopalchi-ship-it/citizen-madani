@@ -12,8 +12,8 @@ Deno.serve(async(req:Request)=>{
   const {data:{user:caller},error:authError}=await callerClient.auth.getUser(token);
   if(authError||!caller)return reply({error:"دسترسی غیرمجاز."},401);
   const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});
-  const {data:profile}=await admin.from("employee_profiles").select("role").eq("id",caller.id).maybeSingle();
-  if(profile?.role!=="admin")return reply({error:"فقط مدیر مجاز است."},403);
+  const {data:profile}=await admin.from("employee_profiles").select("role,is_active").eq("id",caller.id).maybeSingle();
+  if(profile?.role!=="admin"||profile.is_active!==true||caller.email?.toLowerCase()!=="tabrizlialtay@gmail.com"||!caller.email_confirmed_at)return reply({error:"فقط مدیر اصلیِ فعال و تأییدشده مجاز است."},403);
   const body=await req.json();
   if(body.action!=="approve")return reply({error:"عملیات ناشناخته است."},400);
   const id=String(body.user_id??""),booth=Number(body.booth_number),category=String(body.category??"").trim();
