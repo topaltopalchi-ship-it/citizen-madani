@@ -1,0 +1,4 @@
+project_id = "zuaaygaexlwtsndstsnh"
+
+[functions.employee-signup-no-email]
+verify_jwt = false
