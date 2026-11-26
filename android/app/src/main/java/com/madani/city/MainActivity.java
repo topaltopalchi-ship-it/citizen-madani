@@ -1,4 +1,4 @@
-package com.citizenmadani.app;
+package com.madani.city;
 
 import com.getcapacitor.BridgeActivity;
 
