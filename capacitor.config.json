@@ -1,0 +1,13 @@
+{
+  "appId": "com.madani.city",
+  "appName": "مدنی سیتی",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}
