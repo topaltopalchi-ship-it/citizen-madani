@@ -1,4 +1,4 @@
-name: Build Madani City APK
+name: Build Madani City Signed Release APK
 
 on:
   workflow_dispatch:
@@ -6,9 +6,17 @@ on:
     branches:
       - madani-city
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
     steps:
       - name: Checkout
@@ -23,7 +31,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
       - name: Install dependencies
         run: npm install
@@ -31,14 +39,32 @@ jobs:
       - name: Sync Android
         run: npm run android:sync
 
-      - name: Build APK
+      - name: Restore existing signing key
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+
+      - name: Build signed Release APK only
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease --no-parallel --max-workers=2
 
-      - name: Upload APK
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          cp "$APK" Madani-City-Release-Signed.apk
+
+      - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Madani-City-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Madani-City-Release-Signed
+          path: Madani-City-Release-Signed.apk
+          if-no-files-found: error
