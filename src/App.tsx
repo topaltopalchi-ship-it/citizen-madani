@@ -13,7 +13,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag, Phone, MapPin,
-  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock,
+  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock, BookOpen, Download,
 } from 'lucide-react'
 
 type Profile = {
@@ -31,7 +31,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'آموزش' | 'آپدیت و بروزرسانی'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -69,6 +69,9 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
+  const [updateInfo, setUpdateInfo] = useState<{versionName:string;versionCode:number;apkUrl:string;releaseNotes?:string;publishedAt?:string}|null>(null)
+  const [updateCheckState, setUpdateCheckState] = useState<'idle'|'checking'|'available'|'unavailable'>('idle')
+  const [updateCheckError, setUpdateCheckError] = useState('')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
   const [complaintText, setComplaintText] = useState('')
   const [complaintSending, setComplaintSending] = useState(false)
@@ -700,9 +703,42 @@ export default function App() {
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
+            <Quick emoji="🎓" icon={BookOpen} title="آموزش" text="راهنما و آموزش استفاده از سامانه" onClick={() => setPage('آموزش')}/>
+            <Quick emoji="🔄" icon={Download} title="آپدیت و بروزرسانی" text="بررسی و دریافت نسخه جدید برنامه" onClick={() => { setUpdateCheckState('idle'); setUpdateCheckError(''); setPage('آپدیت و بروزرسانی') }}/>
           </section>
         </>}
 
+
+        {page === 'آموزش' && <section className="panel" dir="rtl">
+          <div className="panel-title"><div><h2>آموزش شهروند مدنی</h2><p>راهنمای استفاده از امکانات سامانه</p></div><BookOpen size={30}/></div>
+          <div className="learning-guide">
+            <article className="announcement-row"><div className="notice-icon"><UserRound size={19}/></div><div><strong>ورود و تکمیل پروفایل</strong><p>با حساب کاربری خود وارد شوید و نام، بخش، سمت و تصویر پروفایل را بررسی و تکمیل کنید.</p></div></article>
+            <article className="announcement-row"><div className="notice-icon"><Newspaper size={19}/></div><div><strong>اخبار و اطلاعیه‌ها</strong><p>برای مشاهده خبرهای بیمارستان، اطلاعیه‌های روابط عمومی و خبرهای مربوط به حقوق و کارانه از کلیدهای داشبورد استفاده کنید.</p></div></article>
+            <article className="announcement-row"><div className="notice-icon"><Users size={19}/></div><div><strong>همکاران و درخواست تبادل</strong><p>فهرست همکاران را ببینید و درخواست تبادل بخش یا بیمارستان را ثبت و از بخش درخواست‌های من پیگیری کنید.</p></div></article>
+            <article className="announcement-row"><div className="notice-icon"><Store size={19}/></div><div><strong>بازارچه و خرید و فروش</strong><p>محصولات و غرفه‌ها را مشاهده کنید یا آگهی خرید و فروش خود را برای همکاران ثبت کنید.</p></div></article>
+            <article className="announcement-row"><div className="notice-icon"><Heart size={19}/></div><div><strong>همدلی، درد دل و ثبت تجربه</strong><p>برای همراهی با همکاران، ارسال پیام و ثبت تجربه یا گزارش مشکل از بخش مربوط استفاده کنید.</p></div></article>
+            <p className="demo-note">این راهنما فعلاً به‌صورت متنی ارائه شده است. راهنماهای تصویری و ویدئویی می‌توانند در نسخه‌های بعدی اضافه شوند.</p>
+          </div>
+        </section>}
+        {page === 'آپدیت و بروزرسانی' && <section className="panel" dir="rtl">
+          <div className="panel-title"><div><h2>آپدیت و بروزرسانی</h2><p>بررسی انتشار نسخه جدید شهروند مدنی</p></div><Download size={30}/></div>
+          <div className="update-panel">
+            <p>برای اطلاع از انتشار نسخه جدید، وضعیت بروزرسانی را بررسی کنید.</p>
+            <button type="button" className="refresh-btn" disabled={updateCheckState==='checking'} onClick={async()=>{
+              setUpdateCheckState('checking');setUpdateCheckError('');
+              try{
+                const response=await fetch('/update.json?ts='+Date.now(),{cache:'no-store'});
+                if(!response.ok)throw new Error('اطلاعات انتشار نسخه جدید هنوز در دسترس نیست.');
+                const data=await response.json();
+                if(!data || typeof data.versionName!=='string' || typeof data.versionCode!=='number' || typeof data.apkUrl!=='string' || !/^https:\/\//.test(data.apkUrl))throw new Error('اطلاعات بروزرسانی معتبر نیست.');
+                setUpdateInfo(data);setUpdateCheckState('available');
+              }catch(error){setUpdateInfo(null);setUpdateCheckState('unavailable');setUpdateCheckError(error instanceof Error?error.message:'بررسی بروزرسانی انجام نشد.')}
+            }}><RefreshCw size={16}/> {updateCheckState==='checking'?'در حال بررسی…':'بررسی بروزرسانی'}</button>
+            {updateCheckState==='available' && updateInfo && <div className="message success-message"><strong>اطلاعات نسخه جدید دریافت شد: {updateInfo.versionName}</strong>{updateInfo.releaseNotes&&<p>{updateInfo.releaseNotes}</p>}<a href={updateInfo.apkUrl} target="_blank" rel="noreferrer">دریافت فایل نصب نسخه جدید</a></div>}
+            {updateCheckState==='unavailable' && <div className="message">{updateCheckError || 'در حال حاضر اطلاعات نسخه جدید منتشر نشده است.'}</div>}
+            {updateCheckState==='idle' && <p className="demo-note">پس از انتشار نسخه جدید و ثبت اطلاعات رسمی آن، جزئیات و لینک دریافت در همین قسمت نمایش داده می‌شود.</p>}
+          </div>
+        </section>}
         {page === 'ثبت خطا و تجربه' && profile && <ClinicalLearningReports userId={profile.id} role={profile.role} />}
 
         {page === 'همدلی' && profile && <EmpathyCenter userId={profile.id} role={profile.role} />}
