@@ -977,6 +977,10 @@ export default function App() {
         </section>}
 
         {page === 'مدیریت' && isAdmin && <section className="panel">
+          <div className="admin-education-panel">
+            <div className="section-heading"><h2>پنل آموزشی و مدیریت درس‌آموخته‌ها</h2><p>بررسی گزارش‌های آموزشی و تجربه‌های ثبت‌شده، تأیید و انتشار موارد قابل استفاده برای همکاران.</p></div>
+            {profile && <ClinicalLearningReports userId={profile.id} role={profile.role}/>}
+          </div>
           <WelfareContentManager/>
           <RoleAccessManager/>
           <section className="admin-advertisements"><div className="section-heading"><h2>مدیریت تبلیغات</h2><p>ثبت، انتشار و حذف تبلیغات و پیشنهادهای ویژه توسط مدیر سامانه</p></div><Advertisements manage /></section>
