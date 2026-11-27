@@ -476,7 +476,7 @@ export default function App() {
         }
         const { data: createdProfile, error: createdProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
         if (createdProfileError) throw createdProfileError
-        if (createdProfile?.role === 'vendor' || createdProfile?.role === 'welfare_manager') {
+        if (createdProfile?.role === 'vendor' || createdProfile?.role === 'welfare_manager' || createdProfile?.role === 'hospital_president') {
           await supabase.auth.signOut()
           setSession(null)
           setError('این ایمیل برای یک پنل اختصاصی ثبت شده است. لطفاً از پنل مربوط به همان نقش وارد شوید.')
@@ -606,6 +606,7 @@ export default function App() {
   }
 
   const openSpecialPanels = async (audience:'vendor'|'welfare_manager'|'hospital_president'='vendor') => {
+    clearRememberedSession()
     if (supabase) await supabase.auth.signOut()
     setSession(null); setProfile(null); setSpecialPanelAudience(audience); setSpecialPanelsOpen(true)
   }
