@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase'
 
 type Complaint = { id:string; employee_id:string; message:string; audio_path:string|null; created_at:string }
 type Reply = { id:string; complaint_id:string; employee_id:string; responder_id:string; message:string; created_at:string }
-export default function HospitalPresidentComplaints({userId}:{userId:string}){
+export default function HospitalPresidentComplaints({userId,onExit}:{userId:string;onExit?:()=>void}){
  const [items,setItems]=useState<Complaint[]>([])
  const [replies,setReplies]=useState<Reply[]>([])
  const [audioUrls,setAudioUrls]=useState<Record<string,string>>({})
@@ -41,7 +41,7 @@ export default function HospitalPresidentComplaints({userId}:{userId:string}){
   setSending('')
  }
  return <main className="vendor-shell president-complaints-shell" dir="rtl">
-  <header className="vendor-top"><div><MessageSquareText/><span>درد دل کارکنان · رئیس بیمارستان</span></div><button className="logout" onClick={()=>void supabase?.auth.signOut()}><LogOut size={17}/> خروج</button></header>
+  <header className="vendor-top"><div><MessageSquareText/><span>درد دل کارکنان · رئیس بیمارستان</span></div><button className="logout" onClick={async()=>{await supabase?.auth.signOut();onExit?.()}}><LogOut size={17}/> خروج</button></header>
   <section className="vendor-card">
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><div><h2>پیام‌های کارکنان</h2><p>پیام‌های متنی و صوتی را بررسی کنید و در صورت نیاز پاسخ دهید.</p></div><button type="button" onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/> تازه‌سازی</button></div>
    {error&&<p className="vendor-error" role="alert">{error}</p>}{notice&&<p className="vendor-note" role="status">{notice}</p>}
