@@ -20,7 +20,8 @@ export default function VendorApp({onExit,initialAudience}:{onExit?:()=>void;ini
  const logout=async()=>{if(supabase)await supabase.auth.signOut();onExit?.()}
  const refresh=async(uid:string,userEmail:string):Promise<boolean>=>{
   if(!supabase)return false
-  const {data:account,error:accountError}=await supabase.from('employee_profiles').select('role,is_active').eq('id',uid).maybeSingle()
+  const client=supabase
+  const {data:account,error:accountError}=await client.from('employee_profiles').select('role,is_active').eq('id',uid).maybeSingle()
   if(accountError)throw accountError
   const requestedPanel=initialAudience||'vendor'
   const roleAllowed=
@@ -33,7 +34,7 @@ export default function VendorApp({onExit,initialAudience}:{onExit?:()=>void;ini
   if(account?.role==='welfare_manager'&&account.is_active){setIsWelfareManager(true);setVendorPending(false);setVendor(null);setProducts([]);setOrders([]);return true}
   if(account?.role!=='vendor'||!account.is_active)throw new Error('این ایمیل برای ورود به پنل غرفه‌داران مجاز نیست. مدیر باید ابتدا ایمیل را در فهرست دسترسی‌ها ثبت و فعال کند.')
   setIsWelfareManager(false)
-  const [v,p,o,pay]=await Promise.all([supabase.from('vendor_profiles').select('*').eq('user_id',uid).maybeSingle(),supabase.from('vendor_products').select('*').eq('vendor_id',uid).order('created_at',{ascending:false}),supabase.from('marketplace_orders').select('*,marketplace_installments(*,marketplace_installment_payments(*))').eq('vendor_id',uid).order('created_at',{ascending:false}),supabase.from('vendor_payment_settings').select('bank_card_number,bank_card_holder').eq('vendor_id',uid).maybeSingle()])
+  const [v,p,o,pay]=await Promise.all([client.from('vendor_profiles').select('*').eq('user_id',uid).maybeSingle(),client.from('vendor_products').select('*').eq('vendor_id',uid).order('created_at',{ascending:false}),client.from('marketplace_orders').select('*,marketplace_installments(*,marketplace_installment_payments(*))').eq('vendor_id',uid).order('created_at',{ascending:false}),client.from('vendor_payment_settings').select('bank_card_number,bank_card_holder').eq('vendor_id',uid).maybeSingle()])
   if(v.error)throw v.error
   if(!v.data){setVendor(null);setError('حساب غرفه‌داری مجاز است اما اطلاعات غرفه پیدا نشد؛ شماره غرفه را در مدیریت دسترسی‌ها بررسی کنید.');return false}
   setVendorPending(false);setVendor({...v.data,bank_card_number:pay.data?.bank_card_number||'',bank_card_holder:pay.data?.bank_card_holder||''} as Vendor)
