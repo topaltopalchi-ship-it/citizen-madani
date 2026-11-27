@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/panel-state-isolation-test-build
 permissions:
   contents: read
 concurrency:
