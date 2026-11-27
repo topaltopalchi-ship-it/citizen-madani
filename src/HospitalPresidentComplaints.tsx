@@ -15,16 +15,17 @@ export default function HospitalPresidentComplaints({userId}:{userId:string}){
  const [notice,setNotice]=useState('')
  const load=useCallback(async()=>{
   if(!supabase)return
+  const client=supabase
   setBusy(true);setError('')
   try{
    const [{data:complaints,error:complaintError},{data:replyRows,error:replyError}]=await Promise.all([
-    supabase.from('employee_complaints').select('id,employee_id,message,audio_path,created_at').order('created_at',{ascending:false}).limit(200),
-    supabase.from('employee_complaint_replies').select('*').order('created_at',{ascending:true})
+    client.from('employee_complaints').select('id,employee_id,message,audio_path,created_at').order('created_at',{ascending:false}).limit(200),
+    client.from('employee_complaint_replies').select('*').order('created_at',{ascending:true})
    ])
    if(complaintError)throw complaintError;if(replyError)throw replyError
    const rows=(complaints||[]) as Complaint[];setItems(rows);setReplies((replyRows||[]) as Reply[])
    const paths=rows.filter(x=>x.audio_path).map(x=>x.audio_path as string)
-   const signed=await Promise.all(paths.map(async path=>{const {data,error}=await supabase.storage.from('employee-complaint-audio').createSignedUrl(path,3600);return error?null:[path,data.signedUrl] as const}))
+   const signed=await Promise.all(paths.map(async path=>{const {data,error}=await client.storage.from('employee-complaint-audio').createSignedUrl(path,3600);return error?null:[path,data.signedUrl] as const}))
    setAudioUrls(Object.fromEntries(signed.filter((x):x is readonly [string,string]=>!!x)))
   }catch(e){setError(e instanceof Error?e.message:'دریافت پیام‌های درد دل انجام نشد.')}
   finally{setBusy(false)}
