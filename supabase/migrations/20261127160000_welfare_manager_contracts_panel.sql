@@ -61,8 +61,21 @@ with check (
   )
 );
 drop policy if exists "Only active welfare managers can change contracts" on public.welfare_contracts;
-create policy "Only active welfare managers can change contracts"
-on public.welfare_contracts as restrictive for all to authenticated
+drop policy if exists "Only active welfare managers insert contracts" on public.welfare_contracts;
+drop policy if exists "Only active welfare managers update contracts" on public.welfare_contracts;
+drop policy if exists "Only active welfare managers delete contracts" on public.welfare_contracts;
+create policy "Only active welfare managers insert contracts"
+on public.welfare_contracts as restrictive for insert to authenticated
+with check (
+  exists (
+    select 1 from public.employee_profiles p
+    where p.id = (select auth.uid())
+      and p.is_active = true
+      and p.role in ('welfare_manager', 'admin')
+  )
+);
+create policy "Only active welfare managers update contracts"
+on public.welfare_contracts as restrictive for update to authenticated
 using (
   exists (
     select 1 from public.employee_profiles p
@@ -72,6 +85,16 @@ using (
   )
 )
 with check (
+  exists (
+    select 1 from public.employee_profiles p
+    where p.id = (select auth.uid())
+      and p.is_active = true
+      and p.role in ('welfare_manager', 'admin')
+  )
+);
+create policy "Only active welfare managers delete contracts"
+on public.welfare_contracts as restrictive for delete to authenticated
+using (
   exists (
     select 1 from public.employee_profiles p
     where p.id = (select auth.uid())
