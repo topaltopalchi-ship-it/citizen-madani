@@ -43,7 +43,15 @@ const benefitTypes = [
 ]
 const statusLabels: Record<WelfarePartner['status'], string> = { draft: 'پیش‌نویس', published: 'منتشرشده', archived: 'بایگانی‌شده' }
 const bucket = 'vendor-assets'
-const categoryCode = (label?: string | null) => categories.find(item => item.label === label)?.value || null
+const categoryCode = (label?: string | null) => {
+  const aliases: Record<string, string> = {
+    'استخر و تفریح': 'sports', 'باشگاه ورزشی': 'sports',
+    'فروشگاه‌ها': 'shopping', 'سلامت و دندان‌پزشکی': 'health',
+    'رستوران و کافی‌شاپ': 'food', 'سفر و اقامت': 'travel',
+    'آموزش': 'education', 'خدمات خودرو': 'services', 'خدمات خانواده': 'services',
+  }
+  return label ? aliases[label] || categories.find(item => item.label === label)?.value || null : null
+}
 const categoryLabel = (value: string) => categories.find(item => item.value === value)?.label || value
 const dateInput = (value: string | null) => value ? new Date(value).toISOString().slice(0, 10) : ''
 const dateIso = (value: string) => value ? new Date(value + 'T00:00:00').toISOString() : null
