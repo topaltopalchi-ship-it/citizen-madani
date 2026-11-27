@@ -622,6 +622,8 @@ export default function App() {
     <button className="text-action" onClick={signOut}>خروج از حساب</button>
   </AuthShell>
 
+  if (session && profile && (profile.role === 'vendor' || profile.role === 'welfare_manager') && !profile.is_active) return <AuthShell><AuthHeader/><h1>دسترسی این حساب غیرفعال است</h1><p>برای فعال‌سازی دسترسی با مدیر سامانه تماس بگیرید.</p><button className="primary-btn" onClick={signOut}>خروج از حساب</button></AuthShell>
+
   if (session && profile && (profile.role === 'vendor' || profile.role === 'welfare_manager')) return <VendorApp key={profile.id} authenticatedSession={session}/>
 
   if (!session || !profile) return <AuthShell>
