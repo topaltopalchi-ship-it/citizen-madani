@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/950-baseline-vendor-panels
 permissions:
   contents: read
 concurrency:
