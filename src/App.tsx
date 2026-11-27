@@ -750,7 +750,7 @@ export default function App() {
             <button type="button" className="refresh-btn" disabled={updateCheckState==='checking'} onClick={async()=>{
               setUpdateCheckState('checking');setUpdateCheckError('');
               try{
-                const response=await fetch('https://raw.githubusercontent.com/topaltopalchi-ship-it/citizen-madani/feature/dashboard-training-update-from-894/public/update.json?ts='+Date.now(),{cache:'no-store'});
+                const response=await fetch('/update.json?ts='+Date.now(),{cache:'no-store'});
                 if(!response.ok)throw new Error('اطلاعات انتشار نسخه جدید هنوز در دسترس نیست.');
                 const data=await response.json();
                 if(!data || typeof data.versionName!=='string' || typeof data.versionCode!=='number' || typeof data.apkUrl!=='string' || !/^https:\/\//.test(data.apkUrl))throw new Error('اطلاعات بروزرسانی معتبر نیست.');
