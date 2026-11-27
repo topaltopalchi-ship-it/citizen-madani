@@ -1,9 +1,6 @@
 name: Build Citizen Madani Android
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/dashboard-training-update-from-894
 permissions:
   contents: read
 concurrency:
