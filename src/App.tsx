@@ -620,7 +620,7 @@ export default function App() {
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
 
-  if (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} onExit={() => { setSpecialPanelsOpen(false); setPage('خانه') }} />
+  if (profile?.role !== 'admin' && (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president')) return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} onExit={() => { setSpecialPanelsOpen(false); setPage('خانه') }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
