@@ -1,0 +1,25 @@
+.employee-complaints-panel{max-width:100%;overflow:hidden}
+.employee-complaints-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.employee-complaints-heading h2{margin:0 0 5px}
+.employee-complaints-heading p{margin:0;color:#66758a;font-size:13px}
+.employee-complaints-note{padding:12px 14px;border-radius:12px;background:#edf5ff;color:#31577d;font-size:13px;line-height:1.9;margin-bottom:18px}
+.employee-complaints-error{color:#a3263d;background:#fff0f2;border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.employee-complaint-group{margin-top:22px}
+.employee-complaint-group>h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:17px}
+.employee-complaint-group>h3 span{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:20px;background:#e8f0fa;color:#28527d;font-size:12px}
+.employee-complaint-card{min-width:0;border:1px solid #e1e8f0;border-radius:15px;padding:14px;margin:10px 0;background:#fff}
+.employee-complaint-meta{display:flex;align-items:center;gap:8px 13px;flex-wrap:wrap;margin-bottom:12px}
+.employee-complaint-meta strong{color:#173a60}
+.employee-complaint-meta span,.employee-complaint-meta time{font-size:12px;color:#6d7c8d}
+.employee-complaint-meta time{margin-inline-start:auto}
+.employee-complaint-player{display:block;width:100%;max-width:560px;min-height:42px}
+.employee-complaint-text-card>p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;margin:0;color:#29394b}
+@media(max-width:600px){
+ .employee-complaints-panel{padding:14px 11px}
+ .employee-complaints-heading{align-items:stretch}
+ .employee-complaints-heading .refresh-btn{width:100%;min-height:44px;justify-content:center}
+ .employee-complaint-card{padding:12px 10px}
+ .employee-complaint-meta{align-items:flex-start;flex-direction:column;gap:4px}
+ .employee-complaint-meta time{margin-inline-start:0}
+ .employee-complaint-player{max-width:100%}
+}
