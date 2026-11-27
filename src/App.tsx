@@ -620,7 +620,7 @@ export default function App() {
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
 
-  if (profile?.role === 'vendor' || (profile?.role !== 'admin' && (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president'))) return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'vendor' ? 'vendor' : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} vendorOnly={profile?.role === 'vendor'} onExit={() => { if (profile?.role === 'vendor') void signOut(); else { setSpecialPanelsOpen(false); setPage('خانه') } }} />
+  if (profile?.role === 'vendor' || (profile?.role !== 'admin' && (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president'))) return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'vendor' ? 'vendor' : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} vendorOnly={profile?.role === 'vendor' || (specialPanelsOpen && specialPanelAudience === 'vendor')} onExit={() => { if (profile?.role === 'vendor') void signOut(); else { setSpecialPanelsOpen(false); setPage('خانه') } }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
@@ -667,7 +667,7 @@ export default function App() {
       {mode === 'recovery' && <button type="button" className="text-action" onClick={() => setMode('login')}>بازگشت به ورود</button>}
     </form>
     <Messages error={error} notice={notice}/>
-    <button type="button" className="text-action" onClick={() => setSpecialPanelsOpen(true)}>ورود به پنل‌های اختصاصی</button>
+    <button type="button" className="text-action" onClick={() => openSpecialPanels('vendor')}>ورود غرفه‌دار به غرفه من</button>
   </AuthShell>
 
 
