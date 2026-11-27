@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - work/apply-requested-panels-on-950
 permissions:
   contents: read
 concurrency:
