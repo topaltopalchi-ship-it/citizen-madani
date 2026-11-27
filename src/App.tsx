@@ -368,10 +368,10 @@ export default function App() {
         ? await supabase.from('employee_profiles').select('id,display_name,first_name,last_name,department').in('id', employeeIds)
         : { data: [], error: null }
       if (peopleError) throw peopleError
-      const peopleById = new Map((people || []).map((person:any) => [person.id, {
+      const peopleById = new Map<string, {name:string;department:string}>((people || []).map((person:any) => [person.id, {
         name: person.display_name || [person.first_name, person.last_name].filter(Boolean).join(' ') || 'همکار بیمارستان',
         department: person.department || '',
-      }]))
+      }] as [string, {name:string;department:string}])))
       const hydrated = await Promise.all(rows.map(async row => {
         const person = peopleById.get(row.employee_id)
         let audioUrl: string | null = null
