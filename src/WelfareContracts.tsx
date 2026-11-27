@@ -26,6 +26,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!supabase) return
@@ -40,6 +41,23 @@ export default function WelfareContracts({ category, manage = false }: { categor
 
   const imageUrl = (path: string) => supabase?.storage.from(bucket).getPublicUrl(path).data.publicUrl || ''
 
+  const startEdit = (item: Contract) => {
+    setEditingId(item.id)
+    setSelectedCategory(item.category)
+    setTitle(item.title)
+    setDescription(item.description)
+    setDiscount(item.discount_text)
+    setImage(null)
+    setError('')
+    setNotice('در حال ویرایش قرارداد انتخاب‌شده هستید.')
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setTitle(''); setDescription(''); setDiscount(''); setImage(null)
+    setError(''); setNotice('')
+  }
+
   const add = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !image) { setError('لطفاً تصویر قرارداد را انتخاب کنید.'); return }
@@ -47,21 +65,38 @@ export default function WelfareContracts({ category, manage = false }: { categor
     setBusy(true); setError(''); setNotice('')
     let path = ''
     try {
-      const ext = image.type === 'image/png' ? 'png' : image.type === 'image/webp' ? 'webp' : 'jpg'
-      path = 'contracts/' + Date.now() + '-' + image.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-70) + '.' + ext
-      const { error: uploadError } = await supabase.storage.from(bucket).upload(path, image, { contentType: image.type, upsert: false })
-      if (uploadError) throw uploadError
-      const { error: insertError } = await supabase.from('welfare_contracts').insert({
-        category: selectedCategory, title: title.trim(), description: description.trim(),
-        discount_text: discount.trim(), image_path: path, created_by: (await supabase.auth.getUser()).data.user?.id,
-      })
-      if (insertError) throw insertError
+      const oldItem = editingId ? items.find(item => item.id === editingId) : null
+      let imagePath = oldItem?.image_path || ''
+      if (image) {
+        const ext = image.type === 'image/png' ? 'png' : image.type === 'image/webp' ? 'webp' : 'jpg'
+        path = 'contracts/' + Date.now() + '-' + image.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-70) + '.' + ext
+        const { error: uploadError } = await supabase.storage.from(bucket).upload(path, image, { contentType: image.type, upsert: false })
+        if (uploadError) throw uploadError
+        imagePath = path
+      }
+      if (editingId) {
+        const { error: updateError } = await supabase.from('welfare_contracts').update({
+          category: selectedCategory, title: title.trim(), description: description.trim(),
+          discount_text: discount.trim(), image_path: imagePath,
+        }).eq('id', editingId)
+        if (updateError) throw updateError
+        if (path && oldItem?.image_path && oldItem.image_path !== path) await supabase.storage.from(bucket).remove([oldItem.image_path])
+        setNotice('تغییرات قرارداد ذخیره شد و برای کارکنان به‌روزرسانی شد.')
+      } else {
+        if (!imagePath) throw new Error('لطفاً تصویر قرارداد را انتخاب کنید.')
+        const { error: insertError } = await supabase.from('welfare_contracts').insert({
+          category: selectedCategory, title: title.trim(), description: description.trim(),
+          discount_text: discount.trim(), image_path: imagePath, created_by: (await supabase.auth.getUser()).data.user?.id,
+        })
+        if (insertError) throw insertError
+        setNotice('قرارداد با تصویر ذخیره شد و در بخش کارکنان نمایش داده می‌شود.')
+      }
+      setEditingId(null)
       setTitle(''); setDescription(''); setDiscount(''); setImage(null)
-      setNotice('قرارداد با تصویر ذخیره شد و در بخش کارکنان نمایش داده می‌شود.')
       await load()
     } catch (e) {
       if (path) await supabase.storage.from(bucket).remove([path])
-      setError(e instanceof Error ? e.message : 'ثبت قرارداد انجام نشد.')
+      setError(e instanceof Error ? e.message : 'ذخیره قرارداد انجام نشد.')
     } finally { setBusy(false) }
   }
 
@@ -80,7 +115,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
 
   return <div className={manage ? 'welfare-manager-content' : 'welfare-contract-list'} dir="rtl">
     {manage && <form className="welfare-contract-form" onSubmit={add}>
-      <h3><FileText size={19}/> ثبت قرارداد و تخفیف جدید</h3>
+      <h3><FileText size={19}/> {editingId ? 'ویرایش قرارداد' : 'ثبت قرارداد و تخفیف جدید'}</h3>
       <label>دسته‌بندی</label>
       <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>{categories.map(x => <option key={x}>{x}</option>)}</select>
       <label>نام مرکز یا مجموعه</label>
@@ -92,7 +127,8 @@ export default function WelfareContracts({ category, manage = false }: { categor
       <label className="welfare-upload-label"><Upload size={17}/> تصویر قرارداد / مجموعه</label>
       <label className="welfare-image-picker"><ImagePlus size={24}/><span>{image ? image.name : 'برای انتخاب تصویر لمس کنید'}</span><small>JPG، PNG یا WEBP · حداکثر ۵ مگابایت</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)}/></label>
       {image && <small className="welfare-selected-image">تصویر انتخاب‌شده: {image.name}</small>}
-      <button type="submit" disabled={busy}><Upload size={17}/>{busy ? 'در حال ذخیره…' : 'ثبت و انتشار قرارداد'}</button>
+      <button type="submit" disabled={busy}><Upload size={17}/>{busy ? 'در حال ذخیره…' : editingId ? 'ذخیره ویرایش قرارداد' : 'ثبت و انتشار قرارداد'}</button>
+      {editingId && <button type="button" className="welfare-cancel-edit" disabled={busy} onClick={cancelEdit}>انصراف از ویرایش</button>}
       {error && <p className="welfare-form-error">{error}</p>}{notice && <p className="welfare-form-notice">{notice}</p>}
     </form>}
     {!manage && <div className="welfare-contracts-grid">
@@ -107,7 +143,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
     {manage && <section className="welfare-manager-contracts"><h3>قراردادهای ثبت‌شده ({items.length})</h3>
       {!items.length ? <p>هنوز قراردادی ثبت نشده است.</p> : items.map(item => <article className="welfare-manager-contract-row" key={item.id}>
         <img src={imageUrl(item.image_path)} alt={item.title}/><div><strong>{item.title}</strong><small>{item.category} · {item.discount_text}</small></div>
-        <button type="button" disabled={busy} onClick={() => void remove(item)} aria-label="حذف قرارداد"><Trash2 size={17}/></button>
+        <button type="button" className="welfare-edit-contract" disabled={busy} onClick={() => startEdit(item)} aria-label="ویرایش قرارداد">ویرایش</button><button type="button" disabled={busy} onClick={() => void remove(item)} aria-label="حذف قرارداد"><Trash2 size={17}/></button>
       </article>)}
     </section>}
   </div>
