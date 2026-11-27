@@ -1,7 +1,7 @@
 {
   "versionName": "0.2.2",
-  "versionCode": 975,
-  "apkUrl": "https://github.com/topaltopalchi-ship-it/citizen-madani/releases/download/citizen-madani-975/citizen-madani.apk",
-  "releaseNotes": "حذف فعال‌سازی حساب از پنل غرفه‌داران؛ فعال‌سازی و تعیین نقش غرفه‌دار فقط توسط مدیر سامانه؛ دریافت نسخه جدید از کلید آپدیت.",
-  "publishedAt": "2026-11-27T13:45:59.071751+00:00"
+  "versionCode": 973,
+  "apkUrl": "https://github.com/topaltopalchi-ship-it/citizen-madani/releases/download/citizen-madani-973/citizen-madani.apk",
+  "releaseNotes": "نسخه ۹۷۳ نسبت به نسخه ۸۹۴: افزودن مرکز آموزش پزشکان و کارکنان غیرپزشک؛ صندوق پیام‌های درد دل و پاسخ رئیس بیمارستان؛ پنل‌های اختصاصی غرفه‌دار، مسئول امور رفاهی و رئیس بیمارستان با ورود ایمیل و رمز و محدودیت دسترسی بر اساس نقش؛ اصلاح ورود و خروج پنل غرفه‌دار و جلوگیری از نمایش اطلاعات پنل در بخش‌های دیگر؛ حذف کلید امور رفاهی از صفحه پنل‌های اختصاصی؛ اصلاح مدیریت محصولات، کاور غرفه و سفارش‌ها؛ امکان ثبت سفارش توسط حساب غرفه‌دار؛ حفظ اتصال Supabase نسخه ۹۵۰. برای فعال شدن سیاست سفارش‌گذاری، migration مربوط به marketplace_orders باید روی Supabase اجرا شده باشد.",
+  "publishedAt": "2026-11-27T13:32:39Z"
 }
