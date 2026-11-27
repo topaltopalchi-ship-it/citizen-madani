@@ -104,3 +104,11 @@ button,input,textarea{font:inherit}.vendor-shell{width:min(100%,780px);margin:au
  .product-edit-dialog{padding:18px 13px}
  .product-edit-actions{grid-template-columns:minmax(0,1fr)}
 }
+
+.welfare-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.welfare-form-grid>div{display:grid;gap:7px;min-width:0}
+.welfare-form-grid input{width:100%;min-width:0}
+.welfare-partner-location,.welfare-partner-contact,.welfare-partner-validity{display:flex;align-items:center;gap:6px;margin-top:9px;color:#55728d;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.welfare-partner-contact{color:#0874b3;text-decoration:none}
+.welfare-manager-no-image{width:62px;height:55px;display:grid;place-items:center;border-radius:10px;background:#edf6ff;color:#5b8db7;flex:none}
+@media(max-width:640px){.welfare-form-grid{grid-template-columns:minmax(0,1fr)}.welfare-manager-no-image{width:54px;height:54px}}
