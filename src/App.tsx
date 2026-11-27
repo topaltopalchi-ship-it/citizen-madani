@@ -33,7 +33,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'آموزش' | 'آپدیت و بروزرسانی'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'آموزش' | 'آپدیت و بروزرسانی' | 'پنل‌های اختصاصی' | 'پنل‌های اختصاصی'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -73,6 +73,7 @@ export default function App() {
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
   const [specialPanelsOpen, setSpecialPanelsOpen] = useState(false)
+  const [specialPanelAudience, setSpecialPanelAudience] = useState<'vendor'|'welfare_manager'|'hospital_president'>('vendor')
   const [updateInfo, setUpdateInfo] = useState<{versionName:string;versionCode:number;apkUrl:string;releaseNotes?:string;publishedAt?:string}|null>(null)
   const [learningAudience, setLearningAudience] = useState<'پزشکان'|'غیرپزشکان'|null>(null)
   const [updateCheckState, setUpdateCheckState] = useState<'idle'|'checking'|'available'|'unavailable'>('idle')
@@ -604,9 +605,9 @@ export default function App() {
     setBusy(false)
   }
 
-  const openSpecialPanels = async () => {
+  const openSpecialPanels = async (audience:'vendor'|'welfare_manager'|'hospital_president'='vendor') => {
     if (supabase) await supabase.auth.signOut()
-    setSession(null); setProfile(null); setSpecialPanelsOpen(true)
+    setSession(null); setProfile(null); setSpecialPanelAudience(audience); setSpecialPanelsOpen(true)
   }
 
   const signOut = async () => {
@@ -619,7 +620,7 @@ export default function App() {
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
 
-  if (specialPanelsOpen || profile?.role === 'vendor' || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp onExit={() => { setSpecialPanelsOpen(false); setSession(null); setProfile(null); setPage('خانه') }} />
+  if (specialPanelsOpen || profile?.role === 'vendor' || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : profile?.role === 'welfare_manager' ? 'welfare_manager' : 'vendor'} onExit={() => { setSpecialPanelsOpen(false); setSession(null); setProfile(null); setPage('خانه') }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
@@ -714,11 +715,13 @@ export default function App() {
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
             <Quick emoji="📚🩺" title="آموزش" text="آموزش پزشکان و غیرپزشکان" onClick={() => { setLearningAudience(null); setPage('آموزش') }}/>
-            <Quick emoji="🏢" icon={Users} title="پنل‌های اختصاصی" text="غرفه‌داران، ریاست بیمارستان، امور رفاهی و سایر پنل‌ها" onClick={() => void openSpecialPanels()}/>
+            <Quick emoji="🏢" icon={Users} title="پنل‌های اختصاصی" text="غرفه‌داران، ریاست بیمارستان، امور رفاهی و آموزش" onClick={() => setPage('پنل‌های اختصاصی')}/>
             <Quick emoji="🔄" icon={Download} title="آپدیت و بروزرسانی" text="بررسی و دریافت نسخه جدید برنامه" onClick={() => { setUpdateCheckState('idle'); setUpdateCheckError(''); setPage('آپدیت و بروزرسانی') }}/>
           </section>
         </>}
 
+
+        {page === 'پنل‌های اختصاصی' && <section className="panel" dir="rtl"><div className="panel-title"><div><h2>مرکز پنل‌های اختصاصی</h2><p>پنل موردنظر را انتخاب کنید؛ ورود با همان حساب و دسترسی ثبت‌شده در سامانه انجام می‌شود.</p></div><Users size={30}/></div><section className="quick-grid"><Quick emoji="🏪" icon={Store} title="پنل غرفه‌داران" text="مدیریت غرفه، محصولات و سفارش‌ها" onClick={() => void openSpecialPanels('vendor')}/><Quick emoji="🏥" icon={Building2} title="ریاست بیمارستان" text="دسترسی اختصاصی ریاست بیمارستان" onClick={() => void openSpecialPanels('hospital_president')}/><Quick emoji="☕" icon={Coffee} title="مدیریت امور رفاهی" text="مدیریت قراردادها و خدمات رفاهی" onClick={() => void openSpecialPanels('welfare_manager')}/><Quick emoji="📚" icon={BookOpen} title="امور آموزش" text="دوره‌ها و برنامه‌های آموزشی پزشکان و کارکنان" onClick={() => {setLearningAudience(null);setPage('آموزش')}}/><Quick emoji="🤝" icon={Heart} title="امور رفاهی کارکنان" text="مشاهده خدمات و امکانات رفاهی" onClick={() => setPage('امور رفاهی')}/>{isAdmin&&<Quick emoji="⚙️" icon={ShieldCheck} title="مدیریت سامانه" text="مدیریت کاربران و دسترسی‌های ویژه" onClick={() => setPage('مدیریت')}/>}</section></section>}
 
         {page === 'آموزش' && <section className="panel" dir="rtl">
           <div className="panel-title"><div><h2>{learningAudience ? 'آموزش '+learningAudience : 'مرکز آموزش شهروند مدنی'}</h2><p>{learningAudience ? 'مسیر آموزشی ویژه '+learningAudience : 'لطفاً گروه آموزشی خود را انتخاب کنید'}</p></div><BookOpen size={30}/></div>
