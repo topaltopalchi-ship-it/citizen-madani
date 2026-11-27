@@ -981,6 +981,10 @@ export default function App() {
             <div className="section-heading"><h2>پنل آموزشی و مدیریت درس‌آموخته‌ها</h2><p>بررسی گزارش‌های آموزشی و تجربه‌های ثبت‌شده، تأیید و انتشار موارد قابل استفاده برای همکاران.</p></div>
             {profile && <ClinicalLearningReports userId={profile.id} role={profile.role}/>}
           </div>
+          <section className="admin-welfare-panel">
+            <div className="section-heading"><h2>مدیریت امور رفاهی</h2><p>مدیریت مراکز طرف قرارداد، استخرها، باشگاه‌ها، فروشگاه‌ها، خدمات، تصاویر، تخفیف‌ها و شرایط استفاده.</p></div>
+            <WelfareContracts manage/>
+          </section>
           <WelfareContentManager/>
           <RoleAccessManager/>
           <section className="admin-advertisements"><div className="section-heading"><h2>مدیریت تبلیغات</h2><p>ثبت، انتشار و حذف تبلیغات و پیشنهادهای ویژه توسط مدیر سامانه</p></div><Advertisements manage /></section>
