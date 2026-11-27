@@ -747,11 +747,11 @@ export default function App() {
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
-            {(profile.role === 'hospital_president' || isAdmin) && <Quick emoji="🎧" icon={MessageCircle} title="پیام‌های کارکنان" text="مشاهده پیام‌های صوتی و متنی همکاران" onClick={() => setPage('پیام‌های کارکنان')}/>}
+            {profile.is_active && (profile.role === 'hospital_president' || isAdmin) && <Quick emoji="🎧" icon={MessageCircle} title="پیام‌های کارکنان" text="مشاهده پیام‌های صوتی و متنی همکاران" onClick={() => setPage('پیام‌های کارکنان')}/>}
           </section>
         </>}
 
-        {page === 'پیام‌های کارکنان' && (profile.role === 'hospital_president' || isAdmin) && <section className="panel employee-complaints-panel" dir="rtl">
+        {page === 'پیام‌های کارکنان' && profile.is_active && (profile.role === 'hospital_president' || isAdmin) && <section className="panel employee-complaints-panel" dir="rtl">
           <div className="employee-complaints-heading">
             <div><h2>پیام‌های کارکنان</h2><p>پیام‌های صوتی و متنی ثبت‌شده در بخش «درد دل»</p></div>
             <button type="button" className="refresh-btn" onClick={() => void loadEmployeeComplaints()} disabled={employeeComplaintsBusy}><RefreshCw size={16}/> {employeeComplaintsBusy ? 'در حال دریافت…' : 'به‌روزرسانی'}</button>
