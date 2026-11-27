@@ -161,3 +161,56 @@ using (
       and p.role in ('welfare_manager', 'admin')
   )
 );
+
+
+drop policy if exists "Only active welfare managers upload contract images" on storage.objects;
+create policy "Only active welfare managers upload contract images"
+on storage.objects as restrictive for insert to authenticated
+with check (
+  bucket_id = 'welfare-contracts'
+  and (storage.foldername(name))[1] = 'contracts'
+  and exists (
+    select 1 from public.employee_profiles p
+    where p.id = (select auth.uid())
+      and p.is_active = true
+      and p.role in ('welfare_manager', 'admin')
+  )
+);
+
+drop policy if exists "Only active welfare managers update contract images" on storage.objects;
+create policy "Only active welfare managers update contract images"
+on storage.objects as restrictive for update to authenticated
+using (
+  bucket_id = 'welfare-contracts'
+  and (storage.foldername(name))[1] = 'contracts'
+  and exists (
+    select 1 from public.employee_profiles p
+    where p.id = (select auth.uid())
+      and p.is_active = true
+      and p.role in ('welfare_manager', 'admin')
+  )
+)
+with check (
+  bucket_id = 'welfare-contracts'
+  and (storage.foldername(name))[1] = 'contracts'
+  and exists (
+    select 1 from public.employee_profiles p
+    where p.id = (select auth.uid())
+      and p.is_active = true
+      and p.role in ('welfare_manager', 'admin')
+  )
+);
+
+drop policy if exists "Only active welfare managers delete contract images" on storage.objects;
+create policy "Only active welfare managers delete contract images"
+on storage.objects as restrictive for delete to authenticated
+using (
+  bucket_id = 'welfare-contracts'
+  and (storage.foldername(name))[1] = 'contracts'
+  and exists (
+    select 1 from public.employee_profiles p
+    where p.id = (select auth.uid())
+      and p.is_active = true
+      and p.role in ('welfare_manager', 'admin')
+  )
+);
