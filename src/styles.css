@@ -1714,3 +1714,279 @@ html,body,#root{
 .app-shell:has(.hero-card) .quick-card:nth-child(odd){
   background:radial-gradient(ellipse at 8% 12%,rgba(32,151,255,.95),transparent 38%),radial-gradient(ellipse at 92% 90%,rgba(0,74,159,.82),transparent 40%),linear-gradient(135deg,#062451 0%,#073e7b 48%,#031735 100%);
 }
+
+
+/* Vendor panel: responsive layout and image sizing for phones */
+.vendor-shell,
+.vendor-shell * {
+  box-sizing: border-box;
+}
+.vendor-shell {
+  width: 100%;
+  max-width: 100vw;
+  min-width: 0;
+  margin-inline: auto;
+  overflow-x: hidden;
+}
+.vendor-shell img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.vendor-shell input,
+.vendor-shell select,
+.vendor-shell textarea,
+.vendor-shell button {
+  max-width: 100%;
+  min-width: 0;
+}
+.vendor-dashboard-content {
+  width: 100%;
+  min-width: 0;
+}
+.vendor-card,
+.vendor-login,
+.welfare-manager-card {
+  min-width: 0;
+  max-width: 100%;
+}
+.vendor-card .cover-preview {
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.product-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.product-card > img {
+  width: 100%;
+  max-width: 100%;
+  height: clamp(150px, 24vw, 220px);
+  object-fit: contain;
+  object-position: center;
+  border-radius: 12px;
+  background: #f4f7fb;
+}
+.product-edit-preview {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(34dvh, 220px);
+  object-fit: contain;
+}
+.vendor-order-item,
+.vendor-installment-review,
+.vendor-installment-payment {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.vendor-order-title {
+  flex-wrap: wrap;
+}
+.vendor-shell .product-edit-backdrop {
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.vendor-shell .product-edit-dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.vendor-shell .product-edit-dialog img {
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .vendor-shell {
+    padding: 10px 9px max(18px, env(safe-area-inset-bottom));
+  }
+  .vendor-shell .vendor-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 9px;
+    width: 100%;
+    padding: 12px;
+  }
+  .vendor-shell .vendor-top > div {
+    flex: 1 1 180px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .vendor-shell .vendor-top .logout {
+    flex: 0 0 auto;
+    min-height: 42px;
+    white-space: nowrap;
+  }
+  .vendor-dashboard-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .vendor-shell .vendor-card {
+    width: 100%;
+    margin: 0;
+    padding: 14px 12px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .vendor-shell .vendor-card h2 {
+    font-size: clamp(15px, 4vw, 18px);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  .vendor-shell .vendor-card p,
+  .vendor-shell .vendor-card small {
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  .vendor-shell .vendor-card label {
+    display: block;
+    margin-top: 10px;
+    line-height: 1.7;
+  }
+  .vendor-shell .vendor-card input:not([type="checkbox"]):not([type="file"]),
+  .vendor-shell .vendor-card select,
+  .vendor-shell .vendor-card textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 11px;
+    font-size: 16px;
+  }
+  .vendor-shell .vendor-card textarea {
+    min-height: 88px;
+  }
+  .vendor-shell .vendor-card button,
+  .vendor-shell .vendor-card .file-pick {
+    min-height: 42px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vendor-shell .vendor-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .vendor-shell .vendor-installment-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vendor-shell .cover-preview {
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    max-height: 230px;
+    object-fit: cover;
+  }
+  .vendor-shell .file-pick {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .vendor-shell .file-pick input[type="file"] {
+    width: 100%;
+    max-width: 100%;
+    font-size: 13px;
+  }
+  .vendor-shell .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .vendor-shell .product-card {
+    padding: 10px;
+  }
+  .vendor-shell .product-card > img {
+    width: 100%;
+    height: clamp(112px, 34vw, 165px);
+    object-fit: contain;
+  }
+  .vendor-shell .product-card h3 {
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  .vendor-shell .product-card p {
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  .vendor-shell .product-card-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vendor-shell .product-card-actions button {
+    width: 100%;
+    min-height: 42px;
+  }
+  .vendor-shell .vendor-orders-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .vendor-shell .vendor-order-item {
+    padding: 11px;
+  }
+  .vendor-shell .vendor-order-item a,
+  .vendor-shell .vendor-order-item button {
+    min-height: 40px;
+    max-width: 100%;
+  }
+  .vendor-shell .product-edit-backdrop {
+    align-items: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  }
+  .vendor-shell .product-edit-dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    margin: auto;
+    padding: 16px 13px;
+    border-radius: 17px;
+  }
+  .vendor-shell .product-edit-dialog input:not([type="file"]),
+  .vendor-shell .product-edit-dialog select,
+  .vendor-shell .product-edit-dialog textarea {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .vendor-shell .product-edit-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .vendor-shell .product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vendor-shell .product-card > img {
+    height: 190px;
+  }
+  .vendor-shell .vendor-installment-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vendor-shell .vendor-auth-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
