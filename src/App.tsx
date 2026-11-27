@@ -716,7 +716,7 @@ export default function App() {
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
             <Quick emoji="📚🩺" title="آموزش" text="آموزش پزشکان و غیرپزشکان" onClick={() => { setLearningAudience(null); setPage('آموزش') }}/>
-            <Quick emoji="🏢" icon={Users} title="پنل‌های اختصاصی" text="غرفه‌داران، ریاست بیمارستان، امور رفاهی و آموزش" onClick={() => setPage('پنل‌های اختصاصی')}/>
+            <Quick emoji="🏢" title="پنل‌های اختصاصی" text="غرفه‌داران، ریاست بیمارستان، امور رفاهی و آموزش" className="quick-card-special-panels" onClick={() => setPage('پنل‌های اختصاصی')}/>
             <Quick emoji="🔄" icon={Download} title="آپدیت و بروزرسانی" text="بررسی و دریافت نسخه جدید برنامه" onClick={() => { setUpdateCheckState('idle'); setUpdateCheckError(''); setPage('آپدیت و بروزرسانی') }}/>
           </section>
         </>}
@@ -1069,8 +1069,8 @@ function statusLabel(status: string) {
 function Stat({ icon: Icon, value, label, hint, onClick }: any) {
   return <button type="button" className="stat-card stat-card-button" onClick={onClick} aria-label={`${label}، مشاهده فهرست`}><div className="stat-icon"><Icon size={20}/></div><div><strong>{value}</strong><span>{label}</span><small>{hint}</small></div><ChevronLeft className="stat-arrow" size={17}/></button>
 }
-function Quick({ emoji, title, text, onClick }: any) {
-  return <button className="quick-card" onClick={onClick}><div className="quick-icon quick-emoji" aria-hidden="true">{emoji}</div><div><strong>{title}</strong><span>{text}</span></div><ChevronLeft size={18} className="quick-arrow"/></button>
+function Quick({ emoji, title, text, onClick, className = '' }: any) {
+  return <button className={`quick-card ${className}`} onClick={onClick}><div className="quick-icon quick-emoji" aria-hidden="true">{emoji}</div><div><strong>{title}</strong><span>{text}</span></div><ChevronLeft size={18} className="quick-arrow"/></button>
 }
 function AuthHeader() {
   return <div className="auth-brand"><div className="brand-mark"><ShieldCheck/></div><div><strong>شهروند مدنی</strong><span>سامانه جامعه دیجیتال کارکنان بیمارستان مدنی</span></div></div>
