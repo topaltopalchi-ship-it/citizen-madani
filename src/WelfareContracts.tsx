@@ -7,6 +7,7 @@ type WelfarePartner = {
   id: string
   name: string
   category: string
+  subcategory: string | null
   benefit_type: 'discount' | 'installment' | 'special_price' | 'other'
   description: string
   discount_percent: number | null
@@ -35,6 +36,18 @@ const categories = [
   { value: 'services', label: 'خدمات خودرو و خانواده' },
   { value: 'other', label: 'سایر خدمات' },
 ]
+const subcategories: Record<string, { value: string; label: string }[]> = {
+  sports: [{ value: 'pool', label: 'استخر و تفریح' }, { value: 'gym', label: 'باشگاه ورزشی' }, { value: 'recreation', label: 'سایر ورزش و تفریح' }],
+  services: [{ value: 'vehicle', label: 'خدمات خودرو' }, { value: 'family', label: 'خدمات خانواده' }, { value: 'other', label: 'سایر خدمات' }],
+}
+const subcategoryLabel = (value: string | null) => Object.values(subcategories).flat().find(item => item.value === value)?.label || ''
+const categorySubCode = (label?: string | null) => {
+  if (label === 'استخر و تفریح') return 'pool'
+  if (label === 'باشگاه ورزشی') return 'gym'
+  if (label === 'خدمات خودرو') return 'vehicle'
+  if (label === 'خدمات خانواده') return 'family'
+  return null
+}
 const benefitTypes = [
   { value: 'discount', label: 'تخفیف درصدی' },
   { value: 'installment', label: 'پرداخت اقساطی' },
@@ -59,6 +72,7 @@ const dateIso = (value: string) => value ? new Date(value + 'T00:00:00').toISOSt
 export default function WelfareContracts({ category, manage = false }: { category?: string | null; manage?: boolean }) {
   const [items, setItems] = useState<WelfarePartner[]>([])
   const [selectedCategory, setSelectedCategory] = useState(categoryCode(category) || categories[0].value)
+  const [selectedSubcategory, setSelectedSubcategory] = useState(categorySubCode(category) || '')
   const [name, setName] = useState('')
   const [benefitType, setBenefitType] = useState<WelfarePartner['benefit_type']>('discount')
   const [description, setDescription] = useState('')
@@ -82,12 +96,14 @@ export default function WelfareContracts({ category, manage = false }: { categor
   const load = useCallback(async () => {
     if (!supabase) return
     let query = supabase.from('welfare_partners')
-      .select('id,name,category,benefit_type,description,discount_percent,installment_terms,offer_details,address,city,phone,website_url,usage_instructions,starts_at,ends_at,status,published_at,image_path,created_at')
+      .select('id,name,category,subcategory,benefit_type,description,discount_percent,installment_terms,offer_details,address,city,phone,website_url,usage_instructions,starts_at,ends_at,status,published_at,image_path,created_at')
       .order('created_at', { ascending: false })
     if (!manage) {
       query = query.eq('status', 'published')
       const code = categoryCode(category)
       if (code) query = query.eq('category', code)
+      const sub = categorySubCode(category)
+      if (sub) query = query.eq('subcategory', sub)
     }
     const { data, error: loadError } = await query
     if (loadError) setError('دریافت خدمات رفاهی انجام نشد: ' + loadError.message)
@@ -101,14 +117,14 @@ export default function WelfareContracts({ category, manage = false }: { categor
     : ''
 
   const resetForm = () => {
-    setEditingId(null); setName(''); setBenefitType('discount'); setDescription('')
+    setEditingId(null); setName(''); setBenefitType('discount'); setDescription(''); setSelectedSubcategory('')
     setDiscountPercent(''); setInstallmentTerms(''); setOfferDetails('')
     setAddress(''); setCity(''); setPhone(''); setWebsiteUrl(''); setUsageInstructions('')
     setStartsAt(''); setEndsAt(''); setStatus('published'); setImage(null)
   }
 
   const startEdit = (item: WelfarePartner) => {
-    setEditingId(item.id); setSelectedCategory(item.category); setName(item.name)
+    setEditingId(item.id); setSelectedCategory(item.category); setSelectedSubcategory(item.subcategory || ''); setName(item.name)
     setBenefitType(item.benefit_type); setDescription(item.description)
     setDiscountPercent(item.discount_percent === null ? '' : String(item.discount_percent))
     setInstallmentTerms(item.installment_terms || ''); setOfferDetails(item.offer_details || '')
@@ -156,7 +172,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
       }
       const now = new Date().toISOString()
       const payload = {
-        name: name.trim(), category: selectedCategory, benefit_type: benefitType,
+        name: name.trim(), category: selectedCategory, subcategory: selectedSubcategory || null, benefit_type: benefitType,
         description: description.trim(),
         discount_percent: benefitType === 'discount' ? Number(discountPercent) : null,
         installment_terms: benefitType === 'installment' ? installmentTerms.trim() : null,
@@ -203,7 +219,8 @@ export default function WelfareContracts({ category, manage = false }: { categor
     {manage && <form className="welfare-contract-form" onSubmit={save}>
       <h3><FileText size={19}/> {editingId ? 'ویرایش خدمت رفاهی' : 'ثبت مرکز یا خدمت رفاهی جدید'}</h3>
       <label>دسته‌بندی</label>
-      <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>{categories.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
+      <select value={selectedCategory} onChange={e => { const value = e.target.value; setSelectedCategory(value); setSelectedSubcategory(value === 'sports' ? 'pool' : value === 'services' ? 'vehicle' : '') }}>{categories.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
+      {subcategories[selectedCategory] && <><label>زیر‌دسته</label><select value={selectedSubcategory} onChange={e => setSelectedSubcategory(e.target.value)}>{subcategories[selectedCategory].map(x => <option key={x.value} value={x.value}>{x.label}</option>)}</select></>}
       <label>نام مرکز یا مجموعه</label>
       <input value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={160} placeholder="مثلاً استخر یا فروشگاه طرف قرارداد"/>
       <label>نوع مزیت</label>
@@ -253,7 +270,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
     {manage && <section className="welfare-manager-contracts"><h3>خدمات و قراردادهای ثبت‌شده ({items.length})</h3>
       {!items.length ? <p>هنوز خدمتی ثبت نشده است.</p> : items.map(item => <article className="welfare-manager-contract-row" key={item.id}>
         {item.image_path ? <img src={imageUrl(item.image_path)} alt={item.name}/> : <span className="welfare-manager-no-image"><ImagePlus size={20}/></span>}
-        <div><strong>{item.name}</strong><small>{categoryLabel(item.category)} · {statusLabels[item.status]}{item.benefit_type === 'discount' && item.discount_percent !== null ? ' · '+Number(item.discount_percent).toLocaleString('fa-IR')+'٪' : ''}</small></div>
+        <div><strong>{item.name}</strong><small>{categoryLabel(item.category)}{item.subcategory ? ' · '+subcategoryLabel(item.subcategory) : ''} · {statusLabels[item.status]}{item.benefit_type === 'discount' && item.discount_percent !== null ? ' · '+Number(item.discount_percent).toLocaleString('fa-IR')+'٪' : ''}</small></div>
         <button type="button" className="welfare-edit-contract" disabled={busy} onClick={() => startEdit(item)} aria-label="ویرایش خدمت">ویرایش</button>
         <button type="button" disabled={busy} onClick={() => void remove(item)} aria-label="حذف خدمت"><Trash2 size={17}/></button>
       </article>)}
