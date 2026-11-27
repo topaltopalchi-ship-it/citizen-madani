@@ -605,10 +605,9 @@ export default function App() {
     setBusy(false)
   }
 
-  const openSpecialPanels = async (audience:'vendor'|'welfare_manager'|'hospital_president'='vendor') => {
-    clearRememberedSession()
-    if (supabase) await supabase.auth.signOut()
-    setSession(null); setProfile(null); setSpecialPanelAudience(audience); setSpecialPanelsOpen(true)
+  const openSpecialPanels = (audience:'vendor'|'welfare_manager'|'hospital_president'='vendor') => {
+    setSpecialPanelAudience(audience)
+    setSpecialPanelsOpen(true)
   }
 
   const signOut = async () => {
@@ -621,7 +620,7 @@ export default function App() {
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
 
-  if (specialPanelsOpen || profile?.role === 'vendor' || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : profile?.role === 'welfare_manager' ? 'welfare_manager' : 'vendor'} onExit={() => { setSpecialPanelsOpen(false); setSession(null); setProfile(null); setPage('خانه') }} />
+  if (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} onExit={() => { setSpecialPanelsOpen(false); setPage('خانه') }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
