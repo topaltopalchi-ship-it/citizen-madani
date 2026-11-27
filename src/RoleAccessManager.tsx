@@ -66,14 +66,14 @@ export default function RoleAccessManager(){
   setBusy(false)
  }
  return <section className="admin-vendor-pending">
-  <div className="admin-vendor-heading"><ShieldCheck/><div><h3>مدیریت دسترسی کاربران ویژه</h3><p>ثبت ایمیل مجاز برای غرفه‌داران، امور رفاهی و مدیریت بیمارستان</p></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div>
+  <div className="admin-vendor-heading"><ShieldCheck/><div><h3>مدیریت دسترسی کاربران ویژه</h3><p>ایمیل حسابی را که قبلاً در Supabase ساخته‌اید انتخاب کنید و نقش و دسترسی آن را تعیین کنید</p></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div>
   <form onSubmit={save} className="admin-vendor-fields">
    <div><label>ایمیل کاربر</label><input type="email" dir="ltr" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></div>
    <div><label>نوع دسترسی</label><select value={role} onChange={e=>setRole(e.target.value as AccessRole)}>{Object.entries(roleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
    {role==='vendor'&&<><div><label>شماره غرفه</label><input type="number" min="1" required value={booth} onChange={e=>setBooth(e.target.value)} placeholder="مثلاً ۱۲"/></div><div><label>دسته‌بندی غرفه</label><select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></div></>}
    <button className="primary-btn" disabled={busy}><UserPlus size={17}/> ثبت ایمیل و اعطای دسترسی</button>
   </form>
-  <p className="vendor-note">کارمندان عادی نیازی به ثبت در این فهرست ندارند و بدون تأیید مدیر وارد سامانه می‌شوند. ایمیل‌های این فهرست فقط به نقش انتخاب‌شده دسترسی دارند.</p>
+  <p className="vendor-note">ابتدا حساب ایمیل را در بخش Authentication سامانه Supabase ایجاد کنید. سپس همین ایمیل را اینجا ثبت کنید، نقش «غرفه‌دار» را انتخاب کنید و شماره و دسته‌بندی غرفه را تعیین و فعال کنید. دسترسی ورود غرفه‌دار فقط پس از فعال‌سازی مدیر برقرار می‌شود.</p>
   <div className="admin-vendor-list">{items.length===0?<div className="empty-state"><CheckCircle2/><strong>هنوز ایمیلی ثبت نشده است.</strong></div>:items.map(item=><div className="admin-vendor-row" key={item.email}><div className="staff-details"><strong dir="ltr">{item.email}</strong><small>{roleLabels[item.role]}{item.role==='vendor'?' · غرفه '+item.booth_number+' · '+item.category:''}</small><small>{item.is_active?'دسترسی فعال':'دسترسی غیرفعال'}</small></div><button type="button" className="refresh-btn" disabled={busy} onClick={()=>void toggle(item)}>{item.is_active?'غیرفعال‌سازی':'فعال‌سازی'}</button><button type="button" className="refresh-btn" disabled={busy} onClick={()=>void remove(item)} aria-label="حذف دسترسی"><Trash2 size={16}/></button></div>)}</div>
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
  </section>
