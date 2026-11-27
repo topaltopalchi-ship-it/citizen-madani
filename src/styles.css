@@ -1714,3 +1714,22 @@ html,body,#root{
 .app-shell:has(.hero-card) .quick-card:nth-child(odd){
   background:radial-gradient(ellipse at 8% 12%,rgba(32,151,255,.95),transparent 38%),radial-gradient(ellipse at 92% 90%,rgba(0,74,159,.82),transparent 40%),linear-gradient(135deg,#062451 0%,#073e7b 48%,#031735 100%);
 }
+
+
+/* Education review panel inside the administrator workspace */
+.admin-education-panel{margin:22px 0;padding:18px;border:1px solid #d9e3ee;border-radius:18px;background:#fff;min-width:0;overflow:hidden}
+.admin-education-panel>.section-heading{margin-bottom:14px}
+.admin-education-panel>.section-heading h2{margin:0 0 6px;color:#15365d;font-size:18px}
+.admin-education-panel>.section-heading p{margin:0;color:#718096;font-size:12px;line-height:1.8}
+.admin-education-panel .clinical-reports{min-width:0}
+.admin-education-panel .clinical-hero-heading,.admin-education-panel .clinical-report-meta{flex-wrap:wrap}
+.admin-education-panel .clinical-report-card,.admin-education-panel .clinical-form{min-width:0;overflow-wrap:anywhere}
+.admin-education-panel .clinical-report-block p{overflow-wrap:anywhere}
+@media(max-width:640px){
+ .admin-education-panel{padding:12px;margin:14px 0}
+ .admin-education-panel .clinical-feature-grid{grid-template-columns:minmax(0,1fr)}
+ .admin-education-panel .clinical-hero-heading{align-items:flex-start}
+ .admin-education-panel .clinical-review-actions{display:grid;grid-template-columns:1fr}
+ .admin-education-panel .clinical-review-actions button,.admin-education-panel .clinical-hero-actions button{width:100%;min-height:44px}
+ .admin-education-panel .clinical-form input,.admin-education-panel .clinical-form textarea,.admin-education-panel .clinical-form select{font-size:16px}
+}
