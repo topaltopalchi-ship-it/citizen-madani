@@ -1709,3 +1709,14 @@ html,body,#root{
 .empathy-design-reference .empathy-design-actions button b{font-size:17px}
 .empathy-design-reference .empathy-request-action>svg,.empathy-design-reference .empathy-volunteer-action>svg{width:34px;height:34px}
 @media(max-width:420px){.empathy-design-reference .empathy-illustration{height:132px}}
+
+
+/* Selected design 2: navy blue and gold special-panels key */
+.quick-card-special-panels{border:1.5px solid #f0cf82;background:linear-gradient(135deg,#315b88 0%,#174675 48%,#092d53 100%);box-shadow:0 7px 0 #071f3c,0 12px 22px rgba(7,31,60,.22),inset 0 1px 0 rgba(255,255,255,.24);}
+.quick-card-special-panels:before{background:radial-gradient(ellipse at 18% 24%,rgba(255,255,255,.24) 0 4%,transparent 27%),radial-gradient(ellipse at 78% 72%,rgba(246,207,130,.28) 0 4%,transparent 28%),linear-gradient(145deg,transparent 34%,rgba(240,207,130,.18) 48%,transparent 64%);transform:rotate(-12deg)}
+.quick-card-special-panels:after{background:linear-gradient(120deg,rgba(255,255,255,.13),transparent 42%,rgba(240,207,130,.10) 72%,transparent)}
+.quick-card-special-panels .quick-icon{background:linear-gradient(145deg,#f8e5b4,#d8ad58);color:#12365d;border:1px solid rgba(255,255,255,.5);box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.quick-card-special-panels strong{color:#fff2ce}
+.quick-card-special-panels span{color:#f3f6fc}
+.quick-card-special-panels .quick-arrow{color:#f4d58f}
+.quick-card-special-panels:active{box-shadow:0 4px 0 #071f3c,0 7px 14px rgba(7,31,60,.18)}
