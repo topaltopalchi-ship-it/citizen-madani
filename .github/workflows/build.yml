@@ -68,8 +68,8 @@ jobs:
           source = path.read_text()
           code = os.environ["ANDROID_VERSION_CODE"]
           name = os.environ["ANDROID_VERSION_NAME"]
-          source, code_count = re.subn(r'(?m)(\\bversionCode\\s+)\\d+', lambda m: m.group(1) + code, source, count=1)
-          source, name_count = re.subn(r'''(?m)(\\bversionName\\s+)["'][^"']+["']''', lambda m: m.group(1) + '"' + name + '"', source, count=1)
+          source, code_count = re.subn(r'(?m)(\bversionCode\s+)\d+', lambda m: m.group(1) + code, source, count=1)
+          source, name_count = re.subn(r'''(?m)(\bversionName\s+)["'][^"']+["']''', lambda m: m.group(1) + '"' + name + '"', source, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName in generated Gradle file.")
           path.write_text(source)
@@ -254,7 +254,7 @@ jobs:
             "releaseNotes": "حذف فعال‌سازی حساب از پنل غرفه‌داران؛ فعال‌سازی و تعیین نقش غرفه‌دار فقط توسط مدیر سامانه؛ دریافت نسخه جدید از کلید آپدیت.",
             "publishedAt": datetime.now(timezone.utc).isoformat()
           }
-          Path("public/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+          Path("public/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
