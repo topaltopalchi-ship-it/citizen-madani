@@ -41,9 +41,12 @@ export default function VendorApp(){
   if(error)setError('ایمیل یا رمز عبور صحیح نیست. لطفاً اطلاعات ورود را بررسی کنید.')
   else if(data.session){setSession(data.session);try{
    const manager=await refresh(data.session.user.id,data.session.user.email||normalizedEmail)
+   const {data:roleInfo,error:roleError}=await supabase.from('employee_profiles').select('role,is_active').eq('id',data.session.user.id).maybeSingle()
+   if(roleError)throw roleError
+   const president=roleInfo?.role==='hospital_president'&&roleInfo.is_active===true
    if(loginAudience==='welfare_manager'&&!manager){await supabase.auth.signOut();setSession(null);setIsHospitalPresident(false);setError('این حساب در فهرست ایمیل‌های مجاز امور رفاهی ثبت نشده است.')}
-   else if(loginAudience==='hospital_president'&&!isHospitalPresident){await supabase.auth.signOut();setSession(null);setIsHospitalPresident(false);setError('این حساب برای ورود رئیس بیمارستان مجاز نشده است.')}
-   else if(loginAudience==='vendor'&&(manager||isHospitalPresident)){await supabase.auth.signOut();setSession(null);setIsWelfareManager(false);setIsHospitalPresident(false);setError(manager?'این حساب مخصوص مسئول امور رفاهی است؛ گزینه ورود مسئول امور رفاهی را انتخاب کنید.':'این حساب مخصوص رئیس بیمارستان است؛ گزینه ورود رئیس بیمارستان را انتخاب کنید.')}
+   else if(loginAudience==='hospital_president'&&!president){await supabase.auth.signOut();setSession(null);setIsHospitalPresident(false);setError('این حساب برای ورود رئیس بیمارستان مجاز نشده است.')}
+   else if(loginAudience==='vendor'&&(manager||president)){await supabase.auth.signOut();setSession(null);setIsWelfareManager(false);setIsHospitalPresident(false);setError(manager?'این حساب مخصوص مسئول امور رفاهی است؛ گزینه ورود مسئول امور رفاهی را انتخاب کنید.':'این حساب مخصوص رئیس بیمارستان است؛ گزینه ورود رئیس بیمارستان را انتخاب کنید.')}
   }catch(err){await supabase.auth.signOut();setSession(null);setIsHospitalPresident(false);setError(err instanceof Error?err.message:'خطا در دریافت وضعیت حساب')}}
   setBusy(false)
  }
