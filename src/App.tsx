@@ -13,7 +13,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, Mic, Keyboard, ShoppingBag, Phone, MapPin,
-  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock, BookOpen, Download, Stethoscope,
+  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock, BookOpen, Download, Stethoscope, Video, FileVideo,
 } from 'lucide-react'
 
 type Profile = {
@@ -70,6 +70,7 @@ export default function App() {
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
   const [updateInfo, setUpdateInfo] = useState<{versionName:string;versionCode:number;apkUrl:string;releaseNotes?:string;publishedAt?:string}|null>(null)
+  const [learningAudience, setLearningAudience] = useState<'پزشکان'|'غیرپزشکان'|null>(null)
   const [updateCheckState, setUpdateCheckState] = useState<'idle'|'checking'|'available'|'unavailable'>('idle')
   const [updateCheckError, setUpdateCheckError] = useState('')
   const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
@@ -712,15 +713,25 @@ export default function App() {
 
 
         {page === 'آموزش' && <section className="panel" dir="rtl">
-          <div className="panel-title"><div><h2>آموزش شهروند مدنی</h2><p>راهنمای استفاده از امکانات سامانه</p></div><BookOpen size={30}/></div>
-          <div className="learning-guide">
-            <article className="announcement-row"><div className="notice-icon"><UserRound size={19}/></div><div><strong>ورود و تکمیل پروفایل</strong><p>با حساب کاربری خود وارد شوید و نام، بخش، سمت و تصویر پروفایل را بررسی و تکمیل کنید.</p></div></article>
-            <article className="announcement-row"><div className="notice-icon"><Newspaper size={19}/></div><div><strong>اخبار و اطلاعیه‌ها</strong><p>برای مشاهده خبرهای بیمارستان، اطلاعیه‌های روابط عمومی و خبرهای مربوط به حقوق و کارانه از کلیدهای داشبورد استفاده کنید.</p></div></article>
-            <article className="announcement-row"><div className="notice-icon"><Users size={19}/></div><div><strong>همکاران و درخواست تبادل</strong><p>فهرست همکاران را ببینید و درخواست تبادل بخش یا بیمارستان را ثبت و از بخش درخواست‌های من پیگیری کنید.</p></div></article>
-            <article className="announcement-row"><div className="notice-icon"><Store size={19}/></div><div><strong>بازارچه و خرید و فروش</strong><p>محصولات و غرفه‌ها را مشاهده کنید یا آگهی خرید و فروش خود را برای همکاران ثبت کنید.</p></div></article>
-            <article className="announcement-row"><div className="notice-icon"><Heart size={19}/></div><div><strong>همدلی، درد دل و ثبت تجربه</strong><p>برای همراهی با همکاران، ارسال پیام و ثبت تجربه یا گزارش مشکل از بخش مربوط استفاده کنید.</p></div></article>
-            <p className="demo-note">این راهنما فعلاً به‌صورت متنی ارائه شده است. راهنماهای تصویری و ویدئویی می‌توانند در نسخه‌های بعدی اضافه شوند.</p>
-          </div>
+          <div className="panel-title"><div><h2>{learningAudience ? 'آموزش '+learningAudience : 'مرکز آموزش شهروند مدنی'}</h2><p>{learningAudience ? 'مسیر آموزشی ویژه '+learningAudience : 'لطفاً گروه آموزشی خود را انتخاب کنید'}</p></div><BookOpen size={30}/></div>
+          {!learningAudience ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,230px),1fr))',gap:18,marginTop:22}}>
+            <button type="button" onClick={()=>setLearningAudience('پزشکان')} style={{border:0,borderRadius:22,padding:24,minHeight:190,textAlign:'right',color:'#fff',background:'linear-gradient(135deg,#087bd5,#064b9e)',boxShadow:'0 10px 25px rgba(0,91,170,.2)',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',gap:16,cursor:'pointer'}}>
+              <span style={{display:'flex',alignItems:'center',gap:12}}><span style={{background:'rgba(255,255,255,.16)',padding:13,borderRadius:16}}><Stethoscope size={38}/></span><strong style={{fontSize:23}}>آموزش پزشکان</strong></span>
+              <span style={{fontSize:14,color:'#e3f3ff'}}>دوره‌ها و برنامه‌های آموزشی ویژه پزشکان</span><span style={{alignSelf:'flex-end',fontSize:14}}>ورود به بخش پزشکان ←</span>
+            </button>
+            <button type="button" onClick={()=>setLearningAudience('غیرپزشکان')} style={{border:0,borderRadius:22,padding:24,minHeight:190,textAlign:'right',color:'#fff',background:'linear-gradient(135deg,#159b83,#08705e)',boxShadow:'0 10px 25px rgba(0,120,96,.18)',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',gap:16,cursor:'pointer'}}>
+              <span style={{display:'flex',alignItems:'center',gap:12}}><span style={{background:'rgba(255,255,255,.16)',padding:13,borderRadius:16}}><Users size={38}/></span><strong style={{fontSize:23}}>آموزش غیرپزشکان</strong></span>
+              <span style={{fontSize:14,color:'#e5fff7'}}>دوره‌ها و برنامه‌های آموزشی ویژه کارکنان</span><span style={{alignSelf:'flex-end',fontSize:14}}>ورود به بخش غیرپزشکان ←</span>
+            </button>
+          </div> : <div style={{marginTop:20}}>
+            <button type="button" className="refresh-btn" onClick={()=>setLearningAudience(null)}>← بازگشت به انتخاب گروه</button>
+            <div className="learning-guide" style={{marginTop:18,display:'grid',gap:12}}>
+              <article className="announcement-row"><div className="notice-icon"><Video size={21}/></div><div><strong>آموزش آنلاین و ویدیوکنفرانس</strong><p>کلاس‌های زنده و جلسات آموزشی آنلاین {learningAudience}</p></div></article>
+              <article className="announcement-row"><div className="notice-icon"><FileVideo size={21}/></div><div><strong>آموزش آفلاین</strong><p>مشاهده ویدیوها، جزوه‌ها و متن‌های آموزشی در هر زمان</p></div></article>
+              <article className="announcement-row"><div className="notice-icon"><ClipboardList size={21}/></div><div><strong>آزمون آنلاین</strong><p>شرکت در آزمون‌های اینترنتی و مشاهده نتیجه</p></div></article>
+            </div>
+            <p className="demo-note">این صفحه ساختار انتخاب گروه و امکانات آموزشی را نمایش می‌دهد؛ برای فعال شدن کلاس زنده، بارگذاری محتوا و آزمون، باید سامانه مدیریت آموزش و سرویس ویدیوکنفرانس متصل شود.</p>
+          </div>}
         </section>}
         {page === 'آپدیت و بروزرسانی' && <section className="panel" dir="rtl">
           <div className="panel-title"><div><h2>آپدیت و بروزرسانی</h2><p>بررسی انتشار نسخه جدید شهروند مدنی</p></div><Download size={30}/></div>
