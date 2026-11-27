@@ -72,7 +72,7 @@ const dateIso = (value: string) => value ? new Date(value + 'T00:00:00').toISOSt
 export default function WelfareContracts({ category, manage = false }: { category?: string | null; manage?: boolean }) {
   const [items, setItems] = useState<WelfarePartner[]>([])
   const [selectedCategory, setSelectedCategory] = useState(categoryCode(category) || categories[0].value)
-  const [selectedSubcategory, setSelectedSubcategory] = useState(categorySubCode(category) || '')
+  const [selectedSubcategory, setSelectedSubcategory] = useState(categorySubCode(category) || (manage ? 'pool' : ''))
   const [name, setName] = useState('')
   const [benefitType, setBenefitType] = useState<WelfarePartner['benefit_type']>('discount')
   const [description, setDescription] = useState('')
@@ -124,7 +124,7 @@ export default function WelfareContracts({ category, manage = false }: { categor
   }
 
   const startEdit = (item: WelfarePartner) => {
-    setEditingId(item.id); setSelectedCategory(item.category); setSelectedSubcategory(item.subcategory || ''); setName(item.name)
+    setEditingId(item.id); setSelectedCategory(item.category); setSelectedSubcategory(item.subcategory || (item.category === 'sports' ? 'pool' : item.category === 'services' ? 'vehicle' : '')); setName(item.name)
     setBenefitType(item.benefit_type); setDescription(item.description)
     setDiscountPercent(item.discount_percent === null ? '' : String(item.discount_percent))
     setInstallmentTerms(item.installment_terms || ''); setOfferDetails(item.offer_details || '')
