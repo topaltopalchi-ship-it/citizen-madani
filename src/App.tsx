@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import RoleAccessManager from './RoleAccessManager'
+import VendorApp from './VendorApp'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
@@ -71,6 +72,7 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
+  const [specialPanelsOpen, setSpecialPanelsOpen] = useState(false)
   const [updateInfo, setUpdateInfo] = useState<{versionName:string;versionCode:number;apkUrl:string;releaseNotes?:string;publishedAt?:string}|null>(null)
   const [learningAudience, setLearningAudience] = useState<'پزشکان'|'غیرپزشکان'|null>(null)
   const [updateCheckState, setUpdateCheckState] = useState<'idle'|'checking'|'available'|'unavailable'>('idle')
@@ -494,11 +496,6 @@ export default function App() {
         if (authError) throw authError
         const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
         if (accountProfileError) throw accountProfileError
-        if (accountProfile?.role === 'welfare_manager' || accountProfile?.role === 'vendor') {
-          await supabase.auth.signOut()
-          setError(accountProfile.role === 'welfare_manager' ? 'ورود مسئول امور رفاهی از پنل اختصاصی غرفه‌داران و امور رفاهی انجام می‌شود.' : 'ورود غرفه‌دار از پنل اختصاصی غرفه‌داران انجام می‌شود.')
-          return
-        }
         setSession(data.session)
         setRememberedEmail(rememberMe ? normalizedEmail : '')
         await loadProfile(data.user)
@@ -607,6 +604,11 @@ export default function App() {
     setBusy(false)
   }
 
+  const openSpecialPanels = async () => {
+    if (supabase) await supabase.auth.signOut()
+    setSession(null); setProfile(null); setSpecialPanelsOpen(true)
+  }
+
   const signOut = async () => {
     if (supabase) await supabase.auth.signOut()
     clearRememberedSession()
@@ -616,6 +618,8 @@ export default function App() {
   const filteredColleagues = useMemo(() => colleagues.filter(person =>
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
+
+  if (specialPanelsOpen || profile?.role === 'vendor' || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp onExit={() => { setSpecialPanelsOpen(false); setSession(null); setProfile(null); setPage('خانه') }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
@@ -644,7 +648,7 @@ export default function App() {
     <button className="text-action" onClick={signOut}>خروج از حساب</button>
   </AuthShell>
 
-  if (profile?.role === 'welfare_manager') return <AuthShell><AuthHeader/><h1>ورود مسئول امور رفاهی منتقل شده است</h1><p>برای ورود، اپلیکیشن غرفه‌داران را باز کنید و گزینه «ورود مسئول امور رفاهی» را انتخاب کنید.</p><button className="primary-btn" onClick={signOut}>خروج از حساب</button></AuthShell>
+  
 
   if (!session || !profile) return <AuthShell>
     <AuthHeader/>
@@ -662,6 +666,7 @@ export default function App() {
       {mode === 'recovery' && <button type="button" className="text-action" onClick={() => setMode('login')}>بازگشت به ورود</button>}
     </form>
     <Messages error={error} notice={notice}/>
+    <button type="button" className="text-action" onClick={() => setSpecialPanelsOpen(true)}>ورود به پنل‌های اختصاصی</button>
   </AuthShell>
 
 
@@ -709,6 +714,7 @@ export default function App() {
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
             <Quick emoji="📚🩺" title="آموزش" text="آموزش پزشکان و غیرپزشکان" onClick={() => { setLearningAudience(null); setPage('آموزش') }}/>
+            <Quick emoji="🏢" icon={Users} title="پنل‌های اختصاصی" text="غرفه‌داران، ریاست بیمارستان، امور رفاهی و سایر پنل‌ها" onClick={() => void openSpecialPanels()}/>
             <Quick emoji="🔄" icon={Download} title="آپدیت و بروزرسانی" text="بررسی و دریافت نسخه جدید برنامه" onClick={() => { setUpdateCheckState('idle'); setUpdateCheckError(''); setPage('آپدیت و بروزرسانی') }}/>
           </section>
         </>}
