@@ -653,7 +653,6 @@ export default function App() {
 
   if (!session || !profile) return <AuthShell>
     <AuthHeader/>
-    <button type="button" className="primary-btn" style={{marginBottom:16}} onClick={() => {setSpecialPanelAudience('vendor');setSpecialPanelsOpen(true)}}>ورود غرفه‌دار، امور رفاهی و ریاست بیمارستان</button>
     <div className="auth-tabs">
       <button className={mode === 'login' ? 'selected' : ''} onClick={() => {setMode('login');setError('');setNotice('')}}>ورود کارکنان</button>
       <button className={mode === 'signup' ? 'selected' : ''} onClick={() => {setMode('signup');setError('');setNotice('')}}>ثبت‌نام کارکنان</button>
@@ -668,7 +667,6 @@ export default function App() {
       {mode === 'recovery' && <button type="button" className="text-action" onClick={() => setMode('login')}>بازگشت به ورود</button>}
     </form>
     <Messages error={error} notice={notice}/>
-    <button type="button" className="text-action" onClick={() => setSpecialPanelsOpen(true)}>ورود به پنل‌های اختصاصی</button>
   </AuthShell>
 
 
