@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/dashboard-training-update-from-894:
+      - feature/dashboard-training-update-from-894
 permissions:
   contents: read
 concurrency:
