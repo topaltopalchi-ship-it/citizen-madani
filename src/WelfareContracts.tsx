@@ -60,8 +60,8 @@ export default function WelfareContracts({ category, manage = false }: { categor
 
   const add = async (event: FormEvent) => {
     event.preventDefault()
-    if (!supabase || !image) { setError('لطفاً تصویر قرارداد را انتخاب کنید.'); return }
-    if (!image.type.startsWith('image/') || image.size > 5 * 1024 * 1024) { setError('تصویر باید معتبر و حداکثر ۵ مگابایت باشد.'); return }
+    if (!supabase || (!image && !editingId)) { setError('لطفاً تصویر قرارداد را انتخاب کنید.'); return }
+    if (image && (!image.type.startsWith('image/') || image.size > 5 * 1024 * 1024)) { setError('تصویر باید معتبر و حداکثر ۵ مگابایت باشد.'); return }
     setBusy(true); setError(''); setNotice('')
     let path = ''
     try {
