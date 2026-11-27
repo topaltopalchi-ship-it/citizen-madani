@@ -1733,3 +1733,19 @@ html,body,#root{
  .admin-education-panel .clinical-review-actions button,.admin-education-panel .clinical-hero-actions button{width:100%;min-height:44px}
  .admin-education-panel .clinical-form input,.admin-education-panel .clinical-form textarea,.admin-education-panel .clinical-form select{font-size:16px}
 }
+
+
+.admin-welfare-panel{margin:22px 0;padding:18px;border:1px solid #c8ddeb;border-radius:18px;background:linear-gradient(145deg,#fff,#f2f8ff);min-width:0;overflow:hidden}
+.admin-welfare-panel>.section-heading h2{margin:0 0 6px;color:#123f68;font-size:18px}
+.admin-welfare-panel>.section-heading p{margin:0;color:#64829c;font-size:12px;line-height:1.8}
+.admin-welfare-panel .welfare-manager-content{margin-top:14px}
+.admin-welfare-panel .welfare-manager-contract-row{flex-wrap:wrap}
+.admin-welfare-panel .welfare-edit-contract,.admin-welfare-panel .welfare-manager-contract-row>button{min-height:42px;padding:9px 12px;border:1px solid #b7d7ec;border-radius:10px;background:#eaf6ff;color:#075b91;font-weight:800}
+.admin-welfare-panel .welfare-cancel-edit{background:#fff;color:#075b91}
+@media(max-width:640px){
+ .admin-welfare-panel{padding:12px;margin:14px 0}
+ .admin-welfare-panel .welfare-contract-form{padding:13px}
+ .admin-welfare-panel .welfare-manager-contract-row{gap:8px}
+ .admin-welfare-panel .welfare-manager-contract-row>div{flex:1 1 calc(100% - 75px)}
+ .admin-welfare-panel .welfare-edit-contract{flex:1}
+}
