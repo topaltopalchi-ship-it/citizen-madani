@@ -6,6 +6,7 @@ import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
 import EmpathyCenter from './EmpathyCenter'
+import EmployeeComplaintReplies from './EmployeeComplaintReplies'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
@@ -848,6 +849,7 @@ export default function App() {
               {complaintAudioUrl && <p>صدای شما ضبط شد؛ پس از بازبینی، دکمه ارسال را بزنید.</p>}
             </>}
           </div>}
+          <EmployeeComplaintReplies userId={session.user.id}/>
         </section>}
 
         {page === 'بازارچه' && <section className="marketplace-panel marketplace-luxury" dir="rtl">
