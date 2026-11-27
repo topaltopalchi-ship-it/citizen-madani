@@ -464,8 +464,6 @@ export default function App() {
         if (loginError || !data.user || !data.session) {
           throw new Error('حساب ساخته شد، اما ورود خودکار انجام نشد. به صفحه ورود بروید و با همین ایمیل و رمز وارد شوید.')
         }
-        const { data: createdProfile, error: createdProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
-        if (createdProfileError) throw createdProfileError
         setSession(data.session)
         setRememberedEmail(normalizedEmail)
         await loadProfile(data.user)
@@ -479,8 +477,6 @@ export default function App() {
         const normalizedEmail = email.trim().toLowerCase()
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password })
         if (authError) throw authError
-        const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
-        if (accountProfileError) throw accountProfileError
         setSession(data.session)
         setRememberedEmail(rememberMe ? normalizedEmail : '')
         await loadProfile(data.user)
