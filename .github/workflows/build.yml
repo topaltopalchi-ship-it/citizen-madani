@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/dashboard-training-update-from-894
+      - feature/unified-special-panels
 permissions:
   contents: write
 concurrency:
