@@ -15,14 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_SUPABASE_URL: https://gpahbmkjxlbwcfdavsns.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_uIpKBoqHADBjhBf4tEybiw_Oo37gZiA
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Validate Supabase configuration
         run: |
-          test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL repository secret"; exit 1; }
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
+          test -n "$VITE_SUPABASE_URL" || { echo "Missing VITE_SUPABASE_URL"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Missing VITE_SUPABASE_PUBLISHABLE_KEY"; exit 1; }
           node -e 'const u = new URL(process.env.VITE_SUPABASE_URL); if (u.protocol !== "https:" || u.hostname !== "gpahbmkjxlbwcfdavsns.supabase.co") { console.error("Android build must use the same Supabase project as version 950: gpahbmkjxlbwcfdavsns."); process.exit(1); } console.log("Version 950 Supabase project configuration verified.");'
       - name: Setup Node
         uses: actions/setup-node@v4
