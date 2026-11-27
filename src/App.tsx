@@ -646,10 +646,48 @@ export default function App() {
     setBusy(false)
   }
 
+  const resetPanelState = () => {
+    // Stop any in-progress recording and release its temporary browser resources.
+    if (complaintRecorderRef.current && complaintRecorderRef.current.state !== 'inactive') {
+      try { complaintRecorderRef.current.stop() } catch { /* recorder already stopped */ }
+    }
+    complaintStreamRef.current?.getTracks().forEach(track => track.stop())
+    complaintStreamRef.current = null
+    complaintRecorderRef.current = null
+    complaintChunksRef.current = []
+    complaintAudioBlobRef.current = null
+    if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
+
+    // Clear only in-memory panel state; saved database records are not touched.
+    setPage('خانه')
+    setComplaintMode(null); setComplaintText(''); setComplaintSending(false); setComplaintSent(false)
+    setComplaintRecording(false); setComplaintAudioUrl(''); setComplaintError('')
+    setEmployeeComplaints([]); setEmployeeComplaintsBusy(false); setEmployeeComplaintsError('')
+    setMarketCategory(null); setMarketVendors([]); setMarketProducts([])
+    setSelectedMarketBooth(null); setSelectedMarketProduct(null); setMarketOrderQuantity(1)
+    setMarketPaymentMode('cash'); setMarketVendorCards({}); setMarketBuyerPhone('')
+    setMarketDeliveryMethod('تحویل حضوری در بیمارستان مدنی'); setMarketDeliveryNote('')
+    setMarketOrderBusy(false); setMarketOrderError(''); setMarketOrderMessage('')
+    setMyMarketOrders([]); setShowMyMarketOrders(false); setWelfareCategory(null)
+    setPublicRelationsCategory('همه اطلاعیه‌ها')
+    setClassifiedCategory(null); setClassifiedAds([]); setClassifiedTitle('')
+    setClassifiedDescription(''); setClassifiedPrice(''); setClassifiedPhone('')
+    setClassifiedFormCategory('سایر آگهی‌ها'); setClassifiedSending(false); setClassifiedMessage('')
+    setQuery(''); setKind('تبادل بخش'); setFromUnit(''); setToUnit(''); setNote('')
+    setError(''); setNotice('')
+  }
+
   const signOut = async () => {
-    if (supabase) await supabase.auth.signOut()
-    clearRememberedSession()
-    setSession(null); setProfile(null); setPending([]); setColleagues([]); setRequests([]); setAnnouncements([]); setMode('login'); setPage('خانه')
+    try {
+      if (supabase) await supabase.auth.signOut()
+    } finally {
+      clearRememberedSession()
+      resetPanelState()
+      setSession(null); setProfile(null); setPending([]); setColleagues([]); setRequests([])
+      setAnnouncements([]); setSettings(null); setMode('login')
+      setPassword(''); setNewPassword(''); setConfirmNewPassword('')
+      setFirstName(''); setLastName(''); setDepartment(''); setJobTitle(''); setPhoto(null)
+    }
   }
 
   const filteredColleagues = useMemo(() => colleagues.filter(person =>
