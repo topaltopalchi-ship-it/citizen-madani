@@ -8,6 +8,7 @@ import ClinicalLearningReports from './ClinicalLearningReports'
 import EmpathyCenter from './EmpathyCenter'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
+import './complaints.css'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
@@ -31,7 +32,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'پیام‌های کارکنان'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -50,6 +51,7 @@ type MarketProduct = { id:string; vendor_id:string; title:string; description:st
 type MarketInstallmentPayment = { id:string; receipt_path:string; status:string; vendor_note:string; created_at:string }; type MarketInstallment = { id:string; installment_number:number; amount:number; due_date:string; status:string; marketplace_installment_payments?:MarketInstallmentPayment[] }; type MarketOrder = { id:string; buyer_id:string; vendor_id:string; product_id:string|null; product_title:string; quantity:number; unit_price:number|null; total_price:number|null; buyer_name:string; buyer_phone:string; delivery_method:string; delivery_note:string; status:string; payment_mode:'cash'|'installment'; installment_count:number; marketplace_installments?:MarketInstallment[]; created_at:string }
 const toDialablePhone = (value:string) => value.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^0-9+]/g,'')
 type ClassifiedAd = { id:string; employee_id:string; seller_name:string; title:string; category:string; description:string; price:number|null; contact_phone:string|null; created_at:string }
+type EmployeeComplaintRecord = { id:string; employee_id:string; message:string; audio_path:string|null; created_at:string; employee_name:string; employee_department:string; audio_url:string|null }
 
 const navItems: { label: Page; icon: typeof Home }[] = [
   { label: 'خانه', icon: Home },
@@ -76,6 +78,9 @@ export default function App() {
   const [complaintRecording, setComplaintRecording] = useState(false)
   const [complaintAudioUrl, setComplaintAudioUrl] = useState('')
   const [complaintError, setComplaintError] = useState('')
+  const [employeeComplaints, setEmployeeComplaints] = useState<EmployeeComplaintRecord[]>([])
+  const [employeeComplaintsBusy, setEmployeeComplaintsBusy] = useState(false)
+  const [employeeComplaintsError, setEmployeeComplaintsError] = useState('')
   const complaintRecorderRef = useRef<MediaRecorder | null>(null)
   const complaintStreamRef = useRef<MediaStream | null>(null)
   const complaintChunksRef = useRef<Blob[]>([])
@@ -346,6 +351,44 @@ export default function App() {
     }
   }
 
+  const loadEmployeeComplaints = useCallback(async () => {
+    if (!supabase || !session?.user || !profile?.is_active || !['admin', 'hospital_president'].includes(profile.role)) return
+    setEmployeeComplaintsBusy(true)
+    setEmployeeComplaintsError('')
+    try {
+      const { data, error: listError } = await supabase
+        .from('employee_complaints')
+        .select('id,employee_id,message,audio_path,created_at')
+        .order('created_at', { ascending: false })
+        .limit(200)
+      if (listError) throw listError
+      const rows = (data || []) as Array<{id:string;employee_id:string;message:string;audio_path:string|null;created_at:string}>
+      const employeeIds = [...new Set(rows.map(row => row.employee_id))]
+      const { data: people, error: peopleError } = employeeIds.length
+        ? await supabase.from('employee_profiles').select('id,display_name,first_name,last_name,department').in('id', employeeIds)
+        : { data: [], error: null }
+      if (peopleError) throw peopleError
+      const peopleById = new Map((people || []).map((person:any) => [person.id, {
+        name: person.display_name || [person.first_name, person.last_name].filter(Boolean).join(' ') || 'همکار بیمارستان',
+        department: person.department || '',
+      }]))
+      const hydrated = await Promise.all(rows.map(async row => {
+        const person = peopleById.get(row.employee_id)
+        let audioUrl: string | null = null
+        if (row.audio_path) {
+          const { data: signed, error: signedError } = await supabase.storage.from('employee-complaint-audio').createSignedUrl(row.audio_path, 60 * 60)
+          if (!signedError) audioUrl = signed?.signedUrl || null
+        }
+        return { ...row, employee_name: person?.name || 'همکار بیمارستان', employee_department: person?.department || '', audio_url: audioUrl }
+      }))
+      setEmployeeComplaints(hydrated)
+    } catch (err) {
+      setEmployeeComplaintsError(err instanceof Error ? err.message : 'دریافت پیام‌های کارکنان انجام نشد. دسترسی پایگاه داده را بررسی کنید.')
+    } finally {
+      setEmployeeComplaintsBusy(false)
+    }
+  }, [profile, session])
+
   useEffect(() => () => {
     if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
     else complaintStreamRef.current?.getTracks().forEach(track => track.stop())
@@ -445,6 +488,10 @@ export default function App() {
     if (profile?.role === 'admin') void loadPending()
     if (profile?.is_active && profile.role !== 'welfare_manager') void loadPortalData()
   }, [profile, loadPending, loadPortalData])
+
+  useEffect(() => {
+    if (page === 'پیام‌های کارکنان' && profile?.is_active && (profile.role === 'hospital_president' || profile.role === 'admin')) void loadEmployeeComplaints()
+  }, [page, profile, loadEmployeeComplaints])
 
   const submitAuth = async (event: FormEvent) => {
     event.preventDefault()
@@ -700,8 +747,32 @@ export default function App() {
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
+            {(profile.role === 'hospital_president' || isAdmin) && <Quick emoji="🎧" icon={MessageCircle} title="پیام‌های کارکنان" text="مشاهده پیام‌های صوتی و متنی همکاران" onClick={() => setPage('پیام‌های کارکنان')}/>}
           </section>
         </>}
+
+        {page === 'پیام‌های کارکنان' && (profile.role === 'hospital_president' || isAdmin) && <section className="panel employee-complaints-panel" dir="rtl">
+          <div className="employee-complaints-heading">
+            <div><h2>پیام‌های کارکنان</h2><p>پیام‌های صوتی و متنی ثبت‌شده در بخش «درد دل»</p></div>
+            <button type="button" className="refresh-btn" onClick={() => void loadEmployeeComplaints()} disabled={employeeComplaintsBusy}><RefreshCw size={16}/> {employeeComplaintsBusy ? 'در حال دریافت…' : 'به‌روزرسانی'}</button>
+          </div>
+          <div className="employee-complaints-note">این بخش فقط برای مشاهده و شنیدن پیام‌هاست؛ امکان پاسخ یا تغییر پیام‌ها وجود ندارد.</div>
+          {employeeComplaintsError && <p className="employee-complaints-error" role="alert">{employeeComplaintsError}</p>}
+          {employeeComplaintsBusy && employeeComplaints.length === 0 && <div className="empty-state">در حال دریافت پیام‌ها…</div>}
+          {!employeeComplaintsBusy && !employeeComplaintsError && employeeComplaints.length === 0 && <div className="empty-state"><MessageCircle size={32}/><strong>هنوز پیامی ثبت نشده است.</strong><span>پیام‌های جدید کارکنان پس از ثبت در این قسمت نمایش داده می‌شوند.</span></div>}
+          {employeeComplaints.some(item => item.audio_path) && <section className="employee-complaint-group"><h3>پیام‌های صوتی <span>{employeeComplaints.filter(item => item.audio_path).length}</span></h3>
+            {employeeComplaints.filter(item => item.audio_path).map(item => <article className="employee-complaint-card" key={item.id}>
+              <div className="employee-complaint-meta"><strong>{item.employee_name}</strong><span>{item.employee_department || 'بخش ثبت نشده'}</span><time>{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
+              {item.audio_url ? <audio controls preload="none" src={item.audio_url} className="employee-complaint-player">مرورگر شما پخش صوت را پشتیبانی نمی‌کند.</audio> : <p className="employee-complaints-error">فایل صوتی در دسترس نیست یا مجوز شنیدن آن صادر نشد.</p>}
+            </article>)}
+          </section>}
+          {employeeComplaints.some(item => !item.audio_path) && <section className="employee-complaint-group"><h3>پیام‌های متنی <span>{employeeComplaints.filter(item => !item.audio_path).length}</span></h3>
+            {employeeComplaints.filter(item => !item.audio_path).map(item => <article className="employee-complaint-card employee-complaint-text-card" key={item.id}>
+              <div className="employee-complaint-meta"><strong>{item.employee_name}</strong><span>{item.employee_department || 'بخش ثبت نشده'}</span><time>{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
+              <p>{item.message}</p>
+            </article>)}
+          </section>}
+        </section>}
 
         {page === 'ثبت خطا و تجربه' && profile && <ClinicalLearningReports userId={profile.id} role={profile.role} />}
 
