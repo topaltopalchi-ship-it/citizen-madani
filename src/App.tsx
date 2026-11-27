@@ -376,7 +376,7 @@ export default function App() {
         const person = peopleById.get(row.employee_id)
         let audioUrl: string | null = null
         if (row.audio_path) {
-          const { data: signed, error: signedError } = await supabase.storage.from('employee-complaint-audio').createSignedUrl(row.audio_path, 60 * 60)
+          const { data: signed, error: signedError } = await supabase!.storage.from('employee-complaint-audio').createSignedUrl(row.audio_path, 60 * 60)
           if (!signedError) audioUrl = signed?.signedUrl || null
         }
         return { ...row, employee_name: person?.name || 'همکار بیمارستان', employee_department: person?.department || '', audio_url: audioUrl }
