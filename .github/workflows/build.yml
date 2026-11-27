@@ -62,7 +62,7 @@ jobs:
       - name: Set Android release version
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_VERSION_NAME: 0.2.1
+          ANDROID_VERSION_NAME: 0.2.2
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -227,9 +227,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: citizen-madani-${{ github.run_number }}
-          name: شهروند مدنی نسخه 0.2.1 (ساخت ${{ github.run_number }})
+          name: شهروند مدنی نسخه 0.2.2 (ساخت ${{ github.run_number }})
           body: |
-            نسخه 0.2.1 شهروند مدنی
+            نسخه 0.2.2 شهروند مدنی
             - حذف فعال‌سازی حساب از پنل غرفه‌داران
             - فعال‌سازی و تعیین نقش غرفه‌دار فقط از پنل مدیریت
             - به‌روزرسانی مسیر دریافت فایل به‌روزرسانی
@@ -242,7 +242,7 @@ jobs:
         if: steps.release-signing.outputs.enabled == 'true'
         env:
           UPDATE_VERSION_CODE: ${{ github.run_number }}
-          UPDATE_VERSION_NAME: 0.2.1
+          UPDATE_VERSION_NAME: 0.2.2
           UPDATE_TAG: citizen-madani-${{ github.run_number }}
           UPDATE_BRANCH: ${{ github.ref_name }}
         run: |
