@@ -454,7 +454,7 @@ export default function App() {
 
   useEffect(() => {
     if (profile?.role === 'admin') void loadPending()
-    if (profile?.is_active && profile.role !== 'welfare_manager') void loadPortalData()
+    if (profile?.is_active && (profile.role === 'employee' || profile.role === 'admin')) void loadPortalData()
   }, [profile, loadPending, loadPortalData])
 
   const submitAuth = async (event: FormEvent) => {
@@ -613,14 +613,14 @@ export default function App() {
   const signOut = async () => {
     if (supabase) await supabase.auth.signOut()
     clearRememberedSession()
-    setSession(null); setProfile(null); setPending([]); setColleagues([]); setRequests([]); setAnnouncements([]); setMode('login'); setPage('خانه')
+    setSession(null); setProfile(null); setPending([]); setColleagues([]); setRequests([]); setAnnouncements([]); setMarketVendors([]); setMarketProducts([]); setMyMarketOrders([]); setMarketVendorCards({}); setSelectedMarketBooth(null); setSelectedMarketProduct(null); setMarketCategory(null); setShowMyMarketOrders(false); setSpecialPanelsOpen(false); setMode('login'); setPage('خانه')
   }
 
   const filteredColleagues = useMemo(() => colleagues.filter(person =>
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
 
-  if (profile?.role !== 'admin' && (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president')) return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} onExit={() => { setSpecialPanelsOpen(false); setPage('خانه') }} />
+  if (profile?.role === 'vendor' || (profile?.role !== 'admin' && (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president'))) return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'vendor' ? 'vendor' : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} vendorOnly={profile?.role === 'vendor'} onExit={() => { if (profile?.role === 'vendor') void signOut(); else { setSpecialPanelsOpen(false); setPage('خانه') } }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
