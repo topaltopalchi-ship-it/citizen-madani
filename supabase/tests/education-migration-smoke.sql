@@ -58,7 +58,7 @@ do $$ declare n integer; begin
 end $$;
 
 -- Staff may read eligible recording metadata, but cannot create or mutate recordings.
-do $ declare n integer; begin
+do $$ declare n integer; begin
   begin
     insert into public.education_recordings(session_id,storage_path,status)
     values('30000000-0000-4000-8000-000000000001','doctor/forbidden.mp4','completed');
@@ -73,7 +73,7 @@ do $ declare n integer; begin
   where id='50000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'Employee unexpectedly deleted recording metadata'; end if;
-end $;
+end $$;
 
 -- A doctor cannot enroll in a non-physician session or change their own audience.
 do $$ begin
