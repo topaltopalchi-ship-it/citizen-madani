@@ -1821,3 +1821,24 @@ html,body,#root{
  .product-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  .vendor-brand h1{font-size:18px}
 }
+
+
+.live-room-panel{margin-top:20px;padding:18px;border:1px solid #dce9ec;border-radius:15px;background:#f8fbfc}
+.live-room-heading,.live-room-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.live-room-heading h3{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 6px}
+.live-room-heading p{font-size:11px;color:#7e9299;margin:0}
+.live-room-intro{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#16777a}
+.live-room-intro strong{font-size:14px;color:#254c5a}
+.live-room-intro p{font-size:11px;color:#82959b;margin:0 0 4px}
+.live-room-toolbar{margin:16px 0;color:#526e78;font-size:12px}
+.live-room-toolbar>span,.live-room-toolbar>div{display:flex;align-items:center;gap:9px}
+.live-control{width:42px;height:42px;border:0;border-radius:12px;background:#e6f3f1;color:#176f72;display:grid;place-items:center}
+.live-control svg{width:19px;height:19px}
+.live-control.is-off{background:#fff0e8;color:#b56a42}
+.live-control.leave-control{background:#b93b45;color:white}
+.live-room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.live-room-tile{position:relative;min-height:190px;background:#17323d;border-radius:13px;overflow:hidden;display:grid;place-items:center}
+.live-room-tile video{width:100%;height:100%;min-height:190px;object-fit:cover}
+.live-room-tile span{position:absolute;bottom:9px;right:10px;padding:5px 9px;border-radius:8px;background:#102a35cc;color:#fff;font-size:11px}
+.live-room-empty{min-height:130px;display:grid;place-items:center;background:#edf3f5;border-radius:12px;color:#81949a;font-size:12px}
+@media(max-width:600px){.live-room-panel{padding:13px}.live-room-toolbar{align-items:flex-start;flex-direction:column}.live-room-tile,.live-room-tile video{min-height:170px}}
