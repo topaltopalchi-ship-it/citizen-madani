@@ -27,6 +27,9 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
  const [startsAt,setStartsAt]=useState('')
  const [meetingUrl,setMeetingUrl]=useState('')
  const [capacity,setCapacity]=useState('')
+ const [materialTitle,setMaterialTitle]=useState('')
+ const [materialUrl,setMaterialUrl]=useState('')
+ const [materialType,setMaterialType]=useState<'video'|'document'|'link'>('document')
 
  const load=useCallback(async()=>{
   if(!supabase){setError('اتصال پایگاه داده تنظیم نشده است.');setLoading(false);return}
@@ -63,6 +66,15 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
   const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:limit,created_by:userId}).select('*').single()
   if(error)setError('ثبت جلسه انجام نشد: '+error.message)
   else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setMeetingUrl('');setCapacity('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
+  setBusy(false)
+ }
+ const createMaterial=async(e:FormEvent)=>{
+  e.preventDefault();if(!supabase||!canManage||!selected)return
+  try{const parsed=new URL(materialUrl.trim());if(!['http:','https:'].includes(parsed.protocol))throw new Error('لینک باید با https یا http شروع شود.')}catch{setError('پیوند معتبر https وارد کنید.');return}
+  setBusy(true);setError('');setNotice('')
+  const {data,error}=await supabase.from('education_materials').insert({course_id:selected,title:materialTitle.trim(),material_type:materialType,resource_url:materialUrl.trim(),is_published:true,created_by:userId}).select('*').single()
+  if(error)setError('ثبت منبع انجام نشد: '+error.message)
+  else{setMaterials(old=>[data as Material,...old]);setMaterialTitle('');setMaterialUrl('');setNotice('منبع آموزشی منتشر شد.')}
   setBusy(false)
  }
  const enroll=async(sessionId:string)=>{
@@ -107,6 +119,15 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
     </div>
     <p className="vendor-note">گزینه ضبط خودکار برای جلسه ثبت می‌شود؛ فعال شدن ضبط واقعی به اتصال و پیکربندی سرویس ویدئوکنفرانس نیاز دارد.</p>
     <button className="primary-btn" disabled={busy||!sessionTitle.trim()}><Plus size={17}/> ثبت جلسه</button>
+   </form>}
+   {canManage&&<form onSubmit={createMaterial} className="admin-vendor-pending" style={{marginTop:16}}>
+    <div className="admin-vendor-heading"><FileText/><div><h4>افزودن منبع آموزشی</h4><p>لینک ویدئو، جزوه یا فایل آموزشی را ثبت کنید.</p></div></div>
+    <div className="admin-vendor-fields">
+     <div><label>عنوان منبع</label><input required minLength={2} value={materialTitle} onChange={e=>setMaterialTitle(e.target.value)} placeholder="عنوان فایل یا ویدئو"/></div>
+     <div><label>نوع منبع</label><select value={materialType} onChange={e=>setMaterialType(e.target.value as 'video'|'document'|'link')}><option value="document">جزوه یا سند</option><option value="video">ویدئو</option><option value="link">پیوند آموزشی</option></select></div>
+     <div className="classified-form-wide"><label>آدرس منبع</label><input required type="url" dir="ltr" value={materialUrl} onChange={e=>setMaterialUrl(e.target.value)} placeholder="https://..."/></div>
+    </div>
+    <button className="primary-btn" disabled={busy||!materialTitle.trim()||!materialUrl.trim()}><Plus size={17}/> انتشار منبع</button>
    </form>}
    <h3 style={{marginTop:18}}>منابع و فایل‌های آموزشی</h3>
    {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a></p></div></article>)}
