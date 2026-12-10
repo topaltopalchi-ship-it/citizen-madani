@@ -26,7 +26,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const info = event.egressInfo;
-    const failed = Boolean(info.error);
+    // EGRESS_COMPLETE is the only success terminal state. Treat failed,
+    // aborted, limit-reached, or unknown terminal states as unsuccessful.
+    const failed = Boolean(info.error) || Number(info.status) !== 3;
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
@@ -46,10 +48,16 @@ Deno.serve(async (req: Request) => {
     // Egress can finish before the start request persists its egress_id.
     // Match that narrow startup window by the server-generated room name.
     if (!matched?.length && typeof info.roomName === "string") {
-      const roomMatch = info.roomName.match(/^cm-education-([0-9a-f-]{36})$/i);
-      const startedAtNs = typeof info.startedAt === "bigint"
-        ? info.startedAt
-        : BigInt(String(info.startedAt ?? "0"));
+      const roomMatch = info.roomName.match(/^cm-education-([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+      let startedAtNs = 0n;
+      try {
+        startedAtNs = typeof info.startedAt === "bigint"
+          ? info.startedAt
+          : BigInt(String(info.startedAt ?? "0"));
+      } catch {
+        // A malformed optional timestamp must not invalidate an otherwise
+        // authenticated webhook; it simply disables the narrow fallback.
+      }
       if (roomMatch && startedAtNs > 0n) {
         // Only associate an unmatched event with a recording row created
         // immediately before that Egress began. This prevents a delayed
