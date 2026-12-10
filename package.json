@@ -25,5 +25,8 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@capacitor/cli": "latest"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }
