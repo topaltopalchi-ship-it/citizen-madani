@@ -30,16 +30,33 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const { error } = await supabase
+    const terminalUpdate = {
+      status: failed ? "failed" : "completed",
+      ended_at: new Date().toISOString(),
+      error_message: failed ? String(info.error).slice(0, 500) : "",
+    };
+    const { data: matched, error } = await supabase
       .from("education_recordings")
-      .update({
-        status: failed ? "failed" : "completed",
-        ended_at: new Date().toISOString(),
-        error_message: failed ? String(info.error).slice(0, 500) : "",
-      })
+      .update(terminalUpdate)
       .eq("egress_id", info.egressId)
-      .in("status", ["starting", "active", "stopping"]);
+      .in("status", ["starting", "active", "stopping"])
+      .select("id");
     if (error) return reply({ error: "Recording status update failed." }, 500);
+
+    // Egress can finish before the start request persists its egress_id.
+    // Match that narrow startup window by the server-generated room name.
+    if (!matched?.length && typeof info.roomName === "string") {
+      const roomMatch = info.roomName.match(/^cm-education-([0-9a-f-]{36})$/i);
+      if (roomMatch) {
+        const { error: earlyError } = await supabase
+          .from("education_recordings")
+          .update({ ...terminalUpdate, egress_id: info.egressId })
+          .eq("session_id", roomMatch[1])
+          .is("egress_id", null)
+          .eq("status", "starting");
+        if (earlyError) return reply({ error: "Early recording completion update failed." }, 500);
+      }
+    }
     return reply({ received: true });
   } catch {
     return reply({ error: "Invalid LiveKit webhook signature or payload." }, 401);
