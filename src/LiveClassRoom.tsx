@@ -50,7 +50,8 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
 
   const loadRecordings = useCallback(async () => {
     if (!supabase) return
-    const { data, error: listError } = await supabase
+    const client = supabase
+    const { data, error: listError } = await client
       .from('education_recordings')
       .select('id,status,storage_path,created_at')
       .eq('session_id', sessionId)
@@ -61,7 +62,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
     }
     const items = await Promise.all((data || []).map(async (item) => {
       if (item.status !== 'completed') return { ...item, playbackUrl: '' }
-      const { data: signed, error: signedError } = await supabase.storage
+      const { data: signed, error: signedError } = await client.storage
         .from('education-recordings')
         .createSignedUrl(item.storage_path, 3600)
       return { ...item, playbackUrl: signedError ? '' : signed?.signedUrl || '' }
