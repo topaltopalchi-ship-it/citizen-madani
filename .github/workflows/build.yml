@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/remove-empathy-ui-2026-12-10
 permissions:
   contents: read
 concurrency:
@@ -26,7 +27,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
