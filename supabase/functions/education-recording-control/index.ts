@@ -127,7 +127,8 @@ Deno.serve(async (req: Request) => {
         if (egressId) await egress.stopEgress(egressId).catch(() => undefined);
         await supabase.from("education_recordings")
           .update({ status: "failed", ended_at: new Date().toISOString(), error_message: "شروع ضبط ناموفق بود." })
-          .eq("id", recordingId);
+          .eq("id", recordingId)
+          .in("status", ["starting", "active", "stopping"]);
         return reply({ error: "شروع ضبط از سرویس ویدئوکنفرانس ناموفق بود." }, 502);
       }
     }
