@@ -75,3 +75,17 @@ using (
   bucket_id = 'education-recordings'
   and public.education_is_manager()
 );
+
+
+drop policy if exists "Staff read recording state for eligible sessions" on public.education_recordings;
+create policy "Staff read recording state for eligible sessions"
+on public.education_recordings for select to authenticated
+using (
+  status in ('starting','active','stopping')
+  and exists (
+    select 1
+    from public.education_sessions s
+    where s.id = session_id
+      and public.education_can_access_course(s.course_id)
+  )
+);
