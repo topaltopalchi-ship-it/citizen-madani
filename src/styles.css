@@ -1842,3 +1842,20 @@ html,body,#root{
 .live-room-tile span{position:absolute;bottom:9px;right:10px;padding:5px 9px;border-radius:8px;background:#102a35cc;color:#fff;font-size:11px}
 .live-room-empty{min-height:130px;display:grid;place-items:center;background:#edf3f5;border-radius:12px;color:#81949a;font-size:12px}
 @media(max-width:600px){.live-room-panel{padding:13px}.live-room-toolbar{align-items:flex-start;flex-direction:column}.live-room-tile,.live-room-tile video{min-height:170px}}
+
+
+.recording-live-indicator{display:flex;align-items:center;gap:8px;margin:12px 0;padding:10px 12px;border-radius:10px;background:#fff0ef;color:#b8323c;font-size:12px;font-weight:700}
+.recording-status-note{margin:12px 0;padding:10px 12px;border-radius:10px;background:#fff8e7;color:#8b6723;font-size:12px}
+.recording-admin-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px;border:1px solid #e3e9ec;border-radius:12px;background:#fff}
+.recording-admin-controls p{margin:0;color:#6b8088;font-size:11px}
+.recording-start-btn,.recording-stop-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:700}
+.recording-start-btn{background:#dff4e9;color:#176d4c}
+.recording-stop-btn{background:#ffe5e3;color:#a52e37}
+.recording-start-btn:disabled,.recording-stop-btn:disabled{opacity:.55}
+.recording-archive{margin-top:16px;padding:13px;border:1px solid #e2e9ec;border-radius:12px;background:#fff}
+.recording-archive-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.recording-archive-heading strong{font-size:13px}
+.recording-archive-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #edf1f3;font-size:11px}
+.recording-archive-item span{color:#71858c}
+.recording-archive-item a{color:#087d80;font-weight:700;text-decoration:none}
+@media(max-width:600px){.recording-admin-controls{align-items:stretch;flex-direction:column}.recording-start-btn,.recording-stop-btn{width:100%}.recording-archive-item{align-items:flex-start;flex-direction:column}}
