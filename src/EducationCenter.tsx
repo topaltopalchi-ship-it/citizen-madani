@@ -105,7 +105,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   else setNotice('ثبت‌نام شما برای این جلسه ثبت شد.')
   setBusy(false)
  }
- const visible=courses.filter(c=>canManage||c.status==='published').filter(c=>!audience||c.audience==='all'||(audience==='پزشکان'?c.audience==='physicians':c.audience==='non_physicians'))
+ const effectiveAudience = assignedAudience==='physicians'?'پزشکان':assignedAudience==='non_physicians'?'غیرپزشکان':audience
+ const visible=courses.filter(c=>canManage||c.status==='published').filter(c=>canManage||c.audience==='all'||(effectiveAudience==='پزشکان'?c.audience==='physicians':effectiveAudience==='غیرپزشکان'?c.audience==='non_physicians':false))
  const active=courses.find(c=>c.id===selected)||null
  const courseSessions=sessions.filter(s=>s.course_id===selected)
  const courseMaterials=materials.filter(m=>m.course_id===selected&&(canManage||m.is_published))
