@@ -50,7 +50,8 @@ jobs:
           for migration in \
             supabase/migrations/20261210000100_education_center_foundation.sql \
             supabase/migrations/20261210000200_secure_education_audience.sql \
-            supabase/migrations/20261210000300_education_recordings.sql; do
+            supabase/migrations/20261210000300_education_recordings.sql \
+            supabase/migrations/20261210000400_education_session_capacity.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Test education audience, RLS and recording storage
