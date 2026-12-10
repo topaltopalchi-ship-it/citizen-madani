@@ -48,3 +48,41 @@ before insert or update of session_id, status
 on public.education_enrollments
 for each row
 execute function public.education_enforce_session_capacity();
+
+-- Managers cannot reduce a session's capacity below its existing enrollments.
+create or replace function public.education_prevent_capacity_below_enrollment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  active_enrollments integer;
+begin
+  if new.capacity is null then
+    return new;
+  end if;
+
+  select count(*)::integer
+    into active_enrollments
+  from public.education_enrollments e
+  where e.session_id = new.id
+    and e.status = 'enrolled';
+
+  if active_enrollments > new.capacity then
+    raise exception 'ظرفیت جدید کمتر از تعداد ثبت‌نام‌های فعال است'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.education_prevent_capacity_below_enrollment() from public, anon, authenticated;
+
+drop trigger if exists education_prevent_capacity_below_enrollment on public.education_sessions;
+create trigger education_prevent_capacity_below_enrollment
+before update of capacity
+on public.education_sessions
+for each row
+execute function public.education_prevent_capacity_below_enrollment();
