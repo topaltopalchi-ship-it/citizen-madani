@@ -1,0 +1,117 @@
+-- Behavioral smoke tests for the three education migrations.
+-- Run only against the disposable PostgreSQL service created by GitHub Actions.
+\set ON_ERROR_STOP on
+
+insert into auth.users(id,email) values
+ ('10000000-0000-4000-8000-000000000001','doctor@example.test'),
+ ('10000000-0000-4000-8000-000000000002','staff@example.test'),
+ ('10000000-0000-4000-8000-000000000003','manager@example.test'),
+ ('10000000-0000-4000-8000-000000000004','admin@example.test');
+
+insert into public.employee_profiles(id,display_name,role,is_active,education_audience) values
+ ('10000000-0000-4000-8000-000000000001','Doctor','employee',true,'physicians'),
+ ('10000000-0000-4000-8000-000000000002','Staff','employee',true,'non_physicians'),
+ ('10000000-0000-4000-8000-000000000003','Education Manager','education_manager',true,'unassigned'),
+ ('10000000-0000-4000-8000-000000000004','Admin','admin',true,'unassigned');
+
+insert into public.education_courses(id,title,audience,status) values
+ ('20000000-0000-4000-8000-000000000001','Physician Course','physicians','published'),
+ ('20000000-0000-4000-8000-000000000002','Staff Course','non_physicians','published'),
+ ('20000000-0000-4000-8000-000000000003','Everyone Course','all','published'),
+ ('20000000-0000-4000-8000-000000000004','Draft Course','all','draft');
+
+insert into public.education_sessions(id,course_id,title,starts_at) values
+ ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Doctor Session',now()),
+ ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','Staff Session',now()),
+ ('30000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','All Session',now());
+
+insert into public.education_materials(id,course_id,title,material_type,resource_url,is_published) values
+ ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Doctor Notes','document','private://doctor',true),
+ ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','Staff Notes','document','private://staff',true);
+
+insert into public.education_recordings(id,session_id,storage_path,status) values
+ ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','doctor/session.mp4','completed'),
+ ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002','staff/session.mp4','completed'),
+ ('50000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000003','all/session.mp4','active');
+
+insert into storage.objects(bucket_id,name) values
+ ('education-recordings','doctor/session.mp4'),
+ ('education-recordings','staff/session.mp4'),
+ ('education-recordings','all/session.mp4');
+
+-- Doctor can read physician + all published courses, but not staff or draft courses.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ declare n integer; begin
+  select count(*) into n from public.education_courses;
+  if n <> 2 then raise exception 'Doctor course audience test failed: expected 2, got %',n; end if;
+  select count(*) into n from public.education_sessions;
+  if n <> 2 then raise exception 'Doctor session audience test failed: expected 2, got %',n; end if;
+  select count(*) into n from public.education_materials;
+  if n <> 1 then raise exception 'Doctor material audience test failed: expected 1, got %',n; end if;
+  select count(*) into n from public.education_recordings;
+  if n <> 2 then raise exception 'Doctor recording metadata test failed: expected 2, got %',n; end if;
+  select count(*) into n from storage.objects;
+  if n <> 1 then raise exception 'Doctor storage object test failed: expected 1 completed eligible MP4, got %',n; end if;
+end $$;
+
+-- A doctor cannot enroll in a non-physician session or change their own audience.
+do $$ begin
+  begin
+    insert into public.education_enrollments(session_id,user_id)
+    values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001');
+    raise exception 'Ineligible enrollment unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.employee_profiles set education_audience='non_physicians'
+    where id='10000000-0000-4000-8000-000000000001';
+    raise exception 'Self-service audience change unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm = 'Self-service audience change unexpectedly succeeded' then raise; end if;
+  end;
+end $$;
+
+insert into public.education_enrollments(session_id,user_id)
+values('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+reset role;
+
+-- Non-physician sees only non-physician + all published content.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $$ declare n integer; begin
+  select count(*) into n from public.education_courses;
+  if n <> 2 then raise exception 'Non-physician course audience test failed: expected 2, got %',n; end if;
+  select count(*) into n from public.education_recordings;
+  if n <> 2 then raise exception 'Non-physician recording metadata test failed: expected 2, got %',n; end if;
+  select count(*) into n from storage.objects;
+  if n <> 1 then raise exception 'Non-physician storage object test failed: expected 1, got %',n; end if;
+end $$;
+reset role;
+
+-- Education manager sees all education records and can administer courses.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $$ declare n integer; begin
+  if not public.education_is_manager() then raise exception 'Education manager role was not recognized'; end if;
+  select count(*) into n from public.education_courses;
+  if n <> 4 then raise exception 'Manager course access test failed: expected 4, got %',n; end if;
+  select count(*) into n from public.education_recordings;
+  if n <> 3 then raise exception 'Manager recording access test failed: expected 3, got %',n; end if;
+  select count(*) into n from storage.objects;
+  if n <> 3 then raise exception 'Manager storage access test failed: expected 3, got %',n; end if;
+end $$;
+insert into public.education_courses(title,audience,status)
+values('Manager Created Course','all','draft');
+reset role;
+
+-- Schema/bucket invariants.
+do $$ declare n integer; is_public boolean; mime text[]; begin
+  select count(*) into n from pg_indexes where schemaname='public' and indexname='education_recordings_one_active_per_session';
+  if n <> 1 then raise exception 'Missing one-active-recording partial unique index'; end if;
+  select public,allowed_mime_types into is_public,mime from storage.buckets where id='education-recordings';
+  if is_public is distinct from false then raise exception 'Education recordings bucket must be private'; end if;
+  if not ('video/mp4'=any(mime)) then raise exception 'Education recordings bucket must allow video/mp4'; end if;
+end $$;
+
+\echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
