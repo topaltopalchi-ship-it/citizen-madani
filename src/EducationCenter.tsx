@@ -56,7 +56,7 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
   else{setCourses(old=>[data as Course,...old]);setSelected(data.id);setTitle('');setDescription('');setNotice('دوره آموزشی منتشر شد.')}
   setBusy(false)
  }
- const createSession=async(e:React.FormEvent)=>{
+ const createSession=async(e:FormEvent)=>{
   e.preventDefault();if(!supabase||!canManage||!selected)return
   const start=new Date(startsAt)
   if(!startsAt||Number.isNaN(start.getTime())){setError('تاریخ و ساعت شروع را درست وارد کنید.');return}
