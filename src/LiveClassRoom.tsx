@@ -48,6 +48,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   const [recordingId, setRecordingId] = useState<string | null>(null)
   const [recordingStatus, setRecordingStatus] = useState('idle')
   const [recordingBusy, setRecordingBusy] = useState(false)
+  const recordingStatusSnapshot = useRef('')
 
   const loadRecordings = useCallback(async () => {
     if (!supabase) return
@@ -68,6 +69,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
         .createSignedUrl(item.storage_path, 3600)
       return { ...item, playbackUrl: signedError ? '' : signed?.signedUrl || '' }
     }))
+    recordingStatusSnapshot.current = (data || []).map(item => item.id + ':' + item.status).sort().join('|')
     setRecordings(items)
     const active = (data || []).find(item => ['starting', 'active', 'stopping'].includes(item.status))
     setRecordingId(active?.id || null)
@@ -75,6 +77,33 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   }, [sessionId])
 
   useEffect(() => { void loadRecordings() }, [loadRecordings])
+
+  // Poll only the small status projection while the room is open. Refresh
+  // signed playback URLs only when a recording is added or changes state.
+  useEffect(() => {
+    if (!connected || !supabase) return
+    let stopped = false
+    let inFlight = false
+    const timer = window.setInterval(async () => {
+      if (stopped || inFlight) return
+      inFlight = true
+      try {
+        const { data, error: statusError } = await supabase
+          .from('education_recordings')
+          .select('id,status')
+          .eq('session_id', sessionId)
+        if (stopped || statusError) return
+        const nextSnapshot = (data || []).map(item => item.id + ':' + item.status).sort().join('|')
+        if (nextSnapshot !== recordingStatusSnapshot.current) await loadRecordings()
+      } finally {
+        inFlight = false
+      }
+    }, 5000)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [connected, loadRecordings, sessionId])
 
   const syncMedia = useCallback((activeRoom: Room) => {
     const next: MediaItem[] = []
