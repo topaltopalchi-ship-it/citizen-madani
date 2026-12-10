@@ -66,7 +66,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       if (item.status !== 'completed') return { ...item, playbackUrl: '' }
       const { data: signed, error: signedError } = await client.storage
         .from('education-recordings')
-        .createSignedUrl(item.storage_path, 3600)
+        .createSignedUrl(item.storage_path, 600)
       return { ...item, playbackUrl: signedError ? '' : signed?.signedUrl || '' }
     }))
     recordingStatusSnapshot.current = (data || []).map(item => item.id + ':' + item.status).sort().join('|')
