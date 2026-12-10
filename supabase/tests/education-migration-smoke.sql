@@ -91,11 +91,10 @@ do $$ declare n integer; begin
 end $$;
 reset role;
 
-
 -- Unassigned employees can see only courses explicitly published to everyone.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
-do $ declare n integer; begin
+do $$ declare n integer; begin
   select count(*) into n from public.education_courses;
   if n <> 1 then raise exception 'Unassigned course access test failed: expected only all-audience course, got %',n; end if;
   select count(*) into n from public.education_sessions;
@@ -104,7 +103,7 @@ do $ declare n integer; begin
   if n <> 1 then raise exception 'Unassigned recording-state access test failed: expected only eligible active recording, got %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 0 then raise exception 'Unassigned storage access test failed: no completed all-audience recording exists, got %',n; end if;
-end $;
+end $$;
 reset role;
 
 -- Education manager sees all education records and can administer courses.
@@ -123,26 +122,26 @@ insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
 insert into public.role_email_access(email,role,is_active)
 values('manager-invite@example.test','education_manager',true);
-do $ begin
+do $$ begin
   begin
     insert into public.role_email_access(email,role,is_active)
     values('second-manager-invite@example.test','education_manager',true);
     raise exception 'Second active education manager invitation unexpectedly succeeded';
   exception when unique_violation then null;
   end;
-end $;
+end $$;
 
 reset role;
 
 -- A session cannot have two concurrent recordings, even under a race.
-do $ begin
+do $$ begin
   begin
     insert into public.education_recordings(session_id,storage_path,status)
     values('30000000-0000-4000-8000-000000000003','all/session-second.mp4','starting');
     raise exception 'Second concurrent recording unexpectedly succeeded';
   exception when unique_violation then null;
   end;
-end $;
+end $$;
 -- Schema/bucket invariants.
 do $$ declare n integer; is_public boolean; mime text[]; begin
   select count(*) into n from pg_indexes where schemaname='public' and indexname='education_recordings_one_active_per_session';
