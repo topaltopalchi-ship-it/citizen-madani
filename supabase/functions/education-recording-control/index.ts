@@ -117,13 +117,27 @@ Deno.serve(async (req: Request) => {
         egressId = info.egressId;
         if (!egressId) throw new Error("LiveKit did not return an egress ID.");
         // Do not overwrite a terminal status if the completion webhook arrived first.
-        const { error: updateError } = await supabase
+        const { data: activated, error: updateError } = await supabase
           .from("education_recordings")
           .update({ egress_id: egressId, status: "active" })
           .eq("id", recordingId)
-          .eq("status", "starting");
+          .eq("status", "starting")
+          .select("id,status")
+          .maybeSingle();
         if (updateError) throw updateError;
-        return reply({ recording_id: recordingId, status: "active" });
+
+        // A very short recording can finish and its webhook can arrive before
+        // this start request persists the Egress ID. In that case the guarded
+        // update affects zero rows; return the authoritative database state.
+        if (activated) return reply({ recording_id: recordingId, status: activated.status });
+        const { data: latest, error: latestError } = await supabase
+          .from("education_recordings")
+          .select("id,status")
+          .eq("id", recordingId)
+          .maybeSingle();
+        if (latestError) throw latestError;
+        if (!latest) throw new Error("Recording row disappeared after Egress started.");
+        return reply({ recording_id: recordingId, status: latest.status });
       } catch {
         if (egressId) await egress.stopEgress(egressId).catch(() => undefined);
         await supabase.from("education_recordings")
@@ -161,11 +175,22 @@ Deno.serve(async (req: Request) => {
     try {
       await egress.stopEgress(activeRecording.egress_id);
     } catch {
+      // The Egress may have completed and its webhook may have committed the
+      // terminal state just before stopEgress returned an error.
+      const { data: latest, error: latestError } = await supabase
+        .from("education_recordings")
+        .select("id,status")
+        .eq("id", activeRecording.id)
+        .maybeSingle();
+      if (latestError) return reply({ error: "وضعیت نهایی ضبط قابل بررسی نیست؛ دوباره وضعیت را بررسی کنید." }, 500);
+      if (latest && ["completed", "failed"].includes(latest.status)) {
+        return reply({ recording_id: activeRecording.id, status: latest.status });
+      }
       await supabase.from("education_recordings")
         .update({ status: "active" })
         .eq("id", activeRecording.id)
         .eq("status", "stopping");
-      return reply({ error: "ارسال فرمان توقف به LiveKit ناموفق بود؛ ضبط همچنان فعال است." }, 502);
+      return reply({ error: "ارسال فرمان توقف به LiveKit ناموفق بود؛ وضعیت ضبط را دوباره بررسی کنید." }, 502);
     }
     return reply({ recording_id: activeRecording.id, status: "stopping" });
   } catch {
