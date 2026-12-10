@@ -82,13 +82,14 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   // signed playback URLs only when a recording is added or changes state.
   useEffect(() => {
     if (!connected || !supabase) return
+    const client = supabase
     let stopped = false
     let inFlight = false
     const timer = window.setInterval(async () => {
       if (stopped || inFlight) return
       inFlight = true
       try {
-        const { data, error: statusError } = await supabase
+        const { data, error: statusError } = await client
           .from('education_recordings')
           .select('id,status')
           .eq('session_id', sessionId)
