@@ -138,6 +138,16 @@ do $$ declare n integer; begin
 end $$;
 insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
+do $ begin
+  begin
+    update public.employee_profiles
+    set education_audience='physicians'
+    where id='10000000-0000-4000-8000-000000000002';
+    raise exception 'Education manager unexpectedly changed a staff audience';
+  exception when raise_exception then
+    if sqlerrm = 'Education manager unexpectedly changed a staff audience' then raise; end if;
+  end;
+end $;
 insert into public.role_email_access(email,role,is_active)
 values('manager-invite@example.test','education_manager',true);
 do $$ begin
