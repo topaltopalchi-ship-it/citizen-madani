@@ -1,0 +1,46 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { WebhookReceiver } from "npm:livekit-server-sdk@2.20.2";
+
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  try {
+    const apiKey = Deno.env.get("LIVEKIT_API_KEY") ?? "";
+    const apiSecret = Deno.env.get("LIVEKIT_API_SECRET") ?? "";
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!apiKey || !apiSecret || !supabaseUrl || !serviceRoleKey) {
+      return reply({ error: "Webhook receiver is not configured." }, 503);
+    }
+
+    const rawBody = await req.text();
+    const authorization = req.headers.get("Authorization") ?? "";
+    const receiver = new WebhookReceiver(apiKey, apiSecret);
+    const event = await receiver.receive(rawBody, authorization);
+
+    if (event.event !== "egress_ended" || !event.egressInfo?.egressId) {
+      return reply({ received: true, ignored: true });
+    }
+
+    const info = event.egressInfo;
+    const failed = Boolean(info.error);
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { error } = await supabase
+      .from("education_recordings")
+      .update({
+        status: failed ? "failed" : "completed",
+        ended_at: new Date().toISOString(),
+        error_message: failed ? String(info.error).slice(0, 500) : "",
+      })
+      .eq("egress_id", info.egressId);
+    if (error) return reply({ error: "Recording status update failed." }, 500);
+    return reply({ received: true });
+  } catch {
+    return reply({ error: "Invalid LiveKit webhook signature or payload." }, 401);
+  }
+});
