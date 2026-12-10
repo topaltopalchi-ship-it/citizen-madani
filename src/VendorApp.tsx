@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './lib/supabase'
+import { specialPanelSupabase as supabase } from './lib/supabase'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import WelfareContentManager from './WelfareContentManager'
