@@ -5,7 +5,6 @@ import RoleAccessManager from './RoleAccessManager'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
-import EmpathyCenter from './EmpathyCenter'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
@@ -31,7 +30,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -699,13 +698,11 @@ export default function App() {
             <Quick emoji="☎️" icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
-            <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
           </section>
         </>}
 
         {page === 'ثبت خطا و تجربه' && profile && <ClinicalLearningReports userId={profile.id} role={profile.role} />}
 
-        {page === 'همدلی' && profile && <EmpathyCenter userId={profile.id} role={profile.role} />}
 
         {page === 'همکاران' && <section className="panel">
           <div className="panel-title"><div><h2>فهرست همکاران</h2><p>فقط پروفایل کارکنان فعال نمایش داده می‌شود.</p></div><span className="count-pill">{filteredColleagues.length} نفر</span></div>
