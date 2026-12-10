@@ -33,7 +33,7 @@ Supabase S3 access keys bypass Storage RLS, so they must only be stored as serve
 1. Apply the migration.
 2. Enable S3 protocol and generate S3 credentials in Supabase Storage settings.
 3. Add the secrets above to Supabase Edge Functions.
-4. Deploy `education-recording-control` and `education-recording-webhook`.
+4. Deploy `education-recording-control` and `education-recording-webhook`. The control function keeps JWT verification enabled; the webhook function is configured with JWT verification disabled because it validates LiveKit's signed Authorization header itself.
 5. In LiveKit Cloud, add a webhook URL:
    `https://gpahbmkjxlbwcfdavsns.supabase.co/functions/v1/education-recording-webhook`
    Subscribe to `egress_ended`. The webhook function verifies the signature with the LiveKit API key and secret.
