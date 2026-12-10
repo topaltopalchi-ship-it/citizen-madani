@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useState } from 'react'
+import { BookOpen, CalendarClock, FileText, Plus, RefreshCw, Video } from 'lucide-react'
+import { supabase } from './lib/supabase'
+
+type Audience = 'physicians' | 'non_physicians' | 'all'
+type Course = { id:string; title:string; description:string; audience:Audience; category:string; status:'draft'|'published'|'archived'; created_at:string }
+type SessionItem = { id:string; course_id:string; title:string; starts_at:string; meeting_url:string; status:string; recording_enabled:boolean; recording_url:string; capacity:number|null }
+type Material = { id:string; course_id:string; title:string; material_type:'video'|'document'|'link'; resource_url:string; is_published:boolean }
+type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean }
+const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
+
+export default function EducationCenter({userId,audience,canManage}:Props) {
+ const [courses,setCourses]=useState<Course[]>([])
+ const [sessions,setSessions]=useState<SessionItem[]>([])
+ const [materials,setMaterials]=useState<Material[]>([])
+ const [selected,setSelected]=useState<string|null>(null)
+ const [loading,setLoading]=useState(true)
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState('')
+ const [notice,setNotice]=useState('')
+ const [title,setTitle]=useState('')
+ const [description,setDescription]=useState('')
+ const [courseAudience,setCourseAudience]=useState<Audience>(audience==='پزشکان'?'physicians':audience==='غیرپزشکان'?'non_physicians':'all')
+ const [category,setCategory]=useState('عمومی')
+ const [sessionTitle,setSessionTitle]=useState('')
+ const [startsAt,setStartsAt]=useState('')
+ const [meetingUrl,setMeetingUrl]=useState('')
+ const [capacity,setCapacity]=useState('')
+
+ const load=useCallback(async()=>{
+  if(!supabase){setError('اتصال پایگاه داده تنظیم نشده است.');setLoading(false);return}
+  setLoading(true);setError('')
+  const [cr,sr,mr]=await Promise.all([
+   supabase.from('education_courses').select('*').order('created_at',{ascending:false}),
+   supabase.from('education_sessions').select('*').order('starts_at',{ascending:true}),
+   supabase.from('education_materials').select('*').order('created_at',{ascending:false})
+  ])
+  const failure=cr.error||sr.error||mr.error
+  if(failure){setError('ساختار آموزش هنوز روی پایگاه داده فعال نشده یا دریافت اطلاعات با خطا روبه‌رو شده است: '+failure.message);setLoading(false);return}
+  const list=(cr.data||[]) as Course[]
+  setCourses(list);setSessions((sr.data||[]) as SessionItem[]);setMaterials((mr.data||[]) as Material[])
+  if(selected&&!list.some(c=>c.id===selected))setSelected(null)
+  setLoading(false)
+ },[selected])
+ useEffect(()=>{void load()},[load])
+
+ const createCourse=async(e:React.FormEvent)=>{
+  e.preventDefault();if(!supabase||!canManage)return
+  setBusy(true);setError('');setNotice('')
+  const {data,error}=await supabase.from('education_courses').insert({title:title.trim(),description:description.trim(),audience:courseAudience,category:category.trim()||'عمومی',status:'published',created_by:userId}).select('*').single()
+  if(error)setError('ثبت دوره انجام نشد: '+error.message)
+  else{setCourses(old=>[data as Course,...old]);setSelected(data.id);setTitle('');setDescription('');setNotice('دوره آموزشی منتشر شد.')}
+  setBusy(false)
+ }
+ const createSession=async(e:React.FormEvent)=>{
+  e.preventDefault();if(!supabase||!canManage||!selected)return
+  const start=new Date(startsAt)
+  if(!startsAt||Number.isNaN(start.getTime())){setError('تاریخ و ساعت شروع را درست وارد کنید.');return}
+  const limit=capacity.trim()?Number(capacity):null
+  if(limit!==null&&(!Number.isInteger(limit)||limit<1)){setError('ظرفیت باید عدد مثبت باشد یا خالی بماند.');return}
+  setBusy(true);setError('');setNotice('')
+  const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:limit,created_by:userId}).select('*').single()
+  if(error)setError('ثبت جلسه انجام نشد: '+error.message)
+  else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setMeetingUrl('');setCapacity('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
+  setBusy(false)
+ }
+ const enroll=async(sessionId:string)=>{
+  if(!supabase||!userId)return
+  setBusy(true);setError('');setNotice('')
+  const {error}=await supabase.from('education_enrollments').upsert({session_id:sessionId,user_id:userId,status:'enrolled'},{onConflict:'session_id,user_id'})
+  if(error)setError('ثبت‌نام انجام نشد: '+error.message)
+  else setNotice('ثبت‌نام شما برای این جلسه ثبت شد.')
+  setBusy(false)
+ }
+ const visible=courses.filter(c=>canManage||c.status==='published').filter(c=>!audience||c.audience==='all'||(audience==='پزشکان'?c.audience==='physicians':c.audience==='non_physicians'))
+ const active=courses.find(c=>c.id===selected)||null
+ const courseSessions=sessions.filter(s=>s.course_id===selected)
+ const courseMaterials=materials.filter(m=>m.course_id===selected&&(canManage||m.is_published))
+
+ return <section className="panel" dir="rtl">
+  <div className="panel-title"><div><h2>{audience?'آموزش '+audience:'مرکز آموزش شهروند مدنی'}</h2><p>{canManage?'مدیریت دوره‌ها، جلسات و منابع آموزشی':'دوره‌ها و برنامه‌های آموزشی منتشرشده'}</p></div><BookOpen size={30}/></div>
+  {canManage&&<form onSubmit={createCourse} className="admin-vendor-pending" style={{marginTop:18}}>
+   <div className="admin-vendor-heading"><BookOpen/><div><h3>ایجاد دوره آموزشی</h3><p>دوره را برای پزشکان، کارکنان غیرپزشک یا هر دو گروه منتشر کنید.</p></div></div>
+   <div className="admin-vendor-fields">
+    <div><label>عنوان دوره</label><input required minLength={3} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="عنوان دوره آموزشی"/></div>
+    <div><label>گروه مخاطب</label><select value={courseAudience} onChange={e=>setCourseAudience(e.target.value as Audience)}><option value="physicians">پزشکان</option><option value="non_physicians">کارکنان غیرپزشک</option><option value="all">همه کارکنان</option></select></div>
+    <div><label>دسته‌بندی</label><input value={category} onChange={e=>setCategory(e.target.value)} placeholder="مثلاً مهارت‌های بالینی"/></div>
+    <div className="classified-form-wide"><label>توضیحات</label><textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="توضیح کوتاه درباره محتوای دوره"/></div>
+   </div>
+   <button className="primary-btn" disabled={busy}><Plus size={17}/> انتشار دوره</button>
+  </form>}
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:22}}><h3>دوره‌های آموزشی</h3><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div>
+  {loading?<p className="demo-note">در حال دریافت دوره‌ها…</p>:visible.length===0?<div className="empty-state"><BookOpen/><strong>هنوز دوره‌ای منتشر نشده است.</strong></div>:<div className="quick-grid">{visible.map(c=><button type="button" className="quick-card" key={c.id} onClick={()=>setSelected(c.id)}><div className="quick-icon"><BookOpen/></div><div><strong>{c.title}</strong><span>{audienceLabel(c.audience)} · {c.category}</span></div></button>)}</div>}
+  {active&&<section className="admin-vendor-pending" style={{marginTop:20}}>
+   <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category}</p></div><button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div>
+   {active.description&&<p>{active.description}</p>}
+   <h3 style={{marginTop:18}}>جلسات و کلاس‌ها</h3>
+   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · {s.capacity?'ظرفیت '+s.capacity+' نفر':'ظرفیت بدون سقف ثابت'}</p>{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">ورود به کلاس آنلاین</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{!canManage&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>ثبت‌نام</button>}</article>)}
+   {canManage&&<form onSubmit={createSession} className="admin-vendor-pending" style={{marginTop:16}}>
+    <div className="admin-vendor-heading"><CalendarClock/><div><h4>زمان‌بندی جلسه جدید</h4><p>پیوند اتاق ویدئوکنفرانس را پس از آماده‌سازی سرویس وارد کنید.</p></div></div>
+    <div className="admin-vendor-fields">
+     <div><label>عنوان جلسه</label><input required minLength={3} value={sessionTitle} onChange={e=>setSessionTitle(e.target.value)} placeholder="عنوان کلاس"/></div>
+     <div><label>تاریخ و ساعت شروع</label><input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></div>
+     <div><label>پیوند کلاس آنلاین</label><input type="url" dir="ltr" value={meetingUrl} onChange={e=>setMeetingUrl(e.target.value)} placeholder="https://..."/></div>
+     <div><label>ظرفیت (خالی = بدون سقف ثابت)</label><input type="number" min="1" value={capacity} onChange={e=>setCapacity(e.target.value)} placeholder="بدون محدودیت ثابت"/></div>
+    </div>
+    <p className="vendor-note">گزینه ضبط خودکار برای جلسه ثبت می‌شود؛ فعال شدن ضبط واقعی به اتصال و پیکربندی سرویس ویدئوکنفرانس نیاز دارد.</p>
+    <button className="primary-btn" disabled={busy||!sessionTitle.trim()}><Plus size={17}/> ثبت جلسه</button>
+   </form>}
+   <h3 style={{marginTop:18}}>منابع و فایل‌های آموزشی</h3>
+   {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a></p></div></article>)}
+  </section>}
+  {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
+  <p className="demo-note">کلاس زنده، ضبط خودکار و ذخیره ویدئو پس از اتصال سرویس مستقل ویدئوکنفرانس و فضای آرشیو فعال می‌شود؛ این مرحله مدیریت دوره، زمان‌بندی جلسه و ثبت‌نام را آماده می‌کند.</p>
+ </section>
+}
