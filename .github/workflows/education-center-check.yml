@@ -1,6 +1,9 @@
 name: Education Center Build Check
 
 on:
+  push:
+    branches:
+      - feat/education-center-foundation-2026-12-10
   pull_request:
     branches:
       - fix/restore-two-step-special-panel-login-2026-12-10
