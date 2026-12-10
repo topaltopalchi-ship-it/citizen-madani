@@ -61,3 +61,15 @@ export const supabase = url && publishableKey
       },
     })
   : null
+
+// نشست احراز هویت پنل‌های اختصاصی از نشست ورود اصلی شهروند مدنی جدا نگه داشته می‌شود.
+export const specialPanelSupabase = url && publishableKey
+  ? createClient(url, publishableKey, {
+      auth: {
+        storageKey: 'madani-special-panel-auth-session',
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+      },
+    })
+  : null
