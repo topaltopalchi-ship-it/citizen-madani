@@ -123,6 +123,15 @@ insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
 reset role;
 
+-- A session cannot have two concurrent recordings, even under a race.
+do $ begin
+  begin
+    insert into public.education_recordings(session_id,storage_path,status)
+    values('30000000-0000-4000-8000-000000000003','all/session-second.mp4','starting');
+    raise exception 'Second concurrent recording unexpectedly succeeded';
+  exception when unique_violation then null;
+  end;
+end $;
 -- Schema/bucket invariants.
 do $$ declare n integer; is_public boolean; mime text[]; begin
   select count(*) into n from pg_indexes where schemaname='public' and indexname='education_recordings_one_active_per_session';
