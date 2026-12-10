@@ -146,11 +146,11 @@ do $$ begin
     raise exception 'Enrollment beyond session capacity unexpectedly succeeded';
   exception when check_violation then null;
   end;
-end $;
+end $$;
 -- Capacity cannot be reduced below the number of active enrollments.
 insert into public.education_enrollments(session_id,user_id)
 values('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
-do $ begin
+do $$ begin
   begin
     update public.education_sessions
     set capacity=1
@@ -158,8 +158,8 @@ do $ begin
     raise exception 'Session capacity was reduced below active enrollment count';
   exception when check_violation then null;
   end;
-end $;
-do $ begin
+end $$;
+do $$ begin
   begin
     update public.employee_profiles
     set education_audience='physicians'
