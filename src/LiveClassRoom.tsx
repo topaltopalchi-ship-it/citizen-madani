@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, CameraOff, Mic, MicOff, PhoneOff, Users, Video } from 'lucide-react'
+import { Camera, CameraOff, Mic, MicOff, PhoneOff, Users, Video, Circle, RefreshCw, Play, Square } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import type { Participant } from 'livekit-client'
 import { supabase } from './lib/supabase'
 
 type MediaItem = { id: string; track: Track; identity: string; isLocal: boolean }
-
-type Props = { sessionId: string; sessionTitle: string; onClose: () => void }
+type RecordingItem = { id: string; status: string; storage_path: string; created_at: string; playbackUrl?: string }
+type Props = { sessionId: string; sessionTitle: string; canManage: boolean; recordingEnabled: boolean; onClose: () => void }
 
 function VideoTile({ item }: { item: MediaItem }) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -33,7 +33,7 @@ function RemoteAudio({ track }: { track: Track }) {
   return <audio ref={audioRef} autoPlay />
 }
 
-export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Props) {
+export default function LiveClassRoom({ sessionId, sessionTitle, canManage, recordingEnabled, onClose }: Props) {
   const roomRef = useRef<Room | null>(null)
   const [room, setRoom] = useState<Room | null>(null)
   const [media, setMedia] = useState<MediaItem[]>([])
@@ -43,6 +43,36 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
   const [micOn, setMicOn] = useState(true)
   const [error, setError] = useState('')
   const [participants, setParticipants] = useState(0)
+  const [recordings, setRecordings] = useState<RecordingItem[]>([])
+  const [recordingId, setRecordingId] = useState<string | null>(null)
+  const [recordingStatus, setRecordingStatus] = useState('idle')
+  const [recordingBusy, setRecordingBusy] = useState(false)
+
+  const loadRecordings = useCallback(async () => {
+    if (!supabase) return
+    const { data, error: listError } = await supabase
+      .from('education_recordings')
+      .select('id,status,storage_path,created_at')
+      .eq('session_id', sessionId)
+      .order('created_at', { ascending: false })
+    if (listError) {
+      setError('دریافت آرشیو ضبط‌ها انجام نشد: ' + listError.message)
+      return
+    }
+    const items = await Promise.all((data || []).map(async (item) => {
+      if (item.status !== 'completed') return { ...item, playbackUrl: '' }
+      const { data: signed, error: signedError } = await supabase.storage
+        .from('education-recordings')
+        .createSignedUrl(item.storage_path, 3600)
+      return { ...item, playbackUrl: signedError ? '' : signed?.signedUrl || '' }
+    }))
+    setRecordings(items)
+    const active = (data || []).find(item => ['starting', 'active', 'stopping'].includes(item.status))
+    setRecordingId(active?.id || null)
+    setRecordingStatus(active?.status || 'idle')
+  }, [sessionId])
+
+  useEffect(() => { void loadRecordings() }, [loadRecordings])
 
   const syncMedia = useCallback((activeRoom: Room) => {
     const next: MediaItem[] = []
@@ -100,6 +130,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
       setCameraOn(true)
       setMicOn(true)
       syncMedia(activeRoom)
+      await loadRecordings()
     } catch (cause) {
       const active = roomRef.current
       roomRef.current = null
@@ -119,6 +150,26 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
     if (!room) return
     try { await room.localParticipant.setMicrophoneEnabled(!micOn); setMicOn(!micOn) }
     catch { setError('تغییر وضعیت میکروفون انجام نشد؛ مجوز میکروفون را بررسی کنید.') }
+  }
+
+  const controlRecording = async (action: 'start' | 'stop') => {
+    if (!supabase || !canManage || recordingBusy) return
+    setRecordingBusy(true)
+    setError('')
+    try {
+      const { data, error: actionError } = await supabase.functions.invoke('education-recording-control', {
+        body: { action, session_id: sessionId, ...(action === 'stop' ? { recording_id: recordingId } : {}) },
+      })
+      if (actionError) throw new Error(actionError.message || 'درخواست کنترل ضبط انجام نشد.')
+      if (data?.error) throw new Error(data.error)
+      setRecordingId(data?.recording_id || recordingId)
+      setRecordingStatus(data?.status || (action === 'start' ? 'active' : 'stopping'))
+      await loadRecordings()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'کنترل ضبط با خطا روبه‌رو شد.')
+    } finally {
+      setRecordingBusy(false)
+    }
   }
 
   useEffect(() => () => {
@@ -146,13 +197,33 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
           <button type="button" className="live-control leave-control" onClick={() => void leave()} aria-label="خروج از کلاس"><PhoneOff/></button>
         </div>
       </div>
+      {recordingStatus === 'active' && <div className="recording-live-indicator"><Circle size={10} fill="currentColor"/> ضبط جلسه در حال انجام است</div>}
+      {recordingStatus === 'starting' && <div className="recording-status-note">در حال آماده‌سازی ضبط جلسه…</div>}
+      {recordingStatus === 'stopping' && <div className="recording-status-note">درخواست توقف ضبط ثبت شده؛ در حال نهایی‌سازی فایل…</div>}
+      {canManage && recordingEnabled && <div className="recording-admin-controls">
+        <p>پیش از شروع ضبط، شرکت‌کنندگان را از ثبت تصویر و صدا مطلع کنید.</p>
+        {recordingStatus === 'active' || recordingStatus === 'starting'
+          ? <button type="button" className="recording-stop-btn" disabled={recordingBusy || !recordingId} onClick={() => void controlRecording('stop')}><Square size={15}/>{recordingBusy ? 'در حال ارسال…' : 'توقف ضبط'}</button>
+          : recordingStatus === 'stopping'
+            ? <button type="button" className="small-outline" disabled>در حال نهایی‌سازی</button>
+            : <button type="button" className="recording-start-btn" disabled={recordingBusy} onClick={() => void controlRecording('start')}><Play size={15}/>{recordingBusy ? 'در حال شروع…' : 'شروع ضبط جلسه'}</button>}
+      </div>}
       <div className="live-room-grid">
         {media.filter(item => item.track.kind === Track.Kind.Video).map(item => <VideoTile key={item.id} item={item}/>)}
         {media.filter(item => item.track.kind === Track.Kind.Audio && !item.isLocal).map(item => <RemoteAudio key={item.id} track={item.track}/>)}
         {media.filter(item => item.track.kind === Track.Kind.Video).length === 0 && <div className="live-room-empty">تصویر دوربین هنوز دریافت نشده است.</div>}
       </div>
     </>}
+    <div className="recording-archive">
+      <div className="recording-archive-heading"><strong>آرشیو ضبط جلسات</strong><button type="button" className="refresh-btn" onClick={() => void loadRecordings()}><RefreshCw size={14}/> بروزرسانی</button></div>
+      {recordings.filter(item => item.status === 'completed').length === 0
+        ? <p className="demo-note">فایل ضبط‌شده‌ای برای این جلسه در دسترس نیست.</p>
+        : recordings.filter(item => item.status === 'completed').map(item => <div className="recording-archive-item" key={item.id}>
+          <span>{new Date(item.created_at).toLocaleString('fa-IR')}</span>
+          {item.playbackUrl ? <a href={item.playbackUrl} target="_blank" rel="noreferrer">پخش / دریافت ویدئو</a> : <span>پیوند موقت در دسترس نیست؛ دوباره بروزرسانی کنید.</span>}
+        </div>)}
+    </div>
     {error && <div className="message error-message">{error}</div>}
-    <p className="demo-note">برای اتصال واقعی، سرویس LiveKit و کلیدهای محرمانه باید در سمت سرور پیکربندی شده باشند.</p>
+    <p className="demo-note">ضبط فقط با اقدام مدیر آموزش شروع می‌شود و فایل‌ها در فضای خصوصی ذخیره می‌شوند. پیوندهای پخش موقت و محدود به دسترسی کاربر هستند.</p>
   </section>
 }
