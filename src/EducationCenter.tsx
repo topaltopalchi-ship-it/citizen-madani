@@ -7,13 +7,18 @@ type Audience = 'physicians' | 'non_physicians' | 'all'
 type Course = { id:string; title:string; description:string; audience:Audience; category:string; status:'draft'|'published'|'archived'; created_at:string }
 type SessionItem = { id:string; course_id:string; title:string; starts_at:string; meeting_url:string; status:string; recording_enabled:boolean; recording_url:string; capacity:number|null }
 type Material = { id:string; course_id:string; title:string; material_type:'video'|'document'|'link'; resource_url:string; is_published:boolean }
-type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean }
+type StaffAudience = 'unassigned'|'physicians'|'non_physicians'
+type StaffItem = { id:string; display_name:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
+type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean; canAssignAudience:boolean }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
+const staffAudienceLabel = (v:StaffAudience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'تعیین‌نشده'
 
-export default function EducationCenter({userId,audience,canManage}:Props) {
+export default function EducationCenter({userId,audience,canManage,canAssignAudience}:Props) {
  const [courses,setCourses]=useState<Course[]>([])
  const [sessions,setSessions]=useState<SessionItem[]>([])
  const [materials,setMaterials]=useState<Material[]>([])
+ const [staff,setStaff]=useState<StaffItem[]>([])
+ const [assignedAudience,setAssignedAudience]=useState<StaffAudience>('unassigned')
  const [selected,setSelected]=useState<string|null>(null)
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
@@ -34,18 +39,24 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
  const load=useCallback(async()=>{
   if(!supabase){setError('اتصال پایگاه داده تنظیم نشده است.');setLoading(false);return}
   setLoading(true);setError('')
-  const [cr,sr,mr]=await Promise.all([
+  const [cr,sr,mr,me,staffResult]=await Promise.all([
    supabase.from('education_courses').select('*').order('created_at',{ascending:false}),
    supabase.from('education_sessions').select('*').order('starts_at',{ascending:true}),
-   supabase.from('education_materials').select('*').order('created_at',{ascending:false})
+   supabase.from('education_materials').select('*').order('created_at',{ascending:false}),
+   supabase.from('employee_profiles').select('education_audience').eq('id',userId).maybeSingle(),
+   canAssignAudience
+    ? supabase.from('employee_profiles').select('id,display_name,department,job_title,education_audience').eq('role','employee').eq('is_active',true).order('display_name')
+    : Promise.resolve({data:[],error:null})
   ])
-  const failure=cr.error||sr.error||mr.error
-  if(failure){setError('ساختار آموزش هنوز روی پایگاه داده فعال نشده یا دریافت اطلاعات با خطا روبه‌رو شده است: '+failure.message);setLoading(false);return}
+  const failure=cr.error||sr.error||mr.error||me.error||staffResult.error
+  if(failure){setError('ساختار آموزش یا اطلاعات گروه کارکنان هنوز روی پایگاه داده فعال نشده است: '+failure.message);setLoading(false);return}
   const list=(cr.data||[]) as Course[]
   setCourses(list);setSessions((sr.data||[]) as SessionItem[]);setMaterials((mr.data||[]) as Material[])
+  setAssignedAudience(((me.data as {education_audience?:StaffAudience}|null)?.education_audience||'unassigned') as StaffAudience)
+  setStaff((staffResult.data||[]) as StaffItem[])
   if(selected&&!list.some(c=>c.id===selected))setSelected(null)
   setLoading(false)
- },[selected])
+ },[selected,userId,canAssignAudience])
  useEffect(()=>{void load()},[load])
 
  const createCourse=async(e:FormEvent)=>{
@@ -77,6 +88,15 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
   else{setMaterials(old=>[data as Material,...old]);setMaterialTitle('');setMaterialUrl('');setNotice('منبع آموزشی منتشر شد.')}
   setBusy(false)
  }
+ const saveStaffAudience=async(staffId:string,next:StaffAudience)=>{
+  if(!supabase||!canAssignAudience)return
+  setBusy(true);setError('');setNotice('')
+  const {error}=await supabase.from('employee_profiles').update({education_audience:next}).eq('id',staffId)
+  if(error)setError('ذخیره گروه آموزشی کارمند انجام نشد: '+error.message)
+  else{setStaff(old=>old.map(item=>item.id===staffId?{...item,education_audience:next}:item));setNotice('گروه آموزشی کارمند به‌روزرسانی شد.')}
+  setBusy(false)
+ }
+
  const enroll=async(sessionId:string)=>{
   if(!supabase||!userId)return
   setBusy(true);setError('');setNotice('')
@@ -92,6 +112,15 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
 
  return <section className="panel" dir="rtl">
   <div className="panel-title"><div><h2>{audience?'آموزش '+audience:'مرکز آموزش شهروند مدنی'}</h2><p>{canManage?'مدیریت دوره‌ها، جلسات و منابع آموزشی':'دوره‌ها و برنامه‌های آموزشی منتشرشده'}</p></div><BookOpen size={30}/></div>
+  {canAssignAudience&&<section className="admin-vendor-pending" style={{marginTop:18}}>
+   <div className="admin-vendor-heading"><BookOpen/><div><h3>تعیین گروه آموزشی کارکنان</h3><p>گروه هر کارمند را مشخص کنید؛ تا زمان تعیین گروه، فقط دوره‌های عمومی برای او قابل مشاهده است.</p></div></div>
+   {staff.length===0?<p className="demo-note">کارمند فعال برای تعیین گروه پیدا نشد.</p>:staff.map(item=><div className="admin-vendor-row" key={item.id}>
+    <div className="staff-details"><strong>{item.display_name}</strong><small>{item.department||'بدون بخش'} · {item.job_title||'عنوان شغلی ثبت نشده'}</small><small>گروه فعلی: {staffAudienceLabel(item.education_audience)}</small></div>
+    <select aria-label={'گروه آموزشی '+item.display_name} value={item.education_audience} disabled={busy} onChange={e=>void saveStaffAudience(item.id,e.target.value as StaffAudience)}>
+     <option value="unassigned">تعیین‌نشده</option><option value="physicians">پزشکان</option><option value="non_physicians">کارکنان غیرپزشک</option>
+    </select>
+   </div>)}
+  </section>}
   {canManage&&<form onSubmit={createCourse} className="admin-vendor-pending" style={{marginTop:18}}>
    <div className="admin-vendor-heading"><BookOpen/><div><h3>ایجاد دوره آموزشی</h3><p>دوره را برای پزشکان، کارکنان غیرپزشک یا هر دو گروه منتشر کنید.</p></div></div>
    <div className="admin-vendor-fields">
