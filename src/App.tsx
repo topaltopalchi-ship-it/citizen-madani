@@ -6,6 +6,7 @@ import VendorApp from './VendorApp'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
+import EmpathyCenter from './EmpathyCenter'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
