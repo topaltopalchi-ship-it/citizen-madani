@@ -99,6 +99,7 @@ Deno.serve(async (req: Request) => {
 
       const file = new EncodedFileOutput({
         filepath: storagePath,
+        disableManifest: true,
         output: {
           case: "s3",
           value: new S3Upload({
