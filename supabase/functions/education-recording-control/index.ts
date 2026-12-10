@@ -168,12 +168,31 @@ Deno.serve(async (req: Request) => {
 
     // Persist the transition before calling LiveKit so a fast webhook cannot be
     // overwritten by a late "stopping" update.
-    const { error: stopUpdateError } = await supabase
+    const { data: stoppingRecording, error: stopUpdateError } = await supabase
       .from("education_recordings")
       .update({ status: "stopping" })
       .eq("id", activeRecording.id)
-      .in("status", ["starting", "active"]);
+      .in("status", ["starting", "active"])
+      .select("id,status")
+      .maybeSingle();
     if (stopUpdateError) return reply({ error: "ثبت وضعیت توقف ضبط انجام نشد." }, 500);
+    if (!stoppingRecording) {
+      // Another stop request or the completion webhook may have won the
+      // conditional transition. Never issue a second Egress stop command.
+      const { data: latest, error: latestError } = await supabase
+        .from("education_recordings")
+        .select("id,status")
+        .eq("id", activeRecording.id)
+        .maybeSingle();
+      if (latestError) return reply({ error: "وضعیت ضبط قابل بررسی نیست؛ دوباره تلاش کنید." }, 500);
+      if (latest && ["completed", "failed"].includes(latest.status)) {
+        return reply({ recording_id: latest.id, status: latest.status });
+      }
+      if (latest?.status === "stopping") {
+        return reply({ recording_id: latest.id, status: "stopping" });
+      }
+      return reply({ error: "وضعیت ضبط تغییر کرده است؛ فهرست ضبط‌ها را تازه‌سازی کنید." }, 409);
+    }
     try {
       await egress.stopEgress(activeRecording.egress_id);
     } catch {
