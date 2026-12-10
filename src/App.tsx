@@ -21,7 +21,7 @@ import {
 type Profile = {
   id: string
   display_name: string
-  role: 'employee' | 'admin' | 'hospital_management' | 'hospital_president' | 'welfare_manager' | 'vendor'
+  role: 'employee' | 'admin' | 'hospital_management' | 'hospital_president' | 'welfare_manager' | 'vendor' | 'education_manager'
   is_active: boolean
   first_name: string | null
   last_name: string | null
