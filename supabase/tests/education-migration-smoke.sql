@@ -138,7 +138,7 @@ do $$ declare n integer; begin
 end $$;
 insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
-do $ begin
+do $$ begin
   begin
     update public.employee_profiles
     set education_audience='physicians'
@@ -147,7 +147,7 @@ do $ begin
   exception when raise_exception then
     if sqlerrm = 'Education manager unexpectedly changed a staff audience' then raise; end if;
   end;
-end $;
+end $$;
 insert into public.role_email_access(email,role,is_active)
 values('manager-invite@example.test','education_manager',true);
 do $$ begin
