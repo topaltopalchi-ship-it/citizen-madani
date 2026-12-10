@@ -28,6 +28,8 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
+      - name: Export reproducible dependency lock
+        run: node -e "process.stdout.write('LOCKFILE_BASE64_BEGIN\\n'+Buffer.from(require('fs').readFileSync('package-lock.json')).toString('base64')+'\\nLOCKFILE_BASE64_END\\n')"
       - name: Dependency security audit
         run: |
           npm audit --json > npm-audit.json || true
