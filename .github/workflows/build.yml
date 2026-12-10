@@ -33,6 +33,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Configure Maven Central mirror fallback
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-mirror.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          allprojects {
+              buildscript.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          GRADLE
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
         with:
