@@ -595,7 +595,7 @@ export default function App() {
 
         {page === 'پنل‌های اختصاصی' && <section className="panel" dir="rtl"><div className="panel-title"><div><h2>مرکز پنل‌های اختصاصی</h2><p>ابتدا وارد شهروند مدنی شوید؛ سپس برای ورود به پنل اختصاصی، جیمیل و رمز عبور همان پنل را دوباره وارد کنید.</p></div><Users size={30}/></div><section className="quick-grid"><Quick emoji="🏪" icon={Store} title="پنل غرفه‌داران" text="مدیریت غرفه، محصولات و سفارش‌ها" onClick={() => void openSpecialPanels('vendor')}/><Quick emoji="🏥" icon={Building2} title="ریاست بیمارستان" text="دسترسی اختصاصی ریاست بیمارستان" onClick={() => void openSpecialPanels('hospital_president')}/><Quick emoji="☕" icon={Coffee} title="مدیریت امور رفاهی" text="مدیریت قراردادها و خدمات رفاهی" onClick={() => void openSpecialPanels('welfare_manager')}/><Quick emoji="📚" icon={BookOpen} title="امور آموزش" text="دوره‌ها و برنامه‌های آموزشی پزشکان و کارکنان" onClick={() => {setLearningAudience(null);setPage('آموزش')}}/>{isAdmin&&<Quick emoji="⚙️" icon={ShieldCheck} title="مدیریت سامانه" text="مدیریت کاربران و دسترسی‌های ویژه" onClick={() => setPage('مدیریت')}/>}</section></section>}
 
-        {page === 'آموزش' && <EducationCenter userId={session.user.id} audience={learningAudience} canManage={isAdmin}/>}
+        {page === 'آموزش' && <EducationCenter userId={session.user.id} audience={learningAudience} canManage={isAdmin || profile.role === 'education_manager'}/>}
         {page === 'آپدیت و بروزرسانی' && <section className="panel" dir="rtl">
           <div className="panel-title"><div><h2>آپدیت و بروزرسانی</h2><p>بررسی انتشار نسخه جدید شهروند مدنی</p></div><Download size={30}/></div>
           <div className="update-panel">
