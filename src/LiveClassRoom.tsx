@@ -43,6 +43,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   const [micOn, setMicOn] = useState(true)
   const [error, setError] = useState('')
   const [participants, setParticipants] = useState(0)
+  const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false)
   const [recordings, setRecordings] = useState<RecordingItem[]>([])
   const [recordingId, setRecordingId] = useState<string | null>(null)
   const [recordingStatus, setRecordingStatus] = useState('idle')
@@ -118,16 +119,21 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       activeRoom.on(RoomEvent.LocalTrackUnpublished, () => syncMedia(activeRoom))
       activeRoom.on(RoomEvent.ParticipantConnected, () => syncMedia(activeRoom))
       activeRoom.on(RoomEvent.ParticipantDisconnected, () => syncMedia(activeRoom))
+      activeRoom.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+        setAudioPlaybackBlocked(!activeRoom.canPlaybackAudio)
+      })
       activeRoom.on(RoomEvent.Disconnected, () => {
         setConnected(false)
         setMedia([])
         setParticipants(0)
+        setAudioPlaybackBlocked(false)
       })
       await activeRoom.connect(data.server_url, data.participant_token)
       await activeRoom.localParticipant.setCameraEnabled(true)
       await activeRoom.localParticipant.setMicrophoneEnabled(true)
       setRoom(activeRoom)
       setConnected(true)
+      setAudioPlaybackBlocked(!activeRoom.canPlaybackAudio)
       setCameraOn(true)
       setMicOn(true)
       syncMedia(activeRoom)
@@ -139,6 +145,16 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       setError(cause instanceof Error ? cause.message : 'اتصال به کلاس انجام نشد.')
     } finally {
       setConnecting(false)
+    }
+  }
+
+  const enableAudioPlayback = async () => {
+    if (!room) return
+    try {
+      await room.startAudio()
+      setAudioPlaybackBlocked(!room.canPlaybackAudio)
+    } catch {
+      setError('فعال‌سازی صدای کلاس انجام نشد؛ صدای مرورگر و مجوز پخش را بررسی کنید.')
     }
   }
 
@@ -198,6 +214,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
           <button type="button" className="live-control leave-control" onClick={() => void leave()} aria-label="خروج از کلاس"><PhoneOff/></button>
         </div>
       </div>
+      {audioPlaybackBlocked && <button type="button" className="audio-playback-btn" onClick={() => void enableAudioPlayback()}>فعال‌کردن صدای کلاس</button>}
       {recordingStatus === 'active' && <div className="recording-live-indicator"><Circle size={10} fill="currentColor"/> ضبط جلسه در حال انجام است</div>}
       {recordingStatus === 'starting' && <div className="recording-status-note">در حال آماده‌سازی ضبط جلسه…</div>}
       {recordingStatus === 'stopping' && <div className="recording-status-note">درخواست توقف ضبط ثبت شده؛ در حال نهایی‌سازی فایل…</div>}
