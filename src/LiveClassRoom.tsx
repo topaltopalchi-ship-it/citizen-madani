@@ -220,9 +220,11 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       {recordingStatus === 'stopping' && <div className="recording-status-note">درخواست توقف ضبط ثبت شده؛ در حال نهایی‌سازی فایل…</div>}
       {canManage && recordingEnabled && <div className="recording-admin-controls">
         <p>پیش از شروع ضبط، شرکت‌کنندگان را از ثبت تصویر و صدا مطلع کنید.</p>
-        {recordingStatus === 'active' || recordingStatus === 'starting'
+        {recordingStatus === 'active'
           ? <button type="button" className="recording-stop-btn" disabled={recordingBusy || !recordingId} onClick={() => void controlRecording('stop')}><Square size={15}/>{recordingBusy ? 'در حال ارسال…' : 'توقف ضبط'}</button>
-          : recordingStatus === 'stopping'
+          : recordingStatus === 'starting'
+            ? <button type="button" className="recording-stop-btn" disabled><Square size={15}/>در حال آماده‌سازی…</button>
+            : recordingStatus === 'stopping'
             ? <button type="button" className="small-outline" disabled>در حال نهایی‌سازی</button>
             : <button type="button" className="recording-start-btn" disabled={recordingBusy} onClick={() => void controlRecording('start')}><Play size={15}/>{recordingBusy ? 'در حال شروع…' : 'شروع ضبط جلسه'}</button>}
       </div>}
