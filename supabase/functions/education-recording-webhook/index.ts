@@ -47,13 +47,25 @@ Deno.serve(async (req: Request) => {
     // Match that narrow startup window by the server-generated room name.
     if (!matched?.length && typeof info.roomName === "string") {
       const roomMatch = info.roomName.match(/^cm-education-([0-9a-f-]{36})$/i);
-      if (roomMatch) {
+      const startedAtNs = typeof info.startedAt === "bigint"
+        ? info.startedAt
+        : BigInt(String(info.startedAt ?? "0"));
+      if (roomMatch && startedAtNs > 0n) {
+        // Only associate an unmatched event with a recording row created
+        // immediately before that Egress began. This prevents a delayed
+        // webhook from an older recording being attached to a newer one
+        // in the same room.
+        const egressStartedAtMs = Number(startedAtNs / 1_000_000n);
+        const egressStartedAt = new Date(egressStartedAtMs).toISOString();
+        const earliestCandidate = new Date(egressStartedAtMs - 60_000).toISOString();
         const { error: earlyError } = await supabase
           .from("education_recordings")
           .update({ ...terminalUpdate, egress_id: info.egressId })
           .eq("session_id", roomMatch[1])
           .is("egress_id", null)
-          .eq("status", "starting");
+          .eq("status", "starting")
+          .gte("started_at", earliestCandidate)
+          .lte("started_at", egressStartedAt);
         if (earlyError) return reply({ error: "Early recording completion update failed." }, 500);
       }
     }
