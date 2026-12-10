@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { BookOpen, CalendarClock, FileText, Plus, RefreshCw, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -44,7 +45,7 @@ export default function EducationCenter({userId,audience,canManage}:Props) {
  },[selected])
  useEffect(()=>{void load()},[load])
 
- const createCourse=async(e:React.FormEvent)=>{
+ const createCourse=async(e:FormEvent)=>{
   e.preventDefault();if(!supabase||!canManage)return
   setBusy(true);setError('');setNotice('')
   const {data,error}=await supabase.from('education_courses').insert({title:title.trim(),description:description.trim(),audience:courseAudience,category:category.trim()||'عمومی',status:'published',created_by:userId}).select('*').single()
