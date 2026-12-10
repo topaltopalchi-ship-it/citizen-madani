@@ -1859,3 +1859,5 @@ html,body,#root{
 .recording-archive-item span{color:#71858c}
 .recording-archive-item a{color:#087d80;font-weight:700;text-decoration:none}
 @media(max-width:600px){.recording-admin-controls{align-items:stretch;flex-direction:column}.recording-start-btn,.recording-stop-btn{width:100%}.recording-archive-item{align-items:flex-start;flex-direction:column}}
+
+.audio-playback-btn{display:inline-flex;align-items:center;justify-content:center;margin:10px 0;padding:10px 14px;border:1px solid #d5a33b;border-radius:10px;background:#fff7df;color:#79540b;font-size:12px;font-weight:700;cursor:pointer}
