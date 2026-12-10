@@ -139,14 +139,14 @@ do $$ declare n integer; begin
 end $$;
 insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
-do $ begin
+do $$ begin
   begin
     insert into public.education_enrollments(session_id,user_id)
     values('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002');
     raise exception 'Enrollment beyond session capacity unexpectedly succeeded';
   exception when check_violation then null;
   end;
-end $;
+end $$;
 do $$ begin
   begin
     update public.employee_profiles
