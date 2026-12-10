@@ -1,0 +1,2 @@
+[functions.education-recording-webhook]
+verify_jwt = false
