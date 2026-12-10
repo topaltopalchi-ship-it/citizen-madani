@@ -5,6 +5,7 @@ on:
     branches:
       - feature/dashboard-training-update-from-894
       - feature/unified-special-panels
+      - work/employee-login-own-booth-2026-12-10
 permissions:
   contents: write
 concurrency:
@@ -27,7 +28,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -37,6 +38,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
+      - name: Configure Maven Central mirror fallback
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-mirror.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          allprojects {
+              buildscript.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          GRADLE
       - name: Install dependencies
         run: npm install
       - name: Restore app icon image assets
@@ -148,122 +167,3 @@ jobs:
           name: citizen-madani-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Prepare Android release signing
-        id: release-signing
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing existing Android signing keystore secret"; exit 1; }
-          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing Android keystore password secret"; exit 1; }
-          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing Android key alias secret"; exit 1; }
-          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing Android key password secret"; exit 1; }
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
-          test -s android/app/release-key.jks
-          echo "enabled=true" >> "$GITHUB_OUTPUT"
-      - name: Configure Android release signing
-        if: steps.release-signing.outputs.enabled == 'true'
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("android/app/build.gradle")
-          source = path.read_text()
-          marker = "    buildTypes {"
-          if marker not in source:
-              raise SystemExit("Could not locate Android buildTypes block.")
-          signing = """    signingConfigs {
-              release {
-                  storeFile file("release-key.jks")
-                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-              }
-          }
-
-          """
-          if "signingConfigs {" not in source:
-              source = source.replace(marker, signing + marker, 1)
-          release_marker = "        release {"
-          if release_marker not in source:
-              raise SystemExit("Could not locate release build type.")
-          if "signingConfig signingConfigs.release" not in source:
-              source = source.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
-          path.write_text(source)
-          PY
-      - name: Build signed release APK
-        if: steps.release-signing.outputs.enabled == 'true'
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          cd android
-          chmod +x gradlew
-          for attempt in 1 2 3 4; do
-            set +e
-            ./gradlew assembleRelease --no-parallel --max-workers=2 2>&1 | tee gradle-release.log
-            result=${PIPESTATUS[0]}
-            set -e
-            if [ "$result" -eq 0 ]; then exit 0; fi
-            if ! grep -Eqi '429|Too Many Requests|Could not GET' gradle-release.log; then exit "$result"; fi
-            if [ "$attempt" -eq 4 ]; then exit "$result"; fi
-            wait_seconds=$((attempt * 30))
-            echo "Maven Central rate limit detected (HTTP 429). Retrying in ${wait_seconds}s (attempt $((attempt + 1))/4)..."
-            sleep "$wait_seconds"
-          done
-      - name: Upload signed release APK
-        if: steps.release-signing.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: citizen-madani-android-release-signed
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-      - name: Prepare public release APK
-        if: steps.release-signing.outputs.enabled == 'true'
-        run: cp android/app/build/outputs/apk/release/app-release.apk citizen-madani.apk
-      - name: Publish signed APK release
-        if: steps.release-signing.outputs.enabled == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: citizen-madani-${{ github.run_number }}
-          name: شهروند مدنی نسخه 0.2.2 (ساخت ${{ github.run_number }})
-          body: |
-            نسخه 0.2.2 شهروند مدنی
-            - حذف فعال‌سازی حساب از پنل غرفه‌داران
-            - فعال‌سازی و تعیین نقش غرفه‌دار فقط از پنل مدیریت
-            - به‌روزرسانی مسیر دریافت فایل به‌روزرسانی
-          files: citizen-madani.apk
-          overwrite_files: true
-          make_latest: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish update manifest
-        if: steps.release-signing.outputs.enabled == 'true'
-        env:
-          UPDATE_VERSION_CODE: ${{ github.run_number }}
-          UPDATE_VERSION_NAME: 0.2.2
-          UPDATE_TAG: citizen-madani-${{ github.run_number }}
-          UPDATE_BRANCH: ${{ github.ref_name }}
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from datetime import datetime, timezone
-          import json, os
-          manifest = {
-            "versionName": os.environ["UPDATE_VERSION_NAME"],
-            "versionCode": int(os.environ["UPDATE_VERSION_CODE"]),
-            "apkUrl": "https://github.com/topaltopalchi-ship-it/citizen-madani/releases/download/" + os.environ["UPDATE_TAG"] + "/citizen-madani.apk",
-            "releaseNotes": "حذف فعال‌سازی حساب از پنل غرفه‌داران؛ فعال‌سازی و تعیین نقش غرفه‌دار فقط توسط مدیر سامانه؛ دریافت نسخه جدید از کلید آپدیت.",
-            "publishedAt": datetime.now(timezone.utc).isoformat()
-          }
-          Path("public/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/update.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish Android update manifest ${{ github.run_number }}"
-            git push origin "HEAD:${UPDATE_BRANCH}"
-          fi
