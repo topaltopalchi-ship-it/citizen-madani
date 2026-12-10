@@ -6,13 +6,15 @@ insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000001','doctor@example.test'),
  ('10000000-0000-4000-8000-000000000002','staff@example.test'),
  ('10000000-0000-4000-8000-000000000003','manager@example.test'),
- ('10000000-0000-4000-8000-000000000004','admin@example.test');
+ ('10000000-0000-4000-8000-000000000004','admin@example.test'),
+ ('10000000-0000-4000-8000-000000000005','unassigned@example.test');
 
 insert into public.employee_profiles(id,display_name,role,is_active,education_audience) values
  ('10000000-0000-4000-8000-000000000001','Doctor','employee',true,'physicians'),
  ('10000000-0000-4000-8000-000000000002','Staff','employee',true,'non_physicians'),
  ('10000000-0000-4000-8000-000000000003','Education Manager','education_manager',true,'unassigned'),
- ('10000000-0000-4000-8000-000000000004','Admin','admin',true,'unassigned');
+ ('10000000-0000-4000-8000-000000000004','Admin','admin',true,'unassigned'),
+ ('10000000-0000-4000-8000-000000000005','Unassigned Staff','employee',true,'unassigned');
 
 insert into public.education_courses(id,title,audience,status) values
  ('20000000-0000-4000-8000-000000000001','Physician Course','physicians','published'),
@@ -87,6 +89,22 @@ do $$ declare n integer; begin
   select count(*) into n from storage.objects;
   if n <> 1 then raise exception 'Non-physician storage object test failed: expected 1, got %',n; end if;
 end $$;
+reset role;
+
+
+-- Unassigned employees can see only courses explicitly published to everyone.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+do $ declare n integer; begin
+  select count(*) into n from public.education_courses;
+  if n <> 1 then raise exception 'Unassigned course access test failed: expected only all-audience course, got %',n; end if;
+  select count(*) into n from public.education_sessions;
+  if n <> 1 then raise exception 'Unassigned session access test failed: expected only all-audience session, got %',n; end if;
+  select count(*) into n from public.education_recordings;
+  if n <> 1 then raise exception 'Unassigned recording-state access test failed: expected only eligible active recording, got %',n; end if;
+  select count(*) into n from storage.objects;
+  if n <> 0 then raise exception 'Unassigned storage access test failed: no completed all-audience recording exists, got %',n; end if;
+end $;
 reset role;
 
 -- Education manager sees all education records and can administer courses.
