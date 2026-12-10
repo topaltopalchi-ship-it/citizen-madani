@@ -1,7 +1,10 @@
 # Education Center — LiveKit integration
 
-This repository contains the first server-side step for live education sessions:
-`supabase/functions/education-room-token/index.ts`.
+This branch contains the LiveKit integration for live education sessions:
+
+- `supabase/functions/education-room-token/index.ts` securely issues participant tokens.
+- `src/LiveClassRoom.tsx` connects the browser to the LiveKit room and handles camera, microphone, participant media, and mobile audio-playback recovery.
+- Recording and private archive are implemented separately; see `docs/education-recording-setup.md`.
 
 ## What the endpoint does
 
@@ -36,4 +39,4 @@ No production migration, secret, Edge Function deployment, or LiveKit project ha
 
 ## Current limitations
 
-This endpoint only issues participant tokens. It does not yet connect the browser to a room, create a recording, configure LiveKit Egress, or store recordings. Recording requires a separately configured Egress destination and storage policy; it must not be presented as active until end-to-end testing succeeds.
+The code is implemented in the branch but is not production-ready until the required database migrations, LiveKit/S3 secrets, Edge Functions, and LiveKit Egress webhook are configured and end-to-end tested. No production migration, secret, Edge Function deployment, or LiveKit project has been changed by this branch.
