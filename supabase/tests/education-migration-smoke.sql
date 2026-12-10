@@ -121,6 +121,17 @@ do $$ declare n integer; begin
 end $$;
 insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
+insert into public.role_email_access(email,role,is_active)
+values('manager-invite@example.test','education_manager',true);
+do $ begin
+  begin
+    insert into public.role_email_access(email,role,is_active)
+    values('second-manager-invite@example.test','education_manager',true);
+    raise exception 'Second active education manager invitation unexpectedly succeeded';
+  exception when unique_violation then null;
+  end;
+end $;
+
 reset role;
 
 -- A session cannot have two concurrent recordings, even under a race.
