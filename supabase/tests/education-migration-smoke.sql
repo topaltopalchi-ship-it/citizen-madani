@@ -1,4 +1,4 @@
--- Behavioral smoke tests for the three education migrations.
+-- Behavioral smoke tests for the education migrations.
 -- Run only against the disposable PostgreSQL service created by GitHub Actions.
 \set ON_ERROR_STOP on
 
@@ -146,8 +146,20 @@ do $$ begin
     raise exception 'Enrollment beyond session capacity unexpectedly succeeded';
   exception when check_violation then null;
   end;
-end $$;
-do $$ begin
+end $;
+-- Capacity cannot be reduced below the number of active enrollments.
+insert into public.education_enrollments(session_id,user_id)
+values('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002');
+do $ begin
+  begin
+    update public.education_sessions
+    set capacity=1
+    where id='30000000-0000-4000-8000-000000000001';
+    raise exception 'Session capacity was reduced below active enrollment count';
+  exception when check_violation then null;
+  end;
+end $;
+do $ begin
   begin
     update public.employee_profiles
     set education_audience='physicians'
