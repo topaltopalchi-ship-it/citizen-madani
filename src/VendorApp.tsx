@@ -5,7 +5,6 @@ import { supabase } from './lib/supabase'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import WelfareContentManager from './WelfareContentManager'
-import HospitalPresidentComplaints from './HospitalPresidentComplaints'
 import { Store, LogIn, LogOut, ImagePlus, PackagePlus, Trash2, Save, Phone, MapPin, Upload, LockKeyhole, Clock3, Building2, Megaphone, Pencil } from 'lucide-react'
 
 type Vendor = { user_id:string; shop_name:string; description:string; contact_phone:string; workplace:string; cover_image_path:string|null; bank_card_number:string; bank_card_holder:string; booth_number?:number|null; category?:string }
@@ -71,7 +70,7 @@ export default function VendorApp({onExit,initialAudience}:{onExit?:()=>void;ini
  const openReceipt=async(path:string)=>{if(!supabase)return;const {data,error}=await supabase.storage.from('marketplace-payment-receipts').createSignedUrl(path,300);if(error){setError('نمایش رسید انجام نشد: '+error.message);return}setReceiptUrls(old=>({...old,[path]:data.signedUrl}))}
  const imageUrl=(path:string|null)=>path&&supabase?supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl:''
  if(loading)return <main className="vendor-shell"><div className="vendor-card">در حال بارگذاری…</div></main>
- if(isHospitalPresident)return <HospitalPresidentComplaints userId={session?.user.id||''} onExit={logout}/>
+ if(isHospitalPresident)return <main className="vendor-shell"><section className="vendor-card"><h2>پنل ریاست بیمارستان</h2><p>بخش ثبت و پیگیری درد دل کارکنان از محیط سامانه حذف شده است.</p><button type="button" className="text-action" onClick={onExit}>بازگشت به سامانه</button></section></main>
   if(!session)return <main className="vendor-shell"><section className="vendor-card"><h2>نشست ورود فعال نیست</h2><p>برای حفظ ورود یکپارچه، ورود مجدد غرفه‌دار در این پنل غیرفعال است. به صفحه ورود کارکنان بازگردید و پس از ورود، پنل اختصاصی خود را دوباره انتخاب کنید.</p><button type="button" className="text-action" onClick={onExit}>بازگشت به درگاه ورود کارکنان</button>{error&&<p className="vendor-error">{error}</p>}</section></main>
  if(isWelfareManager)return <main className="vendor-shell welfare-manager-shell"><header className="vendor-top welfare-manager-top"><div><Building2/><span>پنل اختصاصی امور رفاهی</span></div><button className="logout" onClick={()=>void logout()}><LogOut size={17}/> خروج</button></header><section className="vendor-card welfare-manager-card"><h2>مدیریت امور رفاهی کارکنان</h2><p>مدیریت متمرکز محتوا و خدمات ویژه کارکنان.</p><WelfareContentManager /></section><section className="vendor-card welfare-manager-card"><h2>مدیریت قراردادها و تخفیف‌ها</h2><WelfareContracts manage /></section><footer>پنل مسئول امور رفاهی · شهروند مدنی</footer></main>
  return <main className="vendor-shell"><header className="vendor-top"><div><Store/><span>مدیریت غرفه شما</span></div><div className="vendor-top-actions"><button type="button" className="text-action" onClick={onExit}>بازگشت به شهروند مدنی</button><button className="logout" onClick={()=>void logout()}><LogOut size={17}/> خروج</button></div></header>
