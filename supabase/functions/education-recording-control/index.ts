@@ -22,7 +22,7 @@ Deno.serve(async (req: Request) => {
 
   let recordingId: string | null = null;
   let egressId: string | null = null;
-  let supabase: ReturnType<typeof createClient> | null = null;
+  let supabase: any = null;
 
   try {
     const authorization = req.headers.get("Authorization") ?? "";
