@@ -163,8 +163,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <h3 style={{marginTop:18}}>منابع و فایل‌های آموزشی</h3>
    {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a></p></div></article>)}
   </section>}
-  {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} onClose={()=>setJoiningSession(null)}/>}
+  {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} canManage={canManage} recordingEnabled={joiningSession.recording_enabled} onClose={()=>setJoiningSession(null)}/>}
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
-  <p className="demo-note">کلاس زنده، ضبط خودکار و ذخیره ویدئو پس از اتصال سرویس مستقل ویدئوکنفرانس و فضای آرشیو فعال می‌شود؛ این مرحله مدیریت دوره، زمان‌بندی جلسه و ثبت‌نام را آماده می‌کند.</p>
+  <p className="demo-note">ضبط جلسه فقط با شروع مدیر آموزش فعال می‌شود؛ فایل‌های نهایی در آرشیو خصوصی قرار می‌گیرند و دسترسی بر اساس گروه آموزشی کنترل می‌شود.</p>
  </section>
 }
