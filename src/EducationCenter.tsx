@@ -41,7 +41,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const load=useCallback(async()=>{
   if(!supabase){setError('اتصال پایگاه داده تنظیم نشده است.');setLoading(false);return}
   setLoading(true);setError('')
-  const [cr,sr,mr,me,staffResult]=await Promise.all([
+  const [cr,sr,mr,me,staffResult,enrollmentResult]=await Promise.all([
    supabase.from('education_courses').select('*').order('created_at',{ascending:false}),
    supabase.from('education_sessions').select('*').order('starts_at',{ascending:true}),
    supabase.from('education_materials').select('*').order('created_at',{ascending:false}),
