@@ -57,6 +57,24 @@ do $$ declare n integer; begin
   if n <> 1 then raise exception 'Doctor storage object test failed: expected 1 completed eligible MP4, got %',n; end if;
 end $$;
 
+-- Staff may read eligible recording metadata, but cannot create or mutate recordings.
+do $ declare n integer; begin
+  begin
+    insert into public.education_recordings(session_id,storage_path,status)
+    values('30000000-0000-4000-8000-000000000001','doctor/forbidden.mp4','completed');
+    raise exception 'Employee unexpectedly created a recording';
+  exception when insufficient_privilege then null;
+  end;
+  update public.education_recordings set status='failed'
+  where id='50000000-0000-4000-8000-000000000001';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'Employee unexpectedly updated recording metadata'; end if;
+  delete from public.education_recordings
+  where id='50000000-0000-4000-8000-000000000001';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'Employee unexpectedly deleted recording metadata'; end if;
+end $;
+
 -- A doctor cannot enroll in a non-physician session or change their own audience.
 do $$ begin
   begin
