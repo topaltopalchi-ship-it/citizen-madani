@@ -115,10 +115,12 @@ Deno.serve(async (req: Request) => {
         const info = await egress.startRoomCompositeEgress(`cm-education-${sessionId}`, file);
         egressId = info.egressId;
         if (!egressId) throw new Error("LiveKit did not return an egress ID.");
+        // Do not overwrite a terminal status if the completion webhook arrived first.
         const { error: updateError } = await supabase
           .from("education_recordings")
           .update({ egress_id: egressId, status: "active" })
-          .eq("id", recordingId);
+          .eq("id", recordingId)
+          .eq("status", "starting");
         if (updateError) throw updateError;
         return reply({ recording_id: recordingId, status: "active" });
       } catch {
@@ -146,12 +148,23 @@ Deno.serve(async (req: Request) => {
     }
     if (activeRecording.status === "stopping") return reply({ recording_id: activeRecording.id, status: "stopping" });
 
-    await egress.stopEgress(activeRecording.egress_id);
+    // Persist the transition before calling LiveKit so a fast webhook cannot be
+    // overwritten by a late "stopping" update.
     const { error: stopUpdateError } = await supabase
       .from("education_recordings")
       .update({ status: "stopping" })
-      .eq("id", activeRecording.id);
-    if (stopUpdateError) return reply({ error: "درخواست توقف ارسال شد اما ثبت وضعیت انجام نشد." }, 500);
+      .eq("id", activeRecording.id)
+      .in("status", ["starting", "active"]);
+    if (stopUpdateError) return reply({ error: "ثبت وضعیت توقف ضبط انجام نشد." }, 500);
+    try {
+      await egress.stopEgress(activeRecording.egress_id);
+    } catch {
+      await supabase.from("education_recordings")
+        .update({ status: "active" })
+        .eq("id", activeRecording.id)
+        .eq("status", "stopping");
+      return reply({ error: "ارسال فرمان توقف به LiveKit ناموفق بود؛ ضبط همچنان فعال است." }, 502);
+    }
     return reply({ recording_id: activeRecording.id, status: "stopping" });
   } catch {
     if (supabase && recordingId && !egressId) {
