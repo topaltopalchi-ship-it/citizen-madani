@@ -37,7 +37,8 @@ Deno.serve(async (req: Request) => {
         ended_at: new Date().toISOString(),
         error_message: failed ? String(info.error).slice(0, 500) : "",
       })
-      .eq("egress_id", info.egressId);
+      .eq("egress_id", info.egressId)
+      .in("status", ["starting", "active", "stopping"]);
     if (error) return reply({ error: "Recording status update failed." }, 500);
     return reply({ received: true });
   } catch {
