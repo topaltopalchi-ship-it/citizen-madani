@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
   EgressClient,
   EncodedFileOutput,
+  EncodedFileType,
   S3Upload,
 } from "npm:livekit-server-sdk@2.20.2";
 
@@ -98,6 +99,7 @@ Deno.serve(async (req: Request) => {
       recordingId = row.id;
 
       const file = new EncodedFileOutput({
+        fileType: EncodedFileType.MP4,
         filepath: storagePath,
         disableManifest: true,
         output: {
