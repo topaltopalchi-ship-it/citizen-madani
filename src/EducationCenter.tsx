@@ -34,6 +34,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const [sessionTitle,setSessionTitle]=useState('')
  const [startsAt,setStartsAt]=useState('')
  const [meetingUrl,setMeetingUrl]=useState('')
+ const [sessionCapacity,setSessionCapacity]=useState('')
  const [materialTitle,setMaterialTitle]=useState('')
  const [materialUrl,setMaterialUrl]=useState('')
  const [materialType,setMaterialType]=useState<'video'|'document'|'link'>('document')
@@ -75,10 +76,12 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   e.preventDefault();if(!supabase||!canManage||!selected)return
   const start=new Date(startsAt)
   if(!startsAt||Number.isNaN(start.getTime())){setError('تاریخ و ساعت شروع را درست وارد کنید.');return}
+  const parsedCapacity=sessionCapacity.trim()===''?null:Number(sessionCapacity)
+  if(parsedCapacity!==null&&(!Number.isInteger(parsedCapacity)||parsedCapacity<1||parsedCapacity>10000)){setError('ظرفیت باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.');return}
   setBusy(true);setError('');setNotice('')
-  const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:null,created_by:userId}).select('*').single()
+  const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:parsedCapacity,created_by:userId}).select('*').single()
   if(error)setError('ثبت جلسه انجام نشد: '+error.message)
-  else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setMeetingUrl('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
+  else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setMeetingUrl('');setSessionCapacity('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
   setBusy(false)
  }
  const createMaterial=async(e:FormEvent)=>{
@@ -140,13 +143,14 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category}</p></div><button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div>
    {active.description&&<p>{active.description}</p>}
    <h3 style={{marginTop:18}}>جلسات و کلاس‌ها</h3>
-   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · ظرفیت نامحدود</p>{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>ثبت‌نام</button>}</article>)}
+   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · {s.capacity===null?'ظرفیت نامحدود':`ظرفیت: ${s.capacity.toLocaleString('fa-IR')} نفر`}</p>{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>ثبت‌نام</button>}</article>)}
    {canManage&&<form onSubmit={createSession} className="admin-vendor-pending" style={{marginTop:16}}>
     <div className="admin-vendor-heading"><CalendarClock/><div><h4>زمان‌بندی جلسه جدید</h4><p>پیوند اتاق ویدئوکنفرانس را پس از آماده‌سازی سرویس وارد کنید.</p></div></div>
     <div className="admin-vendor-fields">
      <div><label>عنوان جلسه</label><input required minLength={3} value={sessionTitle} onChange={e=>setSessionTitle(e.target.value)} placeholder="عنوان کلاس"/></div>
      <div><label>تاریخ و ساعت شروع</label><input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></div>
      <div><label>پیوند کلاس آنلاین</label><input type="url" dir="ltr" value={meetingUrl} onChange={e=>setMeetingUrl(e.target.value)} placeholder="https://..."/></div>
+     <div><label>ظرفیت ثبت‌نام (اختیاری)</label><input type="number" min="1" max="10000" step="1" value={sessionCapacity} onChange={e=>setSessionCapacity(e.target.value)} placeholder="خالی = نامحدود"/></div>
     </div>
     <p className="vendor-note">گزینه ضبط خودکار برای جلسه ثبت می‌شود؛ فعال شدن ضبط واقعی به اتصال و پیکربندی سرویس ویدئوکنفرانس نیاز دارد.</p>
     <button className="primary-btn" disabled={busy||!sessionTitle.trim()}><Plus size={17}/> ثبت جلسه</button>
