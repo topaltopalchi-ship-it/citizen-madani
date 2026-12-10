@@ -7,7 +7,6 @@ import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
 import EmpathyCenter from './EmpathyCenter'
-import EmployeeComplaintReplies from './EmployeeComplaintReplies'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
@@ -33,7 +32,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'درد دل' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'آموزش' | 'آپدیت و بروزرسانی' | 'پنل‌های اختصاصی'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'آموزش' | 'آپدیت و بروزرسانی' | 'پنل‌های اختصاصی'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -78,17 +77,6 @@ export default function App() {
   const [learningAudience, setLearningAudience] = useState<'پزشکان'|'غیرپزشکان'|null>(null)
   const [updateCheckState, setUpdateCheckState] = useState<'idle'|'checking'|'available'|'unavailable'>('idle')
   const [updateCheckError, setUpdateCheckError] = useState('')
-  const [complaintMode, setComplaintMode] = useState<'audio' | 'text' | null>(null)
-  const [complaintText, setComplaintText] = useState('')
-  const [complaintSending, setComplaintSending] = useState(false)
-  const [complaintSent, setComplaintSent] = useState(false)
-  const [complaintRecording, setComplaintRecording] = useState(false)
-  const [complaintAudioUrl, setComplaintAudioUrl] = useState('')
-  const [complaintError, setComplaintError] = useState('')
-  const complaintRecorderRef = useRef<MediaRecorder | null>(null)
-  const complaintStreamRef = useRef<MediaStream | null>(null)
-  const complaintChunksRef = useRef<Blob[]>([])
-  const complaintAudioBlobRef = useRef<Blob | null>(null)
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
   const [marketVendors, setMarketVendors] = useState<MarketVendor[]>([])
   const [marketProducts, setMarketProducts] = useState<MarketProduct[]>([])
@@ -245,123 +233,6 @@ export default function App() {
     if (error) setClassifiedMessage('حذف آگهی انجام نشد: ' + error.message)
     else { setClassifiedAds(old => old.filter(item => item.id !== id)); setClassifiedMessage('آگهی حذف شد.') }
   }
-
-  const startComplaintRecording = async () => {
-    setComplaintError('')
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setComplaintError('ضبط صدا در این نسخه پشتیبانی نمی‌شود. لطفاً از ثبت متنی استفاده کنید.')
-      return
-    }
-    try {
-      if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
-      setComplaintAudioUrl('')
-      complaintAudioBlobRef.current = null
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      complaintStreamRef.current = stream
-      complaintChunksRef.current = []
-      const preferredType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type))
-      const recorder = preferredType ? new MediaRecorder(stream, { mimeType: preferredType }) : new MediaRecorder(stream)
-      complaintRecorderRef.current = recorder
-      recorder.ondataavailable = event => {
-        if (event.data.size > 0) complaintChunksRef.current.push(event.data)
-      }
-      recorder.onstop = () => {
-        const blob = new Blob(complaintChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        if (blob.size > 0) {
-          complaintAudioBlobRef.current = blob
-          setComplaintAudioUrl(URL.createObjectURL(blob))
-        }
-        stream.getTracks().forEach(track => track.stop())
-        complaintStreamRef.current = null
-        complaintRecorderRef.current = null
-        setComplaintRecording(false)
-      }
-      recorder.onerror = () => {
-        setComplaintError('هنگام ضبط صدا خطایی رخ داد. دوباره تلاش کنید.')
-        stream.getTracks().forEach(track => track.stop())
-        complaintStreamRef.current = null
-        complaintRecorderRef.current = null
-        setComplaintRecording(false)
-      }
-      recorder.start()
-      setComplaintRecording(true)
-    } catch (err) {
-      const name = err instanceof DOMException ? err.name : ''
-      setComplaintError(name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'
-        ? 'اجازه استفاده از میکروفن داده نشد. هنگام درخواست، گزینه اجازه را انتخاب کنید و دسترسی میکروفن برنامه را در تنظیمات گوشی بررسی کنید.'
-        : 'میکروفن در دسترس نیست یا ضبط صدا توسط دستگاه پشتیبانی نمی‌شود. دوباره تلاش کنید.')
-      complaintStreamRef.current?.getTracks().forEach(track => track.stop())
-      complaintStreamRef.current = null
-    }
-  }
-
-  const stopComplaintRecording = () => {
-    if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
-  }
-
-  const submitAudioComplaint = async () => {
-    const audioBlob = complaintAudioBlobRef.current
-    if (!supabase || !session?.user || !audioBlob || complaintSending) return
-    if (audioBlob.size > 15 * 1024 * 1024) {
-      setComplaintError('حجم فایل صوتی بیشتر از ۱۵ مگابایت است. لطفاً پیام کوتاه‌تری ضبط کنید.')
-      return
-    }
-    setComplaintSending(true)
-    setComplaintError('')
-    let uploadedPath = ''
-    try {
-      const contentType = (audioBlob.type || 'audio/webm').split(';')[0].toLowerCase()
-      const extension = contentType === 'audio/mp4' ? 'm4a'
-        : contentType === 'audio/ogg' ? 'ogg'
-        : contentType === 'audio/aac' ? 'aac'
-        : contentType === 'audio/mpeg' ? 'mp3' : 'webm'
-      uploadedPath = `${session.user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`
-      const { error: uploadError } = await supabase.storage
-        .from('employee-complaint-audio')
-        .upload(uploadedPath, audioBlob, { contentType, cacheControl: '3600', upsert: false })
-      if (uploadError) throw uploadError
-      const { error: insertError } = await supabase.from('employee_complaints').insert({
-        employee_id: session.user.id,
-        message: 'پیام صوتی',
-        audio_path: uploadedPath,
-      })
-      if (insertError) throw insertError
-      setComplaintSent(true)
-      complaintAudioBlobRef.current = null
-      if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
-      setComplaintAudioUrl('')
-    } catch (err) {
-      if (uploadedPath) {
-        await supabase.storage.from('employee-complaint-audio').remove([uploadedPath]).catch(() => undefined)
-      }
-      setComplaintError(err instanceof Error ? err.message : 'ارسال پیام صوتی انجام نشد. لطفاً دوباره تلاش کنید.')
-    } finally {
-      setComplaintSending(false)
-    }
-  }
-
-  const submitTextComplaint = async () => {
-    const message = complaintText.trim()
-    if (!supabase || !session?.user || !message || complaintSending) return
-    setComplaintSending(true)
-    setComplaintError('')
-    try {
-      const { error: submitError } = await supabase.from('employee_complaints').insert({ employee_id: session.user.id, message })
-      if (submitError) throw submitError
-      setComplaintText('')
-      setComplaintSent(true)
-    } catch (err) {
-      setComplaintError(err instanceof Error ? err.message : 'ارسال پیام انجام نشد. لطفاً دوباره تلاش کنید.')
-    } finally {
-      setComplaintSending(false)
-    }
-  }
-
-  useEffect(() => () => {
-    if (complaintRecorderRef.current?.state === 'recording') complaintRecorderRef.current.stop()
-    else complaintStreamRef.current?.getTracks().forEach(track => track.stop())
-    if (complaintAudioUrl) URL.revokeObjectURL(complaintAudioUrl)
-  }, [complaintAudioUrl])
 
   const loadProfile = useCallback(async (user: User) => {
     if (!supabase) return
@@ -706,7 +577,6 @@ export default function App() {
             <Quick emoji="📰" icon={Newspaper} title="اخبار بیمارستان" text="تازه‌ترین خبرها و اطلاعیه‌ها" onClick={() => setPage('اخبار بیمارستان')}/>
             <Quick emoji="🛍️" icon={Store} title="بازارچه" text="دسترسی به بازارچه کارکنان" onClick={() => setPage('بازارچه')}/>
             <Quick emoji="💳" icon={Wallet} title="حقوق و کارانه" text="اطلاعات و پیگیری حقوق و کارانه" onClick={() => setPage('حقوق و کارانه')}/>
-            <Quick emoji="💬" icon={MessageCircle} title="درد دل" text="ثبت و پیگیری پیام‌های کارکنان" onClick={() => setPage('درد دل')}/>
             <Quick emoji="📢" icon={Megaphone} title="تبلیغات" text="مشاهده آگهی‌ها و معرفی خدمات" onClick={() => setPage('تبلیغات')}/>
             <Quick emoji="☕" icon={Coffee} title="امور رفاهی" text="خدمات و امکانات رفاهی کارکنان" onClick={() => setPage('امور رفاهی')}/>
             <Quick emoji="☎️" icon={Contact} title="روابط عمومی" text="ارتباط با روابط عمومی بیمارستان" onClick={() => setPage('روابط عمومی')}/>
@@ -798,66 +668,6 @@ export default function App() {
         {(page === 'اطلاعیه‌ها' || page === 'اخبار بیمارستان') && <section className="panel">
           <div className="panel-title"><div><h2>{page === 'اخبار بیمارستان' ? 'اخبار بیمارستان' : 'اطلاعیه‌های بیمارستان'}</h2><p>خبرها و اطلاعیه‌های منتشرشده برای کارکنان</p></div><span className="count-pill">{(page === 'اخبار بیمارستان' ? announcements.filter(item => item.category === 'اخبار بیمارستان') : announcements).length} مورد</span></div>
           {(page === 'اخبار بیمارستان' ? announcements.filter(item => item.category === 'اخبار بیمارستان') : announcements).length === 0 ? <div className="empty-state"><Bell size={32}/><strong>مطلبی منتشر نشده است</strong></div> : (page === 'اخبار بیمارستان' ? announcements.filter(item => item.category === 'اخبار بیمارستان') : announcements).map(item => <article className="announcement-row" key={item.id}><div className="notice-icon"><Bell size={19}/></div><div><strong>{item.title}</strong><p>{item.body}</p><small>{item.category} · {item.priority === 'important' ? 'مهم' : 'اطلاعیه'} · {item.published_at ? new Date(item.published_at).toLocaleDateString('fa-IR') : ''}</small></div></article>)}
-        </section>}
-
-        {page === 'درد دل' && <section className="complaint-page">
-          <div className="complaint-hero">
-            <div className="complaint-art" aria-hidden="true">
-              <div className="complaint-heart"><Heart size={104} strokeWidth={1.4}/><Users size={48} strokeWidth={1.5}/></div>
-              <span className="complaint-pen">✒</span>
-            </div>
-            <div className="complaint-heading">
-              <h2>درد دل</h2>
-              <p>حرف‌ها و پیشنهادهایت را<br/>با رئیس بیمارستان در میان بگذار.</p>
-            </div>
-          </div>
-          <div className="complaint-actions">
-            <button type="button" className={`complaint-key complaint-audio ${complaintMode === 'audio' ? 'selected' : ''}`} onClick={() => { setComplaintSent(false); setComplaintError(''); setComplaintMode('audio') }}>
-              <div className="complaint-illustration"><Mic size={58} strokeWidth={1.7}/><span className="sound-wave">▂ ▅ ▇ ▄ ▆ ▂</span></div>
-              <div className="complaint-copy"><strong>ثبت صوتی</strong><span>بیان پیام با صدا</span></div><ChevronLeft className="complaint-arrow" size={25}/>
-            </button>
-            <button type="button" className={`complaint-key complaint-text ${complaintMode === 'text' ? 'selected' : ''}`} onClick={() => { setComplaintSent(false); setComplaintError(''); setComplaintMode('text') }}>
-              <div className="complaint-illustration"><ClipboardList size={58} strokeWidth={1.5}/><span className="pen-mark">✒</span></div>
-              <div className="complaint-copy"><strong>ثبت متنی</strong><span>نوشتن پیام</span></div><ChevronLeft className="complaint-arrow" size={25}/>
-            </button>
-          </div>
-          {complaintMode === 'text' && <div className="complaint-editor">
-            {complaintSent ? <div className="complaint-sent" role="status">
-              <CheckCircle2 size={42}/>
-              <strong>درد دل شما با موفقیت ارسال شد.</strong>
-              <span>پیام شما برای بررسی ثبت شد.</span>
-              <button type="button" className="complaint-record-btn" onClick={() => { setComplaintSent(false); setComplaintText(''); setComplaintError('') }}>ثبت پیام جدید</button>
-            </div> : <>
-              <label htmlFor="complaint-message">متن درد دل یا پیشنهاد شما</label>
-              <textarea id="complaint-message" autoFocus value={complaintText} onChange={event => setComplaintText(event.target.value)} rows={6} placeholder="پیام خود را اینجا بنویسید..."/>
-              <p>برای تایپ، داخل کادر بالا لمس کنید تا صفحه‌کلید باز شود.</p>
-              <button type="button" className="complaint-record-btn complaint-send-btn" disabled={complaintSending || !complaintText.trim()} onClick={() => void submitTextComplaint()}>
-                {complaintSending ? 'در حال ارسال…' : 'ارسال پیام'} <ChevronLeft size={19}/>
-              </button>
-              {complaintError && <p className="complaint-error" role="alert">{complaintError}</p>}
-            </>}
-          </div>}
-          {complaintMode === 'audio' && <div className="complaint-editor">
-            {complaintSent ? <div className="complaint-sent" role="status">
-              <CheckCircle2 size={42}/>
-              <strong>پیام صوتی شما با موفقیت ارسال شد.</strong>
-              <span>صدای شما به‌صورت خصوصی برای بررسی مدیریت ثبت شد.</span>
-              <button type="button" className="complaint-record-btn" onClick={() => { setComplaintSent(false); setComplaintAudioUrl(''); complaintAudioBlobRef.current = null; setComplaintError('') }}>ثبت پیام جدید</button>
-            </div> : <>
-              <strong>ضبط پیام صوتی</strong>
-              <p>برای شروع، دکمه زیر را بزنید و در صورت درخواست گوشی، اجازه استفاده از میکروفن را بدهید.</p>
-              {!complaintRecording
-                ? <button type="button" className="complaint-record-btn" onClick={() => void startComplaintRecording()}><Mic size={20}/> شروع ضبط صدا</button>
-                : <button type="button" className="complaint-record-btn recording" onClick={stopComplaintRecording}><span className="record-dot"/> پایان ضبط</button>}
-              {complaintAudioUrl && <audio className="complaint-audio-preview" controls src={complaintAudioUrl}/>}
-              {complaintAudioUrl && <button type="button" className="complaint-record-btn complaint-send-btn" disabled={complaintSending || complaintRecording} onClick={() => void submitAudioComplaint()}>
-                {complaintSending ? 'در حال ارسال…' : 'ارسال پیام صوتی'} <ChevronLeft size={19}/>
-              </button>}
-              {complaintError && <p className="complaint-error" role="alert">{complaintError}</p>}
-              {complaintAudioUrl && <p>صدای شما ضبط شد؛ پس از بازبینی، دکمه ارسال را بزنید.</p>}
-            </>}
-          </div>}
-          <EmployeeComplaintReplies userId={session.user.id}/>
         </section>}
 
         {page === 'بازارچه' && <section className="marketplace-panel marketplace-luxury" dir="rtl">
