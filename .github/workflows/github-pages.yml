@@ -31,6 +31,24 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
+      - name: Generate PWA icon assets
+        run: |
+          python3 -m pip install --quiet Pillow CairoSVG
+          python3 - <<'PY'
+          from pathlib import Path
+          import cairosvg
+          source = Path("public/icons/app-icon.svg")
+          if not source.is_file():
+              raise SystemExit("Citizen Madani app icon SVG is missing.")
+          for size in (192, 512):
+              cairosvg.svg2png(
+                  url=str(source),
+                  write_to=str(Path("public/icons") / f"app-icon-{size}.png"),
+                  output_width=size,
+                  output_height=size,
+              )
+          print("Generated 192px and 512px PWA icons.")
+          PY
       - name: Build website
         run: npm run build
       - name: Upload Pages artifact
