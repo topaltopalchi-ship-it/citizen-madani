@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpen, CalendarClock, FileText, Plus, RefreshCw, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import LiveClassRoom from './LiveClassRoom'
 
 type Audience = 'physicians' | 'non_physicians' | 'all'
 type Course = { id:string; title:string; description:string; audience:Audience; category:string; status:'draft'|'published'|'archived'; created_at:string }
@@ -18,6 +19,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const [sessions,setSessions]=useState<SessionItem[]>([])
  const [materials,setMaterials]=useState<Material[]>([])
  const [staff,setStaff]=useState<StaffItem[]>([])
+ const [enrolledSessions,setEnrolledSessions]=useState<string[]>([])
+ const [joiningSession,setJoiningSession]=useState<SessionItem|null>(null)
  const [assignedAudience,setAssignedAudience]=useState<StaffAudience>('unassigned')
  const [selected,setSelected]=useState<string|null>(null)
  const [loading,setLoading]=useState(true)
@@ -45,14 +48,16 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    supabase.from('employee_profiles').select('education_audience').eq('id',userId).maybeSingle(),
    canAssignAudience
     ? supabase.from('employee_profiles').select('id,display_name,department,job_title,education_audience').eq('role','employee').eq('is_active',true).order('display_name')
-    : Promise.resolve({data:[],error:null})
+    : Promise.resolve({data:[],error:null}),
+   supabase.from('education_enrollments').select('session_id').eq('user_id',userId).eq('status','enrolled')
   ])
-  const failure=cr.error||sr.error||mr.error||me.error||staffResult.error
+  const failure=cr.error||sr.error||mr.error||me.error||staffResult.error||enrollmentResult.error
   if(failure){setError('ساختار آموزش یا اطلاعات گروه کارکنان هنوز روی پایگاه داده فعال نشده است: '+failure.message);setLoading(false);return}
   const list=(cr.data||[]) as Course[]
   setCourses(list);setSessions((sr.data||[]) as SessionItem[]);setMaterials((mr.data||[]) as Material[])
   setAssignedAudience(((me.data as {education_audience?:StaffAudience}|null)?.education_audience||'unassigned') as StaffAudience)
   setStaff((staffResult.data||[]) as StaffItem[])
+  setEnrolledSessions((enrollmentResult.data||[]).map(item=>item.session_id))
   if(selected&&!list.some(c=>c.id===selected))setSelected(null)
   setLoading(false)
  },[selected,userId,canAssignAudience])
@@ -99,7 +104,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   setBusy(true);setError('');setNotice('')
   const {error}=await supabase.from('education_enrollments').upsert({session_id:sessionId,user_id:userId,status:'enrolled'},{onConflict:'session_id,user_id'})
   if(error)setError('ثبت‌نام انجام نشد: '+error.message)
-  else setNotice('ثبت‌نام شما برای این جلسه ثبت شد.')
+  else {setEnrolledSessions(old=>old.includes(sessionId)?old:[...old,sessionId]);setNotice('ثبت‌نام شما برای این جلسه ثبت شد.')}
   setBusy(false)
  }
  const effectiveAudience = assignedAudience==='physicians'?'پزشکان':assignedAudience==='non_physicians'?'غیرپزشکان':audience
@@ -135,7 +140,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category}</p></div><button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div>
    {active.description&&<p>{active.description}</p>}
    <h3 style={{marginTop:18}}>جلسات و کلاس‌ها</h3>
-   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · ظرفیت نامحدود</p>{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">ورود به کلاس آنلاین</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{!canManage&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>ثبت‌نام</button>}</article>)}
+   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · ظرفیت نامحدود</p>{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>ثبت‌نام</button>}</article>)}
    {canManage&&<form onSubmit={createSession} className="admin-vendor-pending" style={{marginTop:16}}>
     <div className="admin-vendor-heading"><CalendarClock/><div><h4>زمان‌بندی جلسه جدید</h4><p>پیوند اتاق ویدئوکنفرانس را پس از آماده‌سازی سرویس وارد کنید.</p></div></div>
     <div className="admin-vendor-fields">
@@ -158,6 +163,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <h3 style={{marginTop:18}}>منابع و فایل‌های آموزشی</h3>
    {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a></p></div></article>)}
   </section>}
+  {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} onClose={()=>setJoiningSession(null)}/>}
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
   <p className="demo-note">کلاس زنده، ضبط خودکار و ذخیره ویدئو پس از اتصال سرویس مستقل ویدئوکنفرانس و فضای آرشیو فعال می‌شود؛ این مرحله مدیریت دوره، زمان‌بندی جلسه و ثبت‌نام را آماده می‌کند.</p>
  </section>
