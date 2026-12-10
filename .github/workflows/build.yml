@@ -5,6 +5,7 @@ on:
     branches:
       - feature/dashboard-training-update-from-894
       - feature/unified-special-panels
+      - work/employee-login-own-booth-2026-12-10
 permissions:
   contents: write
 concurrency:
@@ -27,7 +28,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -37,6 +38,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
+      - name: Configure Maven Central mirror fallback
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-mirror.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          allprojects {
+              buildscript.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }
+              }
+          }
+          GRADLE
       - name: Install dependencies
         run: npm install
       - name: Restore app icon image assets
