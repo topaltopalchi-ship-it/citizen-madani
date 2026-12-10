@@ -3,13 +3,14 @@ import type { FormEvent } from 'react'
 import { CheckCircle2, RefreshCw, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
-type AccessRole = 'vendor' | 'welfare_manager' | 'hospital_management' | 'hospital_president'
+type AccessRole = 'vendor' | 'welfare_manager' | 'hospital_management' | 'hospital_president' | 'education_manager'
 type AccessItem = { email:string; role:AccessRole; is_active:boolean; booth_number:number|null; category:string; created_at:string }
 const roleLabels:Record<AccessRole,string> = {
   vendor:'غرفه‌دار',
   welfare_manager:'مسئول امور رفاهی',
   hospital_management:'مدیریت بیمارستان',
   hospital_president:'ریاست بیمارستان',
+  education_manager:'مسئول آموزش',
 }
 const categories=['موادغذایی','لوازم خانگی','خدمات بیمه','پوشاک','خدمات','سایر']
 
@@ -73,7 +74,7 @@ export default function RoleAccessManager(){
    {role==='vendor'&&<><div><label>شماره غرفه</label><input type="number" min="1" required value={booth} onChange={e=>setBooth(e.target.value)} placeholder="مثلاً ۱۲"/></div><div><label>دسته‌بندی غرفه</label><select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></div></>}
    <button className="primary-btn" disabled={busy}><UserPlus size={17}/> ثبت ایمیل و اعطای دسترسی</button>
   </form>
-  <p className="vendor-note">ابتدا حساب ایمیل را در بخش Authentication سامانه Supabase ایجاد کنید. سپس همین ایمیل را اینجا ثبت کنید، نقش «غرفه‌دار» را انتخاب کنید و شماره و دسته‌بندی غرفه را تعیین و فعال کنید. دسترسی ورود غرفه‌دار فقط پس از فعال‌سازی مدیر برقرار می‌شود.</p>
+  <p className="vendor-note">ابتدا حساب ایمیل را در بخش Authentication سامانه Supabase ایجاد کنید. سپس همین ایمیل را اینجا ثبت و نقش مناسب، از جمله «مسئول آموزش»، را فعال کنید. مسئول آموزش از طریق همین فهرست دسترسی‌ها مدیریت می‌شود.</p>
   <div className="admin-vendor-list">{items.length===0?<div className="empty-state"><CheckCircle2/><strong>هنوز ایمیلی ثبت نشده است.</strong></div>:items.map(item=><div className="admin-vendor-row" key={item.email}><div className="staff-details"><strong dir="ltr">{item.email}</strong><small>{roleLabels[item.role]}{item.role==='vendor'?' · غرفه '+item.booth_number+' · '+item.category:''}</small><small>{item.is_active?'دسترسی فعال':'دسترسی غیرفعال'}</small></div><button type="button" className="refresh-btn" disabled={busy} onClick={()=>void toggle(item)}>{item.is_active?'غیرفعال‌سازی':'فعال‌سازی'}</button><button type="button" className="refresh-btn" disabled={busy} onClick={()=>void remove(item)} aria-label="حذف دسترسی"><Trash2 size={16}/></button></div>)}</div>
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
  </section>
