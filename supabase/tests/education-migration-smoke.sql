@@ -22,10 +22,10 @@ insert into public.education_courses(id,title,audience,status) values
  ('20000000-0000-4000-8000-000000000003','Everyone Course','all','published'),
  ('20000000-0000-4000-8000-000000000004','Draft Course','all','draft');
 
-insert into public.education_sessions(id,course_id,title,starts_at) values
- ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Doctor Session',now()),
- ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','Staff Session',now()),
- ('30000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','All Session',now());
+insert into public.education_sessions(id,course_id,title,starts_at,capacity) values
+ ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Doctor Session',now(),null),
+ ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','Staff Session',now(),null),
+ ('30000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','All Session',now(),1);
 
 insert into public.education_materials(id,course_id,title,material_type,resource_url,is_published) values
  ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Doctor Notes','document','private://doctor',true),
@@ -92,8 +92,9 @@ do $$ begin
   end;
 end $$;
 
-insert into public.education_enrollments(session_id,user_id)
-values('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+insert into public.education_enrollments(session_id,user_id) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
 reset role;
 
 -- Non-physician sees only non-physician + all published content.
@@ -138,6 +139,14 @@ do $$ declare n integer; begin
 end $$;
 insert into public.education_courses(title,audience,status)
 values('Manager Created Course','all','draft');
+do $ begin
+  begin
+    insert into public.education_enrollments(session_id,user_id)
+    values('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002');
+    raise exception 'Enrollment beyond session capacity unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end $;
 do $$ begin
   begin
     update public.employee_profiles
