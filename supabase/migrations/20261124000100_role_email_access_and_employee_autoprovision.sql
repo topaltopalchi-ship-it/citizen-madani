@@ -17,7 +17,7 @@ alter table public.role_email_access enable row level security;
 grant select, insert, update, delete on public.role_email_access to authenticated;
 drop policy if exists "Admins manage role email access" on public.role_email_access;
 create policy "Admins manage role email access" on public.role_email_access
-for all to authenticated using (public.is_citizen_admin()) with check (public.is_citizen_admin());
+for all to authenticated using (public.is_citizen_madani_admin()) with check (public.is_citizen_madani_admin());
 
 create or replace function public.sync_role_email_access()
 returns trigger language plpgsql security definer set search_path = ''
@@ -89,25 +89,24 @@ begin
 end;
 $function$;
 
-update public.employee_profiles set is_active=true where role='employee' and is_active=false;
+-- Intentionally do not bulk-activate inactive employee accounts.
 insert into public.role_email_access(email,role,is_active,booth_number,category)
 values('madanirefah@gmail.com','welfare_manager',true,null,'')
 on conflict(email) do update set role=excluded.role,is_active=true,booth_number=null,category='',updated_at=now();
 
 revoke all on function public.sync_role_email_access() from public, anon, authenticated;
 revoke all on function public.handle_new_citizen_user() from public, anon, authenticated;
-revoke all on function public.is_citizen_admin() from public, anon;
-grant execute on function public.is_citizen_admin() to authenticated;
+revoke all on function public.is_citizen_madani_admin() from public, anon;
+grant execute on function public.is_citizen_madani_admin() to authenticated;
 
-revoke all on function public.submit_welfare_manager_registration(text,text,text,text) from public, anon, authenticated;
-revoke all on function public.submit_welfare_manager_registration(text,text,text,text,text) from public, anon, authenticated;
 
 drop policy if exists "profile self or admin read" on public.employee_profiles;
 create policy "profile self admin or active employee read" on public.employee_profiles
 for select to authenticated
-using (id = (select auth.uid()) or public.is_citizen_admin() or (role = 'employee' and is_active = true));
+using (id = (select auth.uid()) or public.is_citizen_madani_admin() or (role = 'employee' and is_active = true));
 
 drop policy if exists "Vendors manage own products" on public.vendor_products;
+drop policy if exists "Active vendors manage own products" on public.vendor_products;
 create policy "Active vendors manage own products" on public.vendor_products
 for all to authenticated
 using (vendor_id = (select auth.uid()) and exists (select 1 from public.employee_profiles p where p.id=(select auth.uid()) and p.role='vendor' and p.is_active=true))

@@ -15,4 +15,4 @@ create policy "Vendors read own account review" on public.vendor_account_reviews
 for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists "Admins read vendor account reviews" on public.vendor_account_reviews;
 create policy "Admins read vendor account reviews" on public.vendor_account_reviews
-for select to authenticated using (public.is_citizen_admin());
+for select to authenticated using (public.is_citizen_madani_admin());

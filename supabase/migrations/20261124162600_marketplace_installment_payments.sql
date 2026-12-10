@@ -1,3 +1,19 @@
+-- marketplace_orders is required by the installment schema that follows.
+create table if not exists public.marketplace_orders (
+ id uuid primary key default gen_random_uuid(),
+ buyer_id uuid not null references auth.users(id) on delete cascade,
+ vendor_id uuid not null references auth.users(id) on delete cascade,
+ product_id uuid references public.vendor_products(id) on delete set null,
+ product_title text not null, quantity integer not null check(quantity between 1 and 999),
+ unit_price numeric(14,2), total_price numeric(14,2), buyer_name text not null,
+ buyer_phone text not null, delivery_method text not null default 'هماهنگی با غرفه‌دار',
+ delivery_note text not null default '',
+ status text not null default 'pending' check(status in('pending','accepted','rejected','preparing','ready','completed','cancelled')),
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+alter table public.marketplace_orders enable row level security;
+grant select,insert,update on public.marketplace_orders to authenticated;
+
 alter table public.vendor_products
   add column if not exists installment_enabled boolean not null default false,
   add column if not exists installment_count integer not null default 3,
@@ -51,22 +67,30 @@ alter table public.marketplace_installment_payments enable row level security;
 grant select, insert, update on public.marketplace_installments to authenticated;
 grant select, insert, update on public.marketplace_installment_payments to authenticated;
 
+drop policy if exists "Buyers view own installments" on public.marketplace_installments;
 create policy "Buyers view own installments" on public.marketplace_installments for select to authenticated
 using (exists(select 1 from public.marketplace_orders o where o.id=order_id and o.buyer_id=(select auth.uid())));
+drop policy if exists "Vendors view own order installments" on public.marketplace_installments;
 create policy "Vendors view own order installments" on public.marketplace_installments for select to authenticated
 using (exists(select 1 from public.marketplace_orders o where o.id=order_id and o.vendor_id=(select auth.uid())));
+drop policy if exists "Buyers create installments for own order" on public.marketplace_installments;
 create policy "Buyers create installments for own order" on public.marketplace_installments for insert to authenticated
 with check (exists(select 1 from public.marketplace_orders o where o.id=order_id and o.buyer_id=(select auth.uid()) and o.payment_mode='installment' and o.installment_count >= installment_number));
+drop policy if exists "Vendors update own order installments" on public.marketplace_installments;
 create policy "Vendors update own order installments" on public.marketplace_installments for update to authenticated
 using (exists(select 1 from public.marketplace_orders o where o.id=order_id and o.vendor_id=(select auth.uid())))
 with check (exists(select 1 from public.marketplace_orders o where o.id=order_id and o.vendor_id=(select auth.uid())));
 
+drop policy if exists "Buyers view own installment payments" on public.marketplace_installment_payments;
 create policy "Buyers view own installment payments" on public.marketplace_installment_payments for select to authenticated
 using (buyer_id=(select auth.uid()));
+drop policy if exists "Vendors view own installment payments" on public.marketplace_installment_payments;
 create policy "Vendors view own installment payments" on public.marketplace_installment_payments for select to authenticated
 using (exists(select 1 from public.marketplace_installments i join public.marketplace_orders o on o.id=i.order_id where i.id=installment_id and o.vendor_id=(select auth.uid())));
+drop policy if exists "Buyers submit own installment receipts" on public.marketplace_installment_payments;
 create policy "Buyers submit own installment receipts" on public.marketplace_installment_payments for insert to authenticated
 with check (buyer_id=(select auth.uid()) and exists(select 1 from public.marketplace_installments i join public.marketplace_orders o on o.id=i.order_id where i.id=installment_id and o.buyer_id=(select auth.uid()) and i.status in ('unpaid','rejected')));
+drop policy if exists "Vendors review own installment payments" on public.marketplace_installment_payments;
 create policy "Vendors review own installment payments" on public.marketplace_installment_payments for update to authenticated
 using (exists(select 1 from public.marketplace_installments i join public.marketplace_orders o on o.id=i.order_id where i.id=installment_id and o.vendor_id=(select auth.uid())))
 with check (exists(select 1 from public.marketplace_installments i join public.marketplace_orders o on o.id=i.order_id where i.id=installment_id and o.vendor_id=(select auth.uid())));
@@ -75,7 +99,9 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('marketplace-payment-receipts','marketplace-payment-receipts',false,10485760,array['image/jpeg','image/png','image/webp'])
 on conflict(id) do update set public=false,file_size_limit=10485760,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
 
+drop policy if exists "Buyers upload own marketplace payment receipts" on storage.objects;
 create policy "Buyers upload own marketplace payment receipts" on storage.objects for insert to authenticated
 with check (bucket_id='marketplace-payment-receipts' and exists(select 1 from public.marketplace_installment_payments p where p.id::text=(storage.foldername(name))[1] and p.buyer_id=(select auth.uid())));
+drop policy if exists "Buyers and vendors read marketplace payment receipts" on storage.objects;
 create policy "Buyers and vendors read marketplace payment receipts" on storage.objects for select to authenticated
 using (bucket_id='marketplace-payment-receipts' and exists(select 1 from public.marketplace_installment_payments p join public.marketplace_installments i on i.id=p.installment_id join public.marketplace_orders o on o.id=i.order_id where p.id::text=(storage.foldername(name))[1] and (p.buyer_id=(select auth.uid()) or o.vendor_id=(select auth.uid()))));
