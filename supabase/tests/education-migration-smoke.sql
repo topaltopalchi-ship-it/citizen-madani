@@ -71,7 +71,7 @@ do $$ declare n integer; begin
   where session_id='30000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'Employee unexpectedly updated attendance'; end if;
-end $;
+end $$;
 
 -- Staff may read eligible recording metadata, but cannot create or mutate recordings.
 do $$ declare n integer; begin
