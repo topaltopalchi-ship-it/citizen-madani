@@ -73,6 +73,8 @@ do $$ declare n integer; begin
   if n <> 0 then raise exception 'Employee unexpectedly updated attendance'; end if;
 end $$;
 
+reset role;
+
 -- Only the signed-webhook service role may invoke the attendance processor.
 do $$ begin
   if has_function_privilege('authenticated',
