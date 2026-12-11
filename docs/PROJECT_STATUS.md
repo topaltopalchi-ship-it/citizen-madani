@@ -84,3 +84,12 @@
 - محیط مقصد: نام و Project ref دقیق.
 - ایمنی: آیا داده یا ساختار تغییر کرده است؟
 - اقدام کاربر: فقط اگر واقعاً لازم است.
+
+
+## ۸) یافته جدید در بررسی وابستگی‌های schema (۱۱ دسامبر ۲۰۲۶)
+
+- پروژه `madani-dev` دوباره تأیید شد: سالم، بدون جدول public و بدون Migration ثبت‌شده.
+- فهرست کامل ۳۲ فایل Migration شاخه کاری بررسی شد. در این زنجیره، تعریف پایه `public.employee_profiles`، `public.vendor_profiles` و تابع `public.is_citizen_admin()` پیدا نشد؛ با این حال چند Migration قدیمی و Migration آموزش به این موارد وابسته‌اند.
+- فایل `20261124000100_role_email_access_and_employee_autoprovision.sql` فقط schema نیست: علاوه بر triggerها و توابع، شامل UPDATE روی `employee_profiles` و INSERT/UPSERT یک ایمیل نقش‌دار ثابت است. اجرای مستقیم آن روی محیط توسعه خالی مجاز نیست.
+- بنابراین ساخت یک baseline حداقلی و قابل‌اعتماد فقط از روی Migrationهای موجود ممکن نیست؛ باید تعریف schema فعلی Production به‌صورت read-only بررسی و سپس نسخه schema-only پاک و مستقل طراحی شود. هیچ ردیف داده‌ای نباید خوانده یا منتقل شود.
+- در اتصال فعلی، فقط `madani-dev` نمایش داده می‌شود و Production با ref `gpahbmkjxlbwcfdavsns` قابل انتخاب نیست. قدم لازم: اتصال مجاز Supabase برای سرور اصلی را نیز اضافه کنید و اتصال `madani-dev` را نگه دارید. پس از آن فقط ساختار/تعریف‌ها بررسی می‌شوند؛ هیچ تغییر یا Migration روی Production اجرا نخواهد شد.
