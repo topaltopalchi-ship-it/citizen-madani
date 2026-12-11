@@ -45,7 +45,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const load=useCallback(async()=>{
   if(!supabase){setError('اتصال پایگاه داده تنظیم نشده است.');setLoading(false);return}
   setLoading(true);setError('')
-  const [cr,sr,mr,me,staffResult,enrollmentResult,managerEnrollments]=await Promise.all([
+  const [cr,sr,mr,me,staffResult,enrollmentResult,summaryResult,managerEnrollments]=await Promise.all([
    supabase.from('education_courses').select('*').order('created_at',{ascending:false}),
    supabase.from('education_sessions').select('*').order('starts_at',{ascending:true}),
    supabase.from('education_materials').select('*').order('created_at',{ascending:false}),
@@ -54,9 +54,10 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     ? supabase.from('employee_profiles').select('id,display_name,department,job_title,education_audience').eq('role','employee').eq('is_active',true).order('display_name')
     : Promise.resolve({data:[],error:null}),
    supabase.from('education_enrollments').select('session_id,status').eq('user_id',userId),
+   supabase.rpc('education_session_enrollment_summary'),
    canManage ? supabase.from('education_enrollments').select('session_id,user_id').eq('status','enrolled') : Promise.resolve({data:[],error:null})
   ])
-  const failure=cr.error||sr.error||mr.error||me.error||staffResult.error||enrollmentResult.error||managerEnrollments.error
+  const failure=cr.error||sr.error||mr.error||me.error||staffResult.error||enrollmentResult.error||summaryResult.error||managerEnrollments.error
   if(failure){setError('ساختار آموزش یا اطلاعات گروه کارکنان هنوز روی پایگاه داده فعال نشده است: '+failure.message);setLoading(false);return}
   const list=(cr.data||[]) as Course[]
   setCourses(list);setSessions((sr.data||[]) as SessionItem[]);setMaterials((mr.data||[]) as Material[])
@@ -65,16 +66,17 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   setEnrolledSessions((enrollmentResult.data||[]).filter(item=>item.status==='enrolled').map(item=>item.session_id))
   setCancelledSessions((enrollmentResult.data||[]).filter(item=>item.status==='cancelled').map(item=>item.session_id))
   const counts:Record<string,number>={}
-  const grouped:Record<string,string[]>={}
-  for(const item of managerEnrollments.data||[]){counts[item.session_id]=(counts[item.session_id]||0)+1;(grouped[item.session_id]||= []).push(item.user_id)}
+  for(const item of summaryResult.data||[])counts[item.session_id]=Number(item.enrolled_count)
   setEnrollmentCounts(counts)
+  const grouped:Record<string,string[]>={}
+  for(const item of managerEnrollments.data||[])(grouped[item.session_id]||= []).push(item.user_id)
   if(canManage&&Object.keys(grouped).length){
    const profiles=await supabase.from('employee_profiles').select('id,display_name').in('id',[...new Set(Object.values(grouped).flat())])
    if(!profiles.error){const names=Object.fromEntries((profiles.data||[]).map(p=>[p.id,p.display_name]));setParticipantNames(Object.fromEntries(Object.entries(grouped).map(([id,users])=>[id,users.map(uid=>names[uid]||'کاربر سامانه')])))}
   }else{setParticipantNames({})}
   if(selected&&!list.some(c=>c.id===selected))setSelected(null)
   setLoading(false)
- },[selected,userId,canAssignAudience])
+ },[selected,userId,canAssignAudience,canManage])
  useEffect(()=>{void load()},[load])
 
  const createCourse=async(e:FormEvent)=>{
@@ -164,7 +166,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category}</p></div><button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div>
    {active.description&&<p>{active.description}</p>}
    <h3 style={{marginTop:18}}>جلسات و کلاس‌ها</h3>
-   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · {s.capacity===null?'ظرفیت نامحدود':`ظرفیت: ${s.capacity.toLocaleString('fa-IR')} نفر`}{canManage?` · ثبت‌نام‌شده: ${(enrollmentCounts[s.id]||0).toLocaleString('fa-IR')} · باقی‌مانده: ${s.capacity===null?'نامحدود':Math.max(0,s.capacity-(enrollmentCounts[s.id]||0)).toLocaleString('fa-IR')}`:''}</p>{canManage&&<p className="demo-note">شرکت‌کنندگان: {(participantNames[s.id]||[]).join('، ')||'هنوز ثبت‌نامی وجود ندارد'}</p>}{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<><button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>{!canManage&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelEnrollment(s.id)}>لغو ثبت‌نام</button>}</>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>{cancelledSessions.includes(s.id)?'ثبت‌نام مجدد':'ثبت‌نام'}</button>}</article>)}
+   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · {s.capacity===null?'ظرفیت نامحدود':`ظرفیت: ${s.capacity.toLocaleString('fa-IR')} نفر`}` · ثبت‌نام‌شده: ${(enrollmentCounts[s.id]||0).toLocaleString('fa-IR')} · باقی‌مانده: ${s.capacity===null?'نامحدود':Math.max(0,s.capacity-(enrollmentCounts[s.id]||0)).toLocaleString('fa-IR')}`</p>{canManage&&<p className="demo-note">شرکت‌کنندگان: {(participantNames[s.id]||[]).join('، ')||'هنوز ثبت‌نامی وجود ندارد'}</p>}{s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<><button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>{!canManage&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelEnrollment(s.id)}>لغو ثبت‌نام</button>}</>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>{cancelledSessions.includes(s.id)?'ثبت‌نام مجدد':'ثبت‌نام'}</button>}</article>)}
    {canManage&&<form onSubmit={createSession} className="admin-vendor-pending" style={{marginTop:16}}>
     <div className="admin-vendor-heading"><CalendarClock/><div><h4>زمان‌بندی جلسه جدید</h4><p>پیوند اتاق ویدئوکنفرانس را پس از آماده‌سازی سرویس وارد کنید.</p></div></div>
     <div className="admin-vendor-fields">
