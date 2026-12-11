@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Users, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LiveClassRoom from './LiveClassRoom'
+import { createQrMatrix } from './lib/qrCode'
 
 type Audience = 'physicians' | 'non_physicians' | 'all'
 type Course = { id:string; title:string; description:string; audience:Audience; category:string; status:'draft'|'published'|'archived'; created_at:string }
@@ -16,6 +17,17 @@ type CertificateView = { id:string; verification_token:string; user_id:string; s
 type RecordingView = { id:string; session_id:string; storage_path:string; status:string; archived_at:string|null; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
 const staffAudienceLabel = (v:StaffAudience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'تعیین‌نشده'
+
+
+function CertificateQr({value}:{value:string}) {
+ const matrix=createQrMatrix(value)
+ const quietZone=4
+ const size=matrix.length+quietZone*2
+ return <svg role="img" aria-label="کد QR اعتبارسنجی گواهی" viewBox={`0 0 ${size} ${size}`} width="180" height="180" shapeRendering="crispEdges" style={{display:'block',background:'#fff',padding:8,borderRadius:8,maxWidth:'100%'}}>
+  <rect width={size} height={size} fill="#fff"/>
+  {matrix.map((row,y)=>row.map((dark,x)=>dark?<rect key={`${x}-${y}`} x={x+quietZone} y={y+quietZone} width="1" height="1" fill="#111"/>:null))}
+ </svg>
+}
 
 export default function EducationCenter({userId,audience,canManage,canAssignAudience}:Props) {
  const [courses,setCourses]=useState<Course[]>([])
@@ -352,7 +364,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     <p className="demo-note">برای جلسه تکمیل‌شده، معیار حضور را تعیین کنید. پیش‌فرض ۸۰٪ است؛ فقط حضور ثبت‌شده در سرور ملاک خواهد بود.</p>
     {sessions.filter(x=>x.status==='completed').map(x=><div className="admin-vendor-row" key={x.id}><strong>{x.title}</strong><button type="button" className="small-outline" disabled={adminLoading} onClick={()=>void issueCertificates(x.id)}>صدور گواهی</button></div>)}
     <h4 style={{marginTop:14}}>گواهی‌های صادرشده</h4>
-    {certificateRows.map(c=><article className="announcement-row" key={c.id}><div style={{flex:1}}><strong>{c.participant_name} · {c.course_title}</strong><p>{c.session_title} · {new Date(c.issued_at).toLocaleDateString('fa-IR')}</p><small>{c.revoked_at?'باطل‌شده':'معتبر'} · کد: {c.verification_token}</small><div><a href={'https://quickchart.io/qr?size=180&text='+encodeURIComponent(window.location.origin+'/?certificate='+c.verification_token)} target="_blank" rel="noreferrer">نمایش QR اعتبارسنجی</a></div></div>{!c.revoked_at&&<button type="button" className="small-outline" onClick={()=>void revokeCertificate(c.id)}>ابطال</button>}</article>)}
+    {certificateRows.map(c=><article className="announcement-row" key={c.id}><div style={{flex:1}}><strong>{c.participant_name} · {c.course_title}</strong><p>{c.session_title} · {new Date(c.issued_at).toLocaleDateString('fa-IR')}</p><small>{c.revoked_at?'باطل‌شده':'معتبر'} · کد: {c.verification_token}</small><div style={{marginTop:8}}><CertificateQr value={window.location.origin+'/?certificate='+c.verification_token}/><small>این QR در همین دستگاه تولید می‌شود و کد اعتبارسنجی به سرویس بیرونی ارسال نمی‌شود.</small></div></div>{!c.revoked_at&&<button type="button" className="small-outline" onClick={()=>void revokeCertificate(c.id)}>ابطال</button>}</article>)}
     <div className="admin-vendor-pending" style={{marginTop:12}}><h4>اعتبارسنجی گواهی</h4><div className="admin-vendor-fields"><div className="classified-form-wide"><label>کد اعتبارسنجی</label><input dir="ltr" value={certificateToken} onChange={e=>{setCertificateToken(e.target.value);setCertificateVerification(null)}} placeholder="UUID گواهی"/></div></div><button type="button" className="primary-btn" onClick={()=>void verifyCertificate()}>بررسی اعتبار گواهی</button>{certificateVerification&&<p className="demo-note">{certificateVerification.is_valid?'گواهی معتبر است':'گواهی نامعتبر یا باطل شده است'} {certificateVerification.participant_name&&' · '+certificateVerification.participant_name+' · '+certificateVerification.course_title+' · '+certificateVerification.session_title}</p>}</div>
    </div>}
    {adminTab==='recordings'&&<div style={{marginTop:14}}><h4>آرشیو ضبط‌ها</h4>{recordingRows.length===0?<p className="demo-note">ضبطی ثبت نشده است.</p>:recordingRows.map(r=><article className="announcement-row" key={r.id}><div style={{flex:1}}><strong>{r.course_title} · {r.session_title}</strong><p>وضعیت: {r.status} · شروع: {new Date(r.started_at).toLocaleString('fa-IR')}</p>{r.error_message&&<small>{r.error_message}</small>}<small>{r.archived_at?'آرشیو مدیریتی':'در دسترس بر اساس سطح دسترسی'}</small></div><div style={{display:'flex',gap:6}}>{r.status==='completed'&&<button type="button" className="small-outline" onClick={()=>void openRecording(r.storage_path)}>پخش امن ضبط</button>}{!r.archived_at&&<button type="button" className="small-outline" onClick={()=>void archiveRecording(r.id)}>آرشیو ضبط</button>}</div></article>)}</div>}
