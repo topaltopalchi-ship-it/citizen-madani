@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: profile, error: profileError } = await supabase
       .from("employee_profiles")
-      .select("role,is_active")
+      .select("role,is_active,display_name")
       .eq("id", user.id)
       .maybeSingle();
     if (profileError) return reply({ error: "بررسی دسترسی کاربر انجام نشد." }, 500);
@@ -105,8 +105,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const roomName = `cm-education-${session.id}`;
+    const participantName = typeof profile.display_name === "string" && profile.display_name.trim()
+      ? profile.display_name.trim().slice(0, 80)
+      : (user.email?.split("@")[0] || "کاربر");
     const accessToken = new AccessToken(livekitApiKey, livekitApiSecret, {
       identity: user.id,
+      name: participantName,
       ttl: 600,
     });
     accessToken.addGrant({
