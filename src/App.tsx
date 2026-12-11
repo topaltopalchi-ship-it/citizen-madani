@@ -8,7 +8,7 @@ import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
 import EmpathyCenter from './EmpathyCenter'
 import WelfareContentManager from './WelfareContentManager'
-import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
+import { supabase, specialPanelSupabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, Building2, CalendarDays, CheckCircle2, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
@@ -476,7 +476,9 @@ export default function App() {
     setBusy(false)
   }
 
-  const openSpecialPanels = (audience:'vendor'|'welfare_manager'|'hospital_president'='vendor') => {
+  const openSpecialPanels = async (audience:'vendor'|'welfare_manager'|'hospital_president'='vendor') => {
+    // پنل اختصاصی نشست مستقل دارد؛ هر بار ورود، ایمیل و رمز عبور دوباره درخواست می‌شود.
+    if (specialPanelSupabase) await specialPanelSupabase.auth.signOut()
     setSpecialPanelAudience(audience)
     setSpecialPanelsOpen(true)
   }
@@ -491,7 +493,7 @@ export default function App() {
     [person.display_name, person.department || '', person.job_title || ''].join(' ').toLowerCase().includes(query.toLowerCase())
   ), [colleagues, query])
 
-  if (specialPanelsOpen || profile?.role === 'welfare_manager' || profile?.role === 'hospital_president') return <VendorApp initialAudience={specialPanelsOpen ? specialPanelAudience : profile?.role === 'hospital_president' ? 'hospital_president' : 'welfare_manager'} onExit={() => { setSpecialPanelsOpen(false); setPage('خانه') }} />
+  if (specialPanelsOpen) return <VendorApp initialAudience={specialPanelAudience} onExit={() => { if (specialPanelSupabase) void specialPanelSupabase.auth.signOut(); setSpecialPanelsOpen(false); setPage('خانه') }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
@@ -590,7 +592,7 @@ export default function App() {
         </>}
 
 
-        {page === 'پنل‌های اختصاصی' && <section className="panel" dir="rtl"><div className="panel-title"><div><h2>مرکز پنل‌های اختصاصی</h2><p>همه کاربران از درگاه ورود کارکنان وارد می‌شوند؛ با انتخاب پنل اختصاصی، همان حساب و نشست فعال برای دسترسی به پنل استفاده می‌شود و نیازی به ورود مجدد نیست.</p></div><Users size={30}/></div><section className="quick-grid"><Quick emoji="🏪" icon={Store} title="پنل غرفه‌داران" text="مدیریت غرفه، محصولات و سفارش‌ها" onClick={() => void openSpecialPanels('vendor')}/><Quick emoji="🏥" icon={Building2} title="ریاست بیمارستان" text="دسترسی اختصاصی ریاست بیمارستان" onClick={() => void openSpecialPanels('hospital_president')}/><Quick emoji="☕" icon={Coffee} title="مدیریت امور رفاهی" text="مدیریت قراردادها و خدمات رفاهی" onClick={() => void openSpecialPanels('welfare_manager')}/><Quick emoji="📚" icon={BookOpen} title="امور آموزش" text="دوره‌ها و برنامه‌های آموزشی پزشکان و کارکنان" onClick={() => {setLearningAudience(null);setPage('آموزش')}}/>{isAdmin&&<Quick emoji="⚙️" icon={ShieldCheck} title="مدیریت سامانه" text="مدیریت کاربران و دسترسی‌های ویژه" onClick={() => setPage('مدیریت')}/>}</section></section>}
+        {page === 'پنل‌های اختصاصی' && <section className="panel" dir="rtl"><div className="panel-title"><div><h2>مرکز پنل‌های اختصاصی</h2><p>ابتدا وارد شهروند مدنی شوید؛ سپس برای ورود به پنل اختصاصی، جیمیل و رمز عبور همان پنل را دوباره وارد کنید.</p></div><Users size={30}/></div><section className="quick-grid"><Quick emoji="🏪" icon={Store} title="پنل غرفه‌داران" text="مدیریت غرفه، محصولات و سفارش‌ها" onClick={() => void openSpecialPanels('vendor')}/><Quick emoji="🏥" icon={Building2} title="ریاست بیمارستان" text="دسترسی اختصاصی ریاست بیمارستان" onClick={() => void openSpecialPanels('hospital_president')}/><Quick emoji="☕" icon={Coffee} title="مدیریت امور رفاهی" text="مدیریت قراردادها و خدمات رفاهی" onClick={() => void openSpecialPanels('welfare_manager')}/><Quick emoji="📚" icon={BookOpen} title="امور آموزش" text="دوره‌ها و برنامه‌های آموزشی پزشکان و کارکنان" onClick={() => {setLearningAudience(null);setPage('آموزش')}}/>{isAdmin&&<Quick emoji="⚙️" icon={ShieldCheck} title="مدیریت سامانه" text="مدیریت کاربران و دسترسی‌های ویژه" onClick={() => setPage('مدیریت')}/>}</section></section>}
 
         {page === 'آموزش' && <section className="panel" dir="rtl">
           <div className="panel-title"><div><h2>{learningAudience ? 'آموزش '+learningAudience : 'مرکز آموزش شهروند مدنی'}</h2><p>{learningAudience ? 'مسیر آموزشی ویژه '+learningAudience : 'لطفاً گروه آموزشی خود را انتخاب کنید'}</p></div><BookOpen size={30}/></div>

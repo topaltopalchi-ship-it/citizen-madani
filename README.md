@@ -38,3 +38,7 @@
 - حساب‌های Auth یا پروفایل‌های موجود را برای رفع خطا حذف یا دوباره ایجاد نکنید.
 - پیش از انتشار، `npm run build` و آزمایش ورود مدیر، ثبت‌نام کارمند، تکمیل پروفایل، تأیید مدیر و بازیابی رمز را انجام دهید.
 - هشدارهای Security Advisor درباره توابع SECURITY DEFINER و محافظت رمزهای افشاشده باید جداگانه بازبینی شوند؛ این شاخه بدون بازبینی کامل سیاست‌ها مجوزهای دیتابیس را تغییر نمی‌دهد.
+
+## Cloudflare deployment
+
+Production deployment is configured to build from `fix/restore-two-step-special-panel-login-2026-12-10`.

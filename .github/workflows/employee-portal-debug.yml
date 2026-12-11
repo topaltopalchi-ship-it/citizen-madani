@@ -4,6 +4,7 @@ on:
     branches:
       - fix/unified-employee-login-vendor-session-2026-12-10
       - remove-employee-complaints-ui-2026-12-10
+      - fix/restore-two-step-special-panel-login-2026-12-10
     paths:
       - 'src/**'
       - 'public/**'
