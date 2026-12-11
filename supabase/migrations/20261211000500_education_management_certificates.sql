@@ -200,6 +200,6 @@ using (
     where r.storage_path = name
       and r.status = 'completed'
       and r.archived_at is null
-      and public.education_is_enrolled_in_session(s.id)
+      and (public.education_is_manager() or public.education_is_enrolled_in_session(s.id))
   )
 );
