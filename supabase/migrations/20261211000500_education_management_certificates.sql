@@ -70,8 +70,6 @@ begin
   with eligible as (
     select a.user_id
     from public.education_attendance a
-    join public.education_enrollments e
-      on e.session_id = a.session_id and e.user_id = a.user_id and e.status = 'enrolled'
     join public.employee_profiles p on p.id = a.user_id and p.is_active = true
     where a.session_id = p_session_id
       and a.duration_seconds::numeric >=
