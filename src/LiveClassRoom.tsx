@@ -39,8 +39,8 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   const [media, setMedia] = useState<MediaItem[]>([])
   const [connecting, setConnecting] = useState(false)
   const [connected, setConnected] = useState(false)
-  const [cameraOn, setCameraOn] = useState(true)
-  const [micOn, setMicOn] = useState(true)
+  const [cameraOn, setCameraOn] = useState(false)
+  const [micOn, setMicOn] = useState(false)
   const [error, setError] = useState('')
   const [participants, setParticipants] = useState(0)
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false)
@@ -48,6 +48,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   const [recordingId, setRecordingId] = useState<string | null>(null)
   const [recordingStatus, setRecordingStatus] = useState('idle')
   const [recordingBusy, setRecordingBusy] = useState(false)
+  const [recordingNoticeConfirmed, setRecordingNoticeConfirmed] = useState(false)
   const recordingStatusSnapshot = useRef('')
 
   const loadRecordings = useCallback(async () => {
@@ -137,7 +138,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
     setConnecting(true)
     setError('')
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('مرورگر یا برنامه فعلی به دوربین و میکروفون دسترسی ندارد.')
       const { data, error: tokenError } = await supabase.functions.invoke('education-room-token', { body: { session_id: sessionId } })
       if (tokenError) throw new Error(tokenError.message || 'دریافت مجوز ورود به کلاس ناموفق بود.')
       if (!data?.server_url || !data?.participant_token) throw new Error(data?.error || 'اطلاعات اتصال کلاس کامل نیست.')
@@ -157,15 +157,29 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
         setMedia([])
         setParticipants(0)
         setAudioPlaybackBlocked(false)
+        setCameraOn(false)
+        setMicOn(false)
       })
       await activeRoom.connect(data.server_url, data.participant_token)
-      await activeRoom.localParticipant.setCameraEnabled(true)
-      await activeRoom.localParticipant.setMicrophoneEnabled(true)
       setRoom(activeRoom)
       setConnected(true)
       setAudioPlaybackBlocked(!activeRoom.canPlaybackAudio)
-      setCameraOn(true)
-      setMicOn(true)
+      const mediaIssues: string[] = []
+      try {
+        await activeRoom.localParticipant.setCameraEnabled(true)
+        setCameraOn(true)
+      } catch {
+        setCameraOn(false)
+        mediaIssues.push('دسترسی دوربین برقرار نشد؛ می‌توانید بدون تصویر در کلاس بمانید یا مجوز دوربین را بررسی کنید.')
+      }
+      try {
+        await activeRoom.localParticipant.setMicrophoneEnabled(true)
+        setMicOn(true)
+      } catch {
+        setMicOn(false)
+        mediaIssues.push('دسترسی میکروفون برقرار نشد؛ می‌توانید کلاس را بشنوید و بعداً دوباره تلاش کنید.')
+      }
+      if (mediaIssues.length) setError(mediaIssues.join(' '))
       syncMedia(activeRoom)
       await loadRecordings()
     } catch (cause) {
@@ -211,6 +225,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       if (data?.error) throw new Error(data.error)
       setRecordingId(data?.recording_id || recordingId)
       setRecordingStatus(data?.status || (action === 'start' ? 'active' : 'stopping'))
+      if (action === 'start') setRecordingNoticeConfirmed(false)
       await loadRecordings()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'کنترل ضبط با خطا روبه‌رو شد.')
@@ -250,13 +265,14 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       {recordingStatus === 'stopping' && <div className="recording-status-note">درخواست توقف ضبط ثبت شده؛ در حال نهایی‌سازی فایل…</div>}
       {canManage && recordingEnabled && <div className="recording-admin-controls">
         <p>پیش از شروع ضبط، شرکت‌کنندگان را از ثبت تصویر و صدا مطلع کنید.</p>
+        {!['active', 'starting', 'stopping'].includes(recordingStatus) && <label className="recording-consent-confirmation" style={{display:'flex',gap:8,alignItems:'center',margin:'10px 0'}}><input type="checkbox" checked={recordingNoticeConfirmed} onChange={event=>setRecordingNoticeConfirmed(event.target.checked)}/> به همه شرکت‌کنندگان اطلاع داده‌ام که جلسه ضبط خواهد شد.</label>}
         {recordingStatus === 'active'
           ? <button type="button" className="recording-stop-btn" disabled={recordingBusy || !recordingId} onClick={() => void controlRecording('stop')}><Square size={15}/>{recordingBusy ? 'در حال ارسال…' : 'توقف ضبط'}</button>
           : recordingStatus === 'starting'
             ? <button type="button" className="recording-stop-btn" disabled><Square size={15}/>در حال آماده‌سازی…</button>
             : recordingStatus === 'stopping'
             ? <button type="button" className="small-outline" disabled>در حال نهایی‌سازی</button>
-            : <button type="button" className="recording-start-btn" disabled={recordingBusy} onClick={() => void controlRecording('start')}><Play size={15}/>{recordingBusy ? 'در حال شروع…' : 'شروع ضبط جلسه'}</button>}
+            : <button type="button" className="recording-start-btn" disabled={recordingBusy || !recordingNoticeConfirmed} onClick={() => void controlRecording('start')}><Play size={15}/>{recordingBusy ? 'در حال شروع…' : 'شروع ضبط جلسه'}</button>}
       </div>}
       <div className="live-room-grid">
         {media.filter(item => item.track.kind === Track.Kind.Video).map(item => <VideoTile key={item.id} item={item}/>)}
