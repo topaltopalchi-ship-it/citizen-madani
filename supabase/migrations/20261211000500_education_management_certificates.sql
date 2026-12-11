@@ -142,7 +142,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $education_enrollment$
   select exists (
     select 1
     from public.education_enrollments e
@@ -152,7 +152,7 @@ as $
       and e.status = 'enrolled'
       and public.education_can_access_course(s.course_id)
   );
-$;
+$education_enrollment$;
 
 revoke all on function public.education_is_enrolled_in_session(uuid) from public, anon;
 grant execute on function public.education_is_enrolled_in_session(uuid) to authenticated;
