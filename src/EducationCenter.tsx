@@ -11,6 +11,9 @@ type Material = { id:string; course_id:string; title:string; material_type:'vide
 type StaffAudience = 'unassigned'|'physicians'|'non_physicians'
 type StaffItem = { id:string; display_name:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
 type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean; canAssignAudience:boolean }
+type AttendanceReportRow = { session_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
+type CertificateView = { id:string; verification_token:string; user_id:string; session_id:string; issued_at:string; revoked_at:string|null; participant_name:string; session_title:string; course_title:string }
+type RecordingView = { id:string; session_id:string; storage_path:string; status:string; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
 const staffAudienceLabel = (v:StaffAudience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'تعیین‌نشده'
 
@@ -41,6 +44,13 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const [materialTitle,setMaterialTitle]=useState('')
  const [materialUrl,setMaterialUrl]=useState('')
  const [materialType,setMaterialType]=useState<'video'|'document'|'link'>('document')
+ const [adminTab,setAdminTab]=useState<'reports'|'certificates'|'recordings'|null>(null)
+ const [reportRows,setReportRows]=useState<AttendanceReportRow[]>([])
+ const [certificateRows,setCertificateRows]=useState<CertificateView[]>([])
+ const [recordingRows,setRecordingRows]=useState<RecordingView[]>([])
+ const [certificateToken,setCertificateToken]=useState('')
+ const [certificateVerification,setCertificateVerification]=useState<{is_valid:boolean;participant_name:string;course_title:string;session_title:string;issued_at:string}|null>(null)
+ const [adminLoading,setAdminLoading]=useState(false)
 
  const load=useCallback(async()=>{
   if(!supabase){setError('اتصال پایگاه داده تنظیم نشده است.');setLoading(false);return}
@@ -117,6 +127,151 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   setBusy(false)
  }
 
+ const updateCourse=async(course:Course)=>{
+  if(!supabase||!canManage)return
+  const nextTitle=window.prompt('عنوان دوره',course.title);if(nextTitle===null)return
+  if(nextTitle.trim().length<3){setError('عنوان دوره باید حداقل ۳ نویسه باشد.');return}
+  const nextDescription=window.prompt('توضیحات دوره',course.description||'');if(nextDescription===null)return
+  const nextAudience=window.prompt('مخاطب: physicians / non_physicians / all',course.audience);if(nextAudience===null)return
+  if(!['physicians','non_physicians','all'].includes(nextAudience)){setError('گروه مخاطب نامعتبر است.');return}
+  setBusy(true);setError('')
+  const {data,error}=await supabase.from('education_courses').update({title:nextTitle.trim(),description:nextDescription.trim(),audience:nextAudience}).eq('id',course.id).select('*').single()
+  if(error)setError('ویرایش دوره انجام نشد: '+error.message)
+  else{setCourses(old=>old.map(item=>item.id===course.id?data as Course:item));setNotice('مشخصات دوره به‌روزرسانی شد.')}
+  setBusy(false)
+ }
+ const archiveCourse=async(course:Course)=>{
+  if(!supabase||!canManage||!window.confirm('دوره آرشیو شود؟ سوابق ثبت‌نام و حضور حذف نخواهند شد.'))return
+  setBusy(true);const {error}=await supabase.from('education_courses').update({status:'archived'}).eq('id',course.id)
+  if(error)setError('آرشیو دوره انجام نشد: '+error.message)
+  else{setCourses(old=>old.map(item=>item.id===course.id?{...item,status:'archived'}:item));setNotice('دوره بدون حذف سوابق آرشیو شد.')}
+  setBusy(false)
+ }
+ const editSession=async(session:SessionItem)=>{
+  if(!supabase||!canManage)return
+  const nextTitle=window.prompt('عنوان جلسه',session.title);if(nextTitle===null)return
+  const nextStart=window.prompt('زمان شروع (ISO یا تاریخ قابل‌خواندن)',new Date(session.starts_at).toISOString());if(nextStart===null)return
+  const parsed=new Date(nextStart);if(Number.isNaN(parsed.getTime())){setError('تاریخ جلسه معتبر نیست.');return}
+  setBusy(true);const {data,error}=await supabase.from('education_sessions').update({title:nextTitle.trim(),starts_at:parsed.toISOString()}).eq('id',session.id).select('*').single()
+  if(error)setError('ویرایش جلسه انجام نشد: '+error.message)
+  else{setSessions(old=>old.map(item=>item.id===session.id?data as SessionItem:item));setNotice('جلسه به‌روزرسانی شد.')}
+  setBusy(false)
+ }
+ const cancelSession=async(session:SessionItem)=>{
+  if(!supabase||!canManage||!window.confirm('جلسه لغو شود؟ سوابق آن حفظ می‌شود.'))return
+  setBusy(true);const {error}=await supabase.from('education_sessions').update({status:'cancelled'}).eq('id',session.id)
+  if(error)setError('لغو جلسه انجام نشد: '+error.message)
+  else{setSessions(old=>old.map(item=>item.id===session.id?{...item,status:'cancelled'}:item));setNotice('جلسه لغو شد؛ سوابق حفظ شده‌اند.')}
+  setBusy(false)
+ }
+ const editMaterial=async(material:Material)=>{
+  if(!supabase||!canManage)return
+  const nextTitle=window.prompt('عنوان منبع',material.title);if(nextTitle===null)return
+  const nextUrl=window.prompt('آدرس منبع',material.resource_url);if(nextUrl===null)return
+  try{const u=new URL(nextUrl.trim());if(!['https:','http:'].includes(u.protocol))throw new Error()}catch{setError('آدرس منبع معتبر نیست.');return}
+  setBusy(true);const {data,error}=await supabase.from('education_materials').update({title:nextTitle.trim(),resource_url:nextUrl.trim()}).eq('id',(material as Material & {id:string}).id).select('*').single()
+  if(error)setError('ویرایش منبع انجام نشد: '+error.message)
+  else{setMaterials(old=>old.map(item=>(item as Material & {id:string}).id===data.id?data as Material:item));setNotice('منبع آموزشی ویرایش شد.')}
+  setBusy(false)
+ }
+ const toggleMaterialPublication=async(material:Material & {id:string})=>{
+  if(!supabase||!canManage)return
+  setBusy(true);const {error}=await supabase.from('education_materials').update({is_published:!material.is_published}).eq('id',material.id)
+  if(error)setError('تغییر وضعیت انتشار منبع انجام نشد: '+error.message)
+  else{setMaterials(old=>old.map(item=>(item as Material & {id:string}).id===material.id?{...item,is_published:!material.is_published}:item));setNotice(material.is_published?'منبع از دسترس کارکنان خارج شد.':'منبع منتشر شد.')}
+  setBusy(false)
+ }
+ const loadAttendanceReport=async()=>{
+  if(!supabase||!canManage)return
+  setAdminLoading(true);setError('')
+  const [a,sr,cr,pr]=await Promise.all([
+   supabase.from('education_attendance').select('session_id,user_id,joined_at,left_at,duration_seconds').order('joined_at',{ascending:false}),
+   supabase.from('education_sessions').select('id,course_id,title'),
+   supabase.from('education_courses').select('id,title'),
+   supabase.from('employee_profiles').select('id,display_name,department')
+  ])
+  const failure=a.error||sr.error||cr.error||pr.error
+  if(failure)setError('دریافت گزارش حضور ممکن نشد: '+failure.message)
+  else{
+   const sessionsById=Object.fromEntries((sr.data||[]).map(x=>[x.id,x]))
+   const coursesById=Object.fromEntries((cr.data||[]).map(x=>[x.id,x.title]))
+   const peopleById=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]))
+   setReportRows((a.data||[]).map(row=>{const session=sessionsById[row.session_id];const person=peopleById[row.user_id];return {...row,session_title:session?.title||'جلسه نامشخص',course_title:coursesById[session?.course_id]||'دوره نامشخص',participant_name:person?.display_name||'کاربر سامانه',department:person?.department||null}}))
+  }
+  setAdminLoading(false)
+ }
+ const exportAttendanceCsv=()=>{
+  const header=['نام کارمند','بخش','دوره','جلسه','زمان ورود','زمان خروج','مدت حضور (ثانیه)']
+  const cell=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"'
+  const lines=[header,...reportRows.map(r=>[r.participant_name,r.department,r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
+  const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'})
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='education-attendance-report.csv';a.click();URL.revokeObjectURL(url)
+ }
+ const loadCertificates=async()=>{
+  if(!supabase||!canManage)return
+  setAdminLoading(true);setError('')
+  const [c,sr,cr,pr]=await Promise.all([
+   supabase.from('education_certificates').select('*').order('issued_at',{ascending:false}),
+   supabase.from('education_sessions').select('id,title,course_id'),
+   supabase.from('education_courses').select('id,title'),
+   supabase.from('employee_profiles').select('id,display_name')
+  ])
+  const failure=c.error||sr.error||cr.error||pr.error
+  if(failure)setError('دریافت گواهی‌ها ممکن نشد: '+failure.message)
+  else{
+   const sessionsById=Object.fromEntries((sr.data||[]).map(x=>[x.id,x]))
+   const coursesById=Object.fromEntries((cr.data||[]).map(x=>[x.id,x.title]))
+   const peopleById=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.display_name]))
+   setCertificateRows((c.data||[]).map(row=>{const session=sessionsById[row.session_id];return {...row,participant_name:peopleById[row.user_id]||'کاربر سامانه',session_title:session?.title||'جلسه',course_title:coursesById[session?.course_id]||'دوره'}}))
+  }
+  setAdminLoading(false)
+ }
+ const issueCertificates=async(sessionId:string)=>{
+  if(!supabase||!canManage)return
+  const raw=window.prompt('حداقل درصد حضور برای صدور گواهی (پیشنهاد: ۸۰)', '80');if(raw===null)return
+  const threshold=Number(raw);if(!Number.isInteger(threshold)||threshold<1||threshold>100){setError('درصد حضور باید عدد صحیح بین ۱ تا ۱۰۰ باشد.');return}
+  setAdminLoading(true);const {data,error}=await supabase.rpc('education_issue_session_certificates',{p_session_id:sessionId,p_minimum_attendance_percent:threshold})
+  if(error)setError('صدور گواهی انجام نشد: '+error.message)
+  else{setNotice(Number(data||0).toLocaleString('fa-IR')+' گواهی صادر یا به‌روزرسانی شد.');await loadCertificates()}
+  setAdminLoading(false)
+ }
+ const revokeCertificate=async(id:string)=>{
+  if(!supabase||!canManage||!window.confirm('این گواهی باطل شود؟'))return
+  setAdminLoading(true);const {error}=await supabase.from('education_certificates').update({revoked_at:new Date().toISOString()}).eq('id',id)
+  if(error)setError('ابطال گواهی انجام نشد: '+error.message)
+  else{setCertificateRows(old=>old.map(item=>item.id===id?{...item,revoked_at:new Date().toISOString()}:item));setNotice('گواهی باطل شد و اعتبارسنجی آن نامعتبر خواهد بود.')}
+  setAdminLoading(false)
+ }
+ const verifyCertificate=async()=>{
+  if(!supabase||!certificateToken.trim())return
+  const {data,error}=await supabase.rpc('education_verify_certificate',{p_token:certificateToken.trim()})
+  if(error){setError('اعتبارسنجی گواهی انجام نشد: '+error.message);return}
+  setCertificateVerification((data||[])[0]||{is_valid:false,participant_name:'',course_title:'',session_title:'',issued_at:''})
+ }
+ const loadRecordings=async()=>{
+  if(!supabase||!canManage)return
+  setAdminLoading(true);setError('')
+  const [r,sr,cr]=await Promise.all([
+   supabase.from('education_recordings').select('*').order('created_at',{ascending:false}),
+   supabase.from('education_sessions').select('id,title,course_id'),
+   supabase.from('education_courses').select('id,title')
+  ])
+  const failure=r.error||sr.error||cr.error
+  if(failure)setError('دریافت آرشیو ضبط‌ها ممکن نشد: '+failure.message)
+  else{
+   const sessionsById=Object.fromEntries((sr.data||[]).map(x=>[x.id,x]))
+   const coursesById=Object.fromEntries((cr.data||[]).map(x=>[x.id,x.title]))
+   setRecordingRows((r.data||[]).map(row=>{const session=sessionsById[row.session_id];return {...row,session_title:session?.title||'جلسه',course_title:coursesById[session?.course_id]||'دوره'}}))
+  }
+  setAdminLoading(false)
+ }
+ const openRecording=async(path:string)=>{
+  if(!supabase)return
+  const {data,error}=await supabase.storage.from('education-recordings').createSignedUrl(path,3600)
+  if(error)setError('دریافت پیوند امن ضبط انجام نشد: '+error.message)
+  else if(data?.signedUrl)window.open(data.signedUrl,'_blank','noopener,noreferrer')
+ }
+
  const refreshEnrollmentCount=async(sessionId:string)=>{
   if(!supabase)return
   const {data,error}=await supabase.rpc('education_session_enrollment_summary')
@@ -162,6 +317,29 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <div><span className="education-metric-icon"><CalendarClock size={18}/></span><strong>{sessions.filter(s=>visible.some(c=>c.id===s.course_id)).length.toLocaleString('fa-IR')}</strong><small>جلسه برنامه‌ریزی‌شده</small></div>
    <div><span className="education-metric-icon"><CheckCircle2 size={18}/></span><strong>{enrolledSessions.length.toLocaleString('fa-IR')}</strong><small>ثبت‌نام فعال شما</small></div>
   </div>
+  {canManage&&<section className="admin-vendor-pending" style={{marginTop:18}}>
+   <div className="admin-vendor-heading"><BookOpen/><div><h3>ابزارهای مدیریت آموزش</h3><p>ویرایش و آرشیو امن، گزارش حضور، گواهی‌ها و آرشیو ضبط‌ها</p></div></div>
+   <div className="education-hero-tags">
+    <button type="button" className="small-outline" onClick={()=>{setAdminTab('reports');void loadAttendanceReport()}}>گزارش حضور و خروجی Excel</button>
+    <button type="button" className="small-outline" onClick={()=>{setAdminTab('certificates');void loadCertificates()}}>گواهی‌ها و اعتبارسنجی</button>
+    <button type="button" className="small-outline" onClick={()=>{setAdminTab('recordings');void loadRecordings()}}>آرشیو ضبط کلاس‌ها</button>
+   </div>
+   {adminLoading&&<p className="demo-note">در حال دریافت اطلاعات…</p>}
+   {adminTab==='reports'&&<div style={{marginTop:14}}>
+    <div className="admin-vendor-heading"><h4>گزارش حضور و غیاب</h4><button type="button" className="small-outline" onClick={exportAttendanceCsv} disabled={!reportRows.length}>دریافت فایل Excel-compatible (CSV)</button></div>
+    {reportRows.length===0?<p className="demo-note">رکورد حضوری برای نمایش وجود ندارد.</p>:reportRows.map((r,i)=><article className="announcement-row" key={r.session_id+r.user_id+i}><div style={{flex:1}}><strong>{r.participant_name} · {r.course_title}</strong><p>{r.session_title} · {r.department||'بخش ثبت نشده'}</p><small>{new Date(r.joined_at).toLocaleString('fa-IR')} · {Math.floor(r.duration_seconds/60).toLocaleString('fa-IR')} دقیقه</small></div></article>)}
+   </div>}
+   {adminTab==='certificates'&&<div style={{marginTop:14}}>
+    <div className="admin-vendor-heading"><h4>صدور گواهی پایان دوره</h4></div>
+    <p className="demo-note">برای جلسه تکمیل‌شده، معیار حضور را تعیین کنید. پیش‌فرض ۸۰٪ است؛ فقط حضور ثبت‌شده در سرور ملاک خواهد بود.</p>
+    {sessions.filter(x=>x.status==='completed').map(x=><div className="admin-vendor-row" key={x.id}><strong>{x.title}</strong><button type="button" className="small-outline" disabled={adminLoading} onClick={()=>void issueCertificates(x.id)}>صدور گواهی</button></div>)}
+    <h4 style={{marginTop:14}}>گواهی‌های صادرشده</h4>
+    {certificateRows.map(c=><article className="announcement-row" key={c.id}><div style={{flex:1}}><strong>{c.participant_name} · {c.course_title}</strong><p>{c.session_title} · {new Date(c.issued_at).toLocaleDateString('fa-IR')}</p><small>{c.revoked_at?'باطل‌شده':'معتبر'} · کد: {c.verification_token}</small><div><a href={'https://quickchart.io/qr?size=180&text='+encodeURIComponent(window.location.origin+'/?certificate='+c.verification_token)} target="_blank" rel="noreferrer">نمایش QR اعتبارسنجی</a></div></div>{!c.revoked_at&&<button type="button" className="small-outline" onClick={()=>void revokeCertificate(c.id)}>ابطال</button>}</article>)}
+    <div className="admin-vendor-pending" style={{marginTop:12}}><h4>اعتبارسنجی گواهی</h4><div className="admin-vendor-fields"><div className="classified-form-wide"><label>کد اعتبارسنجی</label><input dir="ltr" value={certificateToken} onChange={e=>{setCertificateToken(e.target.value);setCertificateVerification(null)}} placeholder="UUID گواهی"/></div></div><button type="button" className="primary-btn" onClick={()=>void verifyCertificate()}>بررسی اعتبار گواهی</button>{certificateVerification&&<p className="demo-note">{certificateVerification.is_valid?'گواهی معتبر است':'گواهی نامعتبر یا باطل شده است'} {certificateVerification.participant_name&&' · '+certificateVerification.participant_name+' · '+certificateVerification.course_title+' · '+certificateVerification.session_title}</p>}</div>
+   </div>}
+   {adminTab==='recordings'&&<div style={{marginTop:14}}><h4>آرشیو ضبط‌ها</h4>{recordingRows.length===0?<p className="demo-note">ضبطی ثبت نشده است.</p>:recordingRows.map(r=><article className="announcement-row" key={r.id}><div style={{flex:1}}><strong>{r.course_title} · {r.session_title}</strong><p>وضعیت: {r.status} · شروع: {new Date(r.started_at).toLocaleString('fa-IR')}</p>{r.error_message&&<small>{r.error_message}</small>}</div>{r.status==='completed'&&<button type="button" className="small-outline" onClick={()=>void openRecording(r.storage_path)}>پخش امن ضبط</button>}</article>)}</div>}
+   <div style={{marginTop:10}}><button type="button" className="refresh-btn" onClick={()=>setAdminTab(null)}>بستن ابزار مدیریت</button></div>
+  </section>}
   {canAssignAudience&&<section className="admin-vendor-pending" style={{marginTop:18}}>
    <div className="admin-vendor-heading"><BookOpen/><div><h3>تعیین گروه آموزشی کارکنان</h3><p>گروه هر کارمند را مشخص کنید؛ تا زمان تعیین گروه، فقط دوره‌های عمومی برای او قابل مشاهده است.</p></div></div>
    {staff.length===0?<p className="demo-note">کارمند فعال برای تعیین گروه پیدا نشد.</p>:staff.map(item=><div className="admin-vendor-row" key={item.id}>
@@ -184,10 +362,10 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:22}}><div className="education-section-heading"><div><span>مسیرهای یادگیری</span><h3>دوره‌های آموزشی</h3></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div></div>
   {loading?<p className="demo-note">در حال دریافت دوره‌ها…</p>:visible.length===0?<div className="empty-state"><BookOpen/><strong>هنوز دوره‌ای منتشر نشده است.</strong></div>:<div className="quick-grid">{visible.map(c=><button type="button" className={`quick-card education-course-card${selected===c.id?' is-selected':''}`} key={c.id} onClick={()=>setSelected(c.id)}><div className="quick-icon"><BookOpen/></div><div><strong>{c.title}</strong><span>{audienceLabel(c.audience)} · {c.category}</span><small className="education-course-cta">مشاهده جزئیات دوره <span>←</span></small></div></button>)}</div>}
   {active&&<section className="admin-vendor-pending" style={{marginTop:20}}>
-   <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category}</p></div><button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div>
+   <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category} · وضعیت: {active.status}</p></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{canManage&&<><button type="button" className="small-outline" disabled={busy} onClick={()=>void updateCourse(active)}>ویرایش دوره</button>{active.status!=='archived'&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void archiveCourse(active)}>آرشیو امن</button>}</>}<button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div></div>
    {active.description&&<p>{active.description}</p>}
    <h3 style={{marginTop:18}}>جلسات و کلاس‌ها</h3>
-   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row education-session-card" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · {s.capacity===null?'ظرفیت نامحدود':`ظرفیت: ${s.capacity.toLocaleString('fa-IR')} نفر`}` · ثبت‌نام‌شده: ${(enrollmentCounts[s.id]||0).toLocaleString('fa-IR')} · باقی‌مانده: ${s.capacity===null?'نامحدود':Math.max(0,s.capacity-(enrollmentCounts[s.id]||0)).toLocaleString('fa-IR')}`</p>{canManage&&<p className="demo-note">شرکت‌کنندگان: {(participantNames[s.id]||[]).join('، ')||'هنوز ثبت‌نامی وجود ندارد'}</p>}{(canManage||enrolledSessions.includes(s.id))&&s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<><button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>{!canManage&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelEnrollment(s.id)}>لغو ثبت‌نام</button>}</>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>{cancelledSessions.includes(s.id)?'ثبت‌نام مجدد':'ثبت‌نام'}</button>}</article>)}
+   {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row education-session-card" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title} {s.status==='cancelled'?'(لغوشده)':''}</strong><p>{new Date(s.starts_at).toLocaleString('fa-IR')} · {s.capacity===null?'ظرفیت نامحدود':`ظرفیت: ${s.capacity.toLocaleString('fa-IR')} نفر`}` · ثبت‌نام‌شده: ${(enrollmentCounts[s.id]||0).toLocaleString('fa-IR')} · باقی‌مانده: ${s.capacity===null?'نامحدود':Math.max(0,s.capacity-(enrollmentCounts[s.id]||0)).toLocaleString('fa-IR')}`</p>{canManage&&<><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}><button type="button" className="small-outline" disabled={busy} onClick={()=>void editSession(s)}>ویرایش جلسه</button>{s.status!=='cancelled'&&s.status!=='completed'&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelSession(s)}>لغو جلسه</button>}{s.status==='completed'&&<button type="button" className="small-outline" disabled={adminLoading} onClick={()=>{setAdminTab('certificates');void issueCertificates(s.id)}}>صدور گواهی</button>}</div><p className="demo-note">شرکت‌کنندگان: {(participantNames[s.id]||[]).join('، ')||'هنوز ثبت‌نامی وجود ندارد'}</p></>}{(canManage||enrolledSessions.includes(s.id))&&s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}{s.recording_url&&<p><a href={s.recording_url} target="_blank" rel="noreferrer">مشاهده فایل ضبط‌شده</a></p>}</div>{canManage||enrolledSessions.includes(s.id)?<><button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>{!canManage&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelEnrollment(s.id)}>لغو ثبت‌نام</button>}</>:<button type="button" className="small-outline" disabled={busy} onClick={()=>void enroll(s.id)}>{cancelledSessions.includes(s.id)?'ثبت‌نام مجدد':'ثبت‌نام'}</button>}</article>)}
    {canManage&&<form onSubmit={createSession} className="admin-vendor-pending" style={{marginTop:16}}>
     <div className="admin-vendor-heading"><CalendarClock/><div><h4>زمان‌بندی جلسه جدید</h4><p>پیوند اتاق ویدئوکنفرانس را پس از آماده‌سازی سرویس وارد کنید.</p></div></div>
     <div className="admin-vendor-fields">
