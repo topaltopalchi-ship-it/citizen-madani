@@ -229,7 +229,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   // Prefix formula-like user text so spreadsheet apps treat it as data, not a formula.
   const cell=(value:unknown)=>{
    const raw=String(value??'')
-   const safe=/^[\\u0000-\\u0020]*[=+@-]/.test(raw)?"'"+raw:raw
+   const safe=/^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw
    return '"'+safe.replace(/"/g,'""')+'"'
   }
   const lines=[header,...filteredReportRows.map(r=>[r.participant_name,r.department,r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
