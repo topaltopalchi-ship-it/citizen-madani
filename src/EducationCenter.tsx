@@ -39,6 +39,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const [category,setCategory]=useState('عمومی')
  const [sessionTitle,setSessionTitle]=useState('')
  const [startsAt,setStartsAt]=useState('')
+ const [endsAt,setEndsAt]=useState('')
  const [meetingUrl,setMeetingUrl]=useState('')
  const [sessionCapacity,setSessionCapacity]=useState('')
  const [materialTitle,setMaterialTitle]=useState('')
@@ -101,12 +102,12 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   e.preventDefault();if(!supabase||!canManage||!selected)return
   const start=new Date(startsAt)
   if(!startsAt||Number.isNaN(start.getTime())){setError('تاریخ و ساعت شروع را درست وارد کنید.');return}
-  const parsedCapacity=sessionCapacity.trim()===''?null:Number(sessionCapacity)
+  const end=new Date(endsAt)\n  if(!endsAt||Number.isNaN(end.getTime())||end<=start){setError('زمان پایان باید بعد از زمان شروع باشد؛ برای صدور گواهی ضروری است.');return}\n  const parsedCapacity=sessionCapacity.trim()===''?null:Number(sessionCapacity)
   if(parsedCapacity!==null&&(!Number.isInteger(parsedCapacity)||parsedCapacity<1||parsedCapacity>10000)){setError('ظرفیت باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.');return}
   setBusy(true);setError('');setNotice('')
-  const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:parsedCapacity,created_by:userId}).select('*').single()
+  const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),ends_at:end.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:parsedCapacity,created_by:userId}).select('*').single()
   if(error)setError('ثبت جلسه انجام نشد: '+error.message)
-  else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setMeetingUrl('');setSessionCapacity('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
+  else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setEndsAt('');setMeetingUrl('');setSessionCapacity('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
   setBusy(false)
  }
  const createMaterial=async(e:FormEvent)=>{
@@ -371,6 +372,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     <div className="admin-vendor-fields">
      <div><label>عنوان جلسه</label><input required minLength={3} value={sessionTitle} onChange={e=>setSessionTitle(e.target.value)} placeholder="عنوان کلاس"/></div>
      <div><label>تاریخ و ساعت شروع</label><input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></div>
+     <div><label>تاریخ و ساعت پایان</label><input required type="datetime-local" value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></div>
      <div><label>پیوند کلاس آنلاین</label><input type="url" dir="ltr" value={meetingUrl} onChange={e=>setMeetingUrl(e.target.value)} placeholder="https://..."/></div>
      <div><label>ظرفیت ثبت‌نام (اختیاری)</label><input type="number" min="1" max="10000" step="1" value={sessionCapacity} onChange={e=>setSessionCapacity(e.target.value)} placeholder="خالی = نامحدود"/></div>
     </div>
