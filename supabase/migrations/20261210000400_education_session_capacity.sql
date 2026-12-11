@@ -14,6 +14,14 @@ begin
     return new;
   end if;
 
+  -- An idempotent upsert for an already-active enrollment must remain valid
+  -- even when the session is now full. Only a new/reactivated seat consumes capacity.
+  if tg_op = 'UPDATE'
+     and old.session_id = new.session_id
+     and old.status = 'enrolled' then
+    return new;
+  end if;
+
   select s.capacity
     into session_capacity
   from public.education_sessions s
