@@ -477,8 +477,14 @@ begin
   if has_table_privilege('anon','public.education_certificates','select') then
     raise exception 'Anonymous users must not directly read certificate records';
   end if;
-  if has_table_privilege('authenticated','public.education_certificates','update') is distinct from true then
-    raise exception 'Authenticated role must have table UPDATE privilege for manager-only revocation policy';
+  if has_column_privilege('authenticated','public.education_certificates','revoked_at','update') is distinct from true then
+    raise exception 'Authenticated role must be able to update the revocation timestamp subject to RLS';
+  end if;
+  if has_column_privilege('authenticated','public.education_certificates','verification_token','update') then
+    raise exception 'Authenticated role must not be able to update certificate verification tokens';
+  end if;
+  if has_column_privilege('authenticated','public.education_certificates','user_id','update') then
+    raise exception 'Authenticated role must not be able to change certificate ownership';
   end if;
 end
 $certificate_privacy$;
