@@ -10,9 +10,21 @@ This feature is committed for review only. It is not deployed and no production 
 - LiveKit sends `egress_ended` to `education-recording-webhook`; the function verifies the signed webhook and updates the recording metadata.
 - Staff can create a time-limited signed URL only for completed recordings of courses they are allowed to access.
 
-## Database migration
+## Database migrations
 
-Review and apply `20261210000300_education_recordings.sql` before deployment. It creates the recording metadata table, a private bucket, and read policies. Do not apply it to production without approval.
+The migration `20261210000300_education_recordings.sql` creates the recording metadata table, private bucket, and recording-related read policies. **It is not the only migration required to set up the education center, and it must not be treated as a standalone database setup.**
+
+Review and apply the complete seven-migration education sequence below, in timestamp order, to the isolated `madani-dev` project only and only after explicit approval. Do not run only the recording migration, skip earlier prerequisites, or apply this checklist to production.
+
+1. `20261210000100_education_center_foundation.sql`
+2. `20261210000200_secure_education_audience.sql`
+3. `20261210000300_education_recordings.sql`
+4. `20261210000400_education_session_capacity.sql`
+5. `20261211000100_education_enrollment_summary.sql`
+6. `20261211000200_education_attendance_webhook.sql`
+7. `20261211000300_attendance_audience_revalidation.sql`
+
+No database migration is applied by these instructions or by this documentation change.
 
 ## Required server-side secrets
 
@@ -30,18 +42,17 @@ Supabase S3 access keys bypass Storage RLS, so they must only be stored as serve
 
 ## Deploy and configure (after approval)
 
-1. Apply the migration.
-2. Enable S3 protocol and generate S3 credentials in Supabase Storage settings.
-3. Add the secrets above to Supabase Edge Functions.
-4. Deploy `education-recording-control` and `education-recording-webhook`. The control function keeps JWT verification enabled; the webhook function is configured with JWT verification disabled because it validates LiveKit's signed Authorization header itself.
-5. In the **development** LiveKit project, add a webhook URL using the `madani-dev` project reference:
+1. After the complete migration sequence above has been reviewed and approved for the isolated development project, enable S3 protocol and generate S3 credentials in Supabase Storage settings.
+2. Add the secrets above to Supabase Edge Functions.
+3. Deploy `education-recording-control` and `education-recording-webhook`. The control function keeps JWT verification enabled; the webhook function is configured with JWT verification disabled because it validates LiveKit's signed Authorization header itself.
+4. In the **development** LiveKit project, add a webhook URL using the `madani-dev` project reference:
    `https://<MADANI_DEV_PROJECT_REF>.supabase.co/functions/v1/education-recording-webhook`
    Replace the placeholder with the actual development project reference before saving. Never use the production Supabase project reference here. Subscribe to `egress_ended`. The webhook function verifies the signature with the LiveKit API key and secret.
-6. Start a test class with two accounts, start recording, stop recording, wait for the signed webhook, and verify that the MP4 appears in the private bucket and is visible only to authorized users.
+5. Start a test class with two accounts, start recording, stop recording, wait for the signed webhook, and verify that the MP4 appears in the private bucket and is visible only to authorized users.
 
 ## Limitations
 
-- This code does not deploy services, configure secrets, or apply the migration.
+- This code does not deploy services, configure secrets, or apply the migrations.
 - LiveKit Egress availability depends on the selected LiveKit plan/project. Self-hosted LiveKit requires Egress service deployment.
 - Recording must be announced to participants before it starts. The class UI shows a recording state while active.
 - Playback URLs are short-lived signed URLs; they are not public links.

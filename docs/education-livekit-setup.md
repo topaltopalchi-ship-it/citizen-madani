@@ -29,11 +29,23 @@ The Supabase Edge Function runtime must also provide its normal `SUPABASE_URL` a
 
 ## Deployment prerequisites
 
-1. Review and apply the six education migrations in timestamp order to the isolated `madani-dev` project only: `20261210000100_education_center_foundation.sql`, `20261210000200_secure_education_audience.sql`, `20261210000300_education_recordings.sql`, `20261210000400_education_session_capacity.sql`, `20261211000100_education_enrollment_summary.sql`, and `20261211000200_education_attendance_webhook.sql`. Never apply this checklist to production.
+1. Review the complete education migration sequence below. After explicit approval, apply all seven migrations in timestamp order to the isolated `madani-dev` project only. Do not apply an individual migration out of sequence, and never apply this checklist to production.
 2. Configure the three LiveKit secrets above in the target Supabase project.
 3. Deploy the `education-room-token` Edge Function.
 4. Integrate a browser client using the LiveKit client SDK; invoke this endpoint only after the user selects a session.
 5. Test with one enrolled employee, one unregistered employee, one manager, an inactive account, and a session outside the allowed status.
+
+### Complete education migration sequence
+
+1. `20261210000100_education_center_foundation.sql`
+2. `20261210000200_secure_education_audience.sql`
+3. `20261210000300_education_recordings.sql`
+4. `20261210000400_education_session_capacity.sql`
+5. `20261211000100_education_enrollment_summary.sql`
+6. `20261211000200_education_attendance_webhook.sql`
+7. `20261211000300_attendance_audience_revalidation.sql`
+
+The recording migration is one part of this sequence; it is not a standalone setup. Review dependencies and apply the full sequence in the order shown, only to the isolated development project and only after approval.
 
 No production migration, secret, Edge Function deployment, or LiveKit project has been changed by this repository commit.
 
