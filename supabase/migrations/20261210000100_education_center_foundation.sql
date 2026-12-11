@@ -27,7 +27,7 @@ create table if not exists public.education_courses (
 
 create table if not exists public.education_sessions (
   id uuid primary key default gen_random_uuid(),
-  course_id uuid not null references public.education_courses(id) on delete cascade,
+  course_id uuid not null references public.education_courses(id) on delete restrict,
   title text not null check (char_length(trim(title)) between 3 and 180),
   starts_at timestamptz not null,
   ends_at timestamptz,
@@ -44,7 +44,7 @@ create table if not exists public.education_sessions (
 
 create table if not exists public.education_materials (
   id uuid primary key default gen_random_uuid(),
-  course_id uuid not null references public.education_courses(id) on delete cascade,
+  course_id uuid not null references public.education_courses(id) on delete restrict,
   title text not null check (char_length(trim(title)) between 2 and 180),
   material_type text not null check (material_type in ('video','document','link')),
   resource_url text not null,
@@ -55,8 +55,8 @@ create table if not exists public.education_materials (
 
 create table if not exists public.education_enrollments (
   id uuid primary key default gen_random_uuid(),
-  session_id uuid not null references public.education_sessions(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  session_id uuid not null references public.education_sessions(id) on delete restrict,
+  user_id uuid not null references auth.users(id) on delete restrict,
   status text not null default 'enrolled' check (status in ('enrolled','cancelled')),
   created_at timestamptz not null default now(),
   unique(session_id,user_id)
@@ -64,8 +64,8 @@ create table if not exists public.education_enrollments (
 
 create table if not exists public.education_attendance (
   id uuid primary key default gen_random_uuid(),
-  session_id uuid not null references public.education_sessions(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  session_id uuid not null references public.education_sessions(id) on delete restrict,
+  user_id uuid not null references auth.users(id) on delete restrict,
   joined_at timestamptz not null default now(),
   left_at timestamptz,
   duration_seconds integer not null default 0 check (duration_seconds >= 0),
@@ -84,11 +84,16 @@ alter table public.education_materials enable row level security;
 alter table public.education_enrollments enable row level security;
 alter table public.education_attendance enable row level security;
 
-grant select,insert,update,delete on public.education_courses to authenticated;
-grant select,insert,update,delete on public.education_sessions to authenticated;
-grant select,insert,update,delete on public.education_materials to authenticated;
-grant select,insert,update,delete on public.education_enrollments to authenticated;
-grant select,insert,update,delete on public.education_attendance to authenticated;
+grant select,insert,update on public.education_courses to authenticated;
+revoke delete on public.education_courses from authenticated;
+grant select,insert,update on public.education_sessions to authenticated;
+revoke delete on public.education_sessions from authenticated;
+grant select,insert,update on public.education_materials to authenticated;
+revoke delete on public.education_materials from authenticated;
+grant select,insert,update on public.education_enrollments to authenticated;
+revoke delete on public.education_enrollments from authenticated;
+grant select,insert,update on public.education_attendance to authenticated;
+revoke delete on public.education_attendance from authenticated;
 
 drop policy if exists "Education managers manage courses" on public.education_courses;
 create policy "Education managers manage courses" on public.education_courses for all to authenticated
