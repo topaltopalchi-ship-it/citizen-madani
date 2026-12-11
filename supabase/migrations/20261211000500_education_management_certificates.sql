@@ -20,7 +20,7 @@ create table if not exists public.education_certificates (
 
 alter table public.education_certificates enable row level security;
 revoke all on public.education_certificates from anon, authenticated;
-grant select on public.education_certificates to authenticated;
+grant select, update on public.education_certificates to authenticated;
 
 drop policy if exists "Education managers read certificates" on public.education_certificates;
 create policy "Education managers read certificates"
@@ -31,6 +31,12 @@ drop policy if exists "Users read own active certificates" on public.education_c
 create policy "Users read own active certificates"
   on public.education_certificates for select to authenticated
   using (user_id = (select auth.uid()) and revoked_at is null);
+
+drop policy if exists "Education managers revoke certificates" on public.education_certificates;
+create policy "Education managers revoke certificates"
+  on public.education_certificates for update to authenticated
+  using (public.education_is_manager())
+  with check (public.education_is_manager());
 
 create or replace function public.education_issue_session_certificates(
   p_session_id uuid,
