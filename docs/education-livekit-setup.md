@@ -29,7 +29,7 @@ The Supabase Edge Function runtime must also provide its normal `SUPABASE_URL` a
 
 ## Deployment prerequisites
 
-1. Review the complete education migration sequence below. After explicit approval, apply all nine migrations in timestamp order to the isolated `madani-dev` project only. Do not apply an individual migration out of sequence, and never apply this checklist to production.
+1. Review the complete education migration sequence below. After explicit approval, apply all ten migrations in timestamp order to the isolated `madani-dev` project only. Do not apply an individual migration out of sequence, and never apply this checklist to production.
 2. Configure the three LiveKit secrets above in the target Supabase project.
 3. Deploy the `education-room-token` Edge Function.
 4. Integrate a browser client using the LiveKit client SDK; invoke this endpoint only after the user selects a session.
@@ -46,6 +46,7 @@ The Supabase Edge Function runtime must also provide its normal `SUPABASE_URL` a
 7. `20261211000300_attendance_audience_revalidation.sql`
 8. `20261211000400_attendance_event_ordering.sql`
 9. `20261211000500_education_management_certificates.sql`
+10. `20261211000600_enrolled_recording_access.sql`
 
 The recording migration is one part of this sequence; it is not a standalone setup. The final migration adds management reports, certificate issuance and verification, and safe recording archival. Certificate QR codes are generated locally in the browser; the built-in encoder supports verification URLs up to 106 UTF-8 bytes. If a URL exceeds this limit, the interface displays a manual-verification fallback instead of crashing. Review dependencies and apply the full sequence in the order shown, only to the isolated development project and only after approval.
 
