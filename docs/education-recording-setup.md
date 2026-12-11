@@ -14,7 +14,7 @@ This feature is committed for review only. It is not deployed and no production 
 
 The migration `20261210000300_education_recordings.sql` creates the recording metadata table, private bucket, and recording-related read policies. **It is not the only migration required to set up the education center, and it must not be treated as a standalone database setup.**
 
-Review and apply the complete nine-migration education sequence below, in timestamp order, to the isolated `madani-dev` project only and only after explicit approval. Do not run only the recording migration, skip earlier prerequisites, or apply this checklist to production.
+Review and apply the complete ten-migration education sequence below, in timestamp order, to the isolated `madani-dev` project only and only after explicit approval. Do not run only the recording migration, skip earlier prerequisites, or apply this checklist to production.
 
 1. `20261210000100_education_center_foundation.sql`
 2. `20261210000200_secure_education_audience.sql`
@@ -25,6 +25,7 @@ Review and apply the complete nine-migration education sequence below, in timest
 7. `20261211000300_attendance_audience_revalidation.sql`
 8. `20261211000400_attendance_event_ordering.sql`
 9. `20261211000500_education_management_certificates.sql`
+10. `20261211000600_enrolled_recording_access.sql`
 
 The final migration also adds education management reports, certificate issuance and public verification, and safe recording archival. Certificate QR generation is local to the browser and supports verification URLs up to 106 UTF-8 bytes; the UI falls back to manual verification when the URL is longer.
 
