@@ -71,7 +71,98 @@ do $$ declare n integer; begin
   where session_id='30000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'Employee unexpectedly updated attendance'; end if;
-end $$;
+end $;
+
+-- Only the signed-webhook service role may invoke the attendance processor.
+do $ begin
+  if has_function_privilege('authenticated',
+    'public.education_process_attendance_event(text,uuid,uuid,text,timestamptz)','execute') then
+    raise exception 'Authenticated users must not execute the attendance webhook processor';
+  end if;
+end $;
+
+-- LiveKit join/leave processing is idempotent and accumulates reconnect time.
+set role service_role;
+do $attendance_events$
+declare
+  joined_one timestamptz := now() - interval '30 minutes';
+  left_one timestamptz;
+  joined_two timestamptz;
+  left_two timestamptz;
+  result text;
+  total_seconds integer;
+  stored_join timestamptz;
+  stored_left timestamptz;
+begin
+  left_one := joined_one + interval '10 minutes';
+  joined_two := left_one + interval '10 minutes';
+  left_two := joined_two + interval '5 minutes';
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_joined', joined_one);
+  if result <> 'joined' then raise exception 'First join failed: %', result; end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_joined', joined_one);
+  if result <> 'duplicate' then raise exception 'Duplicate join was not idempotent: %', result; end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000002',
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_left', left_one);
+  if result <> 'left' then raise exception 'First leave failed: %', result; end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000002',
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_left', left_one);
+  if result <> 'duplicate' then raise exception 'Duplicate leave was not idempotent: %', result; end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000003',
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_joined', joined_two);
+  if result <> 'joined' then raise exception 'Rejoin failed: %', result; end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000004',
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_left', left_two);
+  if result <> 'left' then raise exception 'Second leave failed: %', result; end if;
+
+  select duration_seconds, joined_at, left_at
+    into total_seconds, stored_join, stored_left
+  from public.education_attendance
+  where session_id='30000000-0000-4000-8000-000000000003'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  if total_seconds <> 900 then
+    raise exception 'Reconnect duration should total 900 seconds, got %', total_seconds;
+  end if;
+  if stored_join <> joined_two or stored_left <> left_two then
+    raise exception 'Reconnected attendance timestamps were not updated correctly';
+  end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000005',
+    '30000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    'participant_joined', joined_one);
+  if result <> 'ignored_not_enrolled' then
+    raise exception 'Unenrolled staff should not be counted: %', result;
+  end if;
+end
+$attendance_events$;
+reset role;
 
 -- Staff may read eligible recording metadata, but cannot create or mutate recordings.
 do $$ declare n integer; begin
