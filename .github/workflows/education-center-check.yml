@@ -52,7 +52,7 @@ jobs:
             supabase/migrations/20261210000200_secure_education_audience.sql \
             supabase/migrations/20261210000300_education_recordings.sql \
             supabase/migrations/20261210000400_education_session_capacity.sql \
-            supabase/migrations/20261211000100_education_enrollment_summary.sql; do
+            supabase/migrations/20261211000100_education_enrollment_summary.sql \\\n            supabase/migrations/20261211000200_education_attendance_webhook.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Test education audience, RLS and recording storage
