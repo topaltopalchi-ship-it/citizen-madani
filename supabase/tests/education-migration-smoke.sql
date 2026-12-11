@@ -43,6 +43,17 @@ insert into storage.objects(bucket_id,name) values
  ('education-recordings','staff/session.mp4'),
  ('education-recordings','all/session.mp4');
 
+-- Matching course audience alone must not grant access to recordings before enrollment.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $ declare n integer; begin
+  select count(*) into n from public.education_recordings;
+  if n <> 0 then raise exception 'Unenrolled employee unexpectedly read recording metadata: %',n; end if;
+  select count(*) into n from storage.objects;
+  if n <> 0 then raise exception 'Unenrolled employee unexpectedly read recording files: %',n; end if;
+end $;
+reset role;
+
 insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds) values
  ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '30 minutes',now(),1800),
  ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',now()-interval '20 minutes',now(),1200);
@@ -125,7 +136,8 @@ end $$;
 
 insert into public.education_enrollments(session_id,user_id) values
  ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
- ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
+ ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
 reset role;
 
 -- Enrolled employee with a physician audience is deliberately assigned to a non-physician session.
@@ -259,7 +271,7 @@ do $$ declare n integer; begin
   select count(*) into n from public.education_attendance;
   if n <> 1 then raise exception 'Staff attendance privacy test failed: expected own row only, got %',n; end if;
   select count(*) into n from public.education_recordings;
-  if n <> 2 then raise exception 'Non-physician recording metadata test failed: expected 2, got %',n; end if;
+  if n <> 1 then raise exception 'Non-physician recording metadata test failed: expected enrolled session only (1), got %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 1 then raise exception 'Non-physician storage object test failed: expected 1, got %',n; end if;
 end $$;
@@ -274,7 +286,7 @@ do $$ declare n integer; begin
   select count(*) into n from public.education_sessions;
   if n <> 1 then raise exception 'Unassigned session access test failed: expected only all-audience session, got %',n; end if;
   select count(*) into n from public.education_recordings;
-  if n <> 1 then raise exception 'Unassigned recording-state access test failed: expected only eligible active recording, got %',n; end if;
+  if n <> 0 then raise exception 'Unassigned employee without enrollment unexpectedly read recording state: %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 0 then raise exception 'Unassigned storage access test failed: no completed all-audience recording exists, got %',n; end if;
 end $$;
