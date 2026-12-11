@@ -21,6 +21,38 @@ Deno.serve(async (req: Request) => {
     const receiver = new WebhookReceiver(apiKey, apiSecret);
     const event = await receiver.receive(rawBody, authorization);
 
+    // Participant identity is the authenticated Supabase user UUID embedded
+    // in the short-lived LiveKit token issued by education-room-token.
+    if (event.event === "participant_joined" || event.event === "participant_left") {
+      const roomName = event.room?.name ?? "";
+      const roomMatch = roomName.match(/^cm-education-([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+      const identity = event.participant?.identity ?? "";
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const eventId = event.id ?? "";
+      const createdAt = Number(event.createdAt);
+      if (!roomMatch || !uuidPattern.test(identity) || !uuidPattern.test(eventId)
+          || !Number.isFinite(createdAt) || createdAt <= 0) {
+        return reply({ error: "Invalid participant event." }, 400);
+      }
+      const occurredAt = new Date(createdAt * 1000);
+      if (!Number.isFinite(occurredAt.getTime())) {
+        return reply({ error: "Invalid participant event timestamp." }, 400);
+      }
+
+      const supabase = createClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: result, error } = await supabase.rpc("education_process_attendance_event", {
+        p_event_id: eventId,
+        p_session_id: roomMatch[1],
+        p_user_id: identity,
+        p_event_type: event.event,
+        p_occurred_at: occurredAt.toISOString(),
+      });
+      if (error) return reply({ error: "Attendance event processing failed." }, 500);
+      return reply({ received: true, attendance: result });
+    }
+
     if (event.event !== "egress_ended" || !event.egressInfo?.egressId) {
       return reply({ received: true, ignored: true });
     }
