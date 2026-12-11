@@ -14,6 +14,9 @@ begin
     return new;
   end if;
 
+  -- Exclude this user from the occupied-seat count. This also handles
+  -- INSERT ... ON CONFLICT: BEFORE INSERT runs before conflict resolution,
+  -- so the candidate row has a new id even when the user already has a seat.
   select s.capacity
     into session_capacity
   from public.education_sessions s
@@ -29,7 +32,7 @@ begin
   from public.education_enrollments e
   where e.session_id = new.session_id
     and e.status = 'enrolled'
-    and e.id <> new.id;
+    and e.user_id <> new.user_id;
 
   if active_enrollments >= session_capacity then
     raise exception 'ظرفیت این جلسه تکمیل شده است'

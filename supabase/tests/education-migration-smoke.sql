@@ -43,6 +43,38 @@ insert into storage.objects(bucket_id,name) values
  ('education-recordings','staff/session.mp4'),
  ('education-recordings','all/session.mp4');
 
+-- Matching course audience alone must not grant access to recordings before enrollment.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $$ declare n integer; begin
+  select count(*) into n from public.education_recordings;
+  if n <> 0 then raise exception 'Unenrolled employee unexpectedly read recording metadata: %',n; end if;
+  select count(*) into n from storage.objects;
+  if n <> 0 then raise exception 'Unenrolled employee unexpectedly read recording files: %',n; end if;
+end $$;
+reset role;
+
+insert into public.education_enrollments(session_id,user_id) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
+
+-- Repeating an upsert for an existing active enrollment is idempotent,
+-- even when that enrollment already occupies the session's final seat.
+insert into public.education_enrollments(session_id,user_id,status)
+values('30000000-0000-4000-8000-000000000003',
+       '10000000-0000-4000-8000-000000000001','enrolled')
+on conflict(session_id,user_id)
+do update set status=excluded.status;
+do $$ declare n integer; begin
+  select count(*) into n from public.education_enrollments
+  where session_id='30000000-0000-4000-8000-000000000003'
+    and status='enrolled';
+  if n <> 1 then
+    raise exception 'Idempotent enrollment upsert changed seat count: expected 1, got %',n;
+  end if;
+end $$;
+
 insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds) values
  ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '30 minutes',now(),1800),
  ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',now()-interval '20 minutes',now(),1200);
@@ -100,10 +132,12 @@ do $$ declare n integer; begin
   where id='50000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'Employee unexpectedly updated recording metadata'; end if;
-  delete from public.education_recordings
-  where id='50000000-0000-4000-8000-000000000001';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'Employee unexpectedly deleted recording metadata'; end if;
+  begin
+    delete from public.education_recordings
+    where id='50000000-0000-4000-8000-000000000001';
+    raise exception 'Employee unexpectedly deleted recording metadata';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- A doctor cannot enroll in a non-physician session or change their own audience.
@@ -123,9 +157,6 @@ do $$ begin
   end;
 end $$;
 
-insert into public.education_enrollments(session_id,user_id) values
- ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
- ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
 reset role;
 
 -- Enrolled employee with a physician audience is deliberately assigned to a non-physician session.
@@ -259,7 +290,7 @@ do $$ declare n integer; begin
   select count(*) into n from public.education_attendance;
   if n <> 1 then raise exception 'Staff attendance privacy test failed: expected own row only, got %',n; end if;
   select count(*) into n from public.education_recordings;
-  if n <> 2 then raise exception 'Non-physician recording metadata test failed: expected 2, got %',n; end if;
+  if n <> 1 then raise exception 'Non-physician recording metadata test failed: expected enrolled session only (1), got %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 1 then raise exception 'Non-physician storage object test failed: expected 1, got %',n; end if;
 end $$;
@@ -274,7 +305,7 @@ do $$ declare n integer; begin
   select count(*) into n from public.education_sessions;
   if n <> 1 then raise exception 'Unassigned session access test failed: expected only all-audience session, got %',n; end if;
   select count(*) into n from public.education_recordings;
-  if n <> 1 then raise exception 'Unassigned recording-state access test failed: expected only eligible active recording, got %',n; end if;
+  if n <> 0 then raise exception 'Unassigned employee without enrollment unexpectedly read recording state: %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 0 then raise exception 'Unassigned storage access test failed: no completed all-audience recording exists, got %',n; end if;
 end $$;
@@ -430,4 +461,221 @@ begin
 end
 $attendance_ordering_assertions$;
 
+
+-- Certificate issuance is based on server-recorded attendance, not enrollment alone.
+insert into public.education_sessions(id,course_id,title,starts_at,ends_at,status)
+values(
+ '30000000-0000-4000-8000-000000000005',
+ '20000000-0000-4000-8000-000000000003',
+ 'Certificate eligibility test',
+ now()-interval '20 minutes',
+ now()-interval '10 minutes',
+ 'completed'
+);
+insert into public.education_enrollments(session_id,user_id)
+values('30000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001');
+insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds)
+values(
+ '30000000-0000-4000-8000-000000000005',
+ '10000000-0000-4000-8000-000000000001',
+ now()-interval '19 minutes',
+ now()-interval '10 minutes',
+ 540
+);
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $certificate_issue$
+declare issued integer; token uuid; valid boolean; participant text; course text;
+begin
+  issued := public.education_issue_session_certificates(
+    '30000000-0000-4000-8000-000000000005',80);
+  if issued <> 1 then raise exception 'Expected one eligible certificate, issued %',issued; end if;
+  select verification_token into token
+  from public.education_certificates
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  select v.is_valid,v.participant_name,v.course_title
+    into valid,participant,course
+  from public.education_verify_certificate(token) v;
+  if valid is distinct from true or participant <> 'Doctor' or course <> 'Everyone Course' then
+    raise exception 'Certificate verification returned incorrect public fields';
+  end if;
+end
+$certificate_issue$;
+reset role;
+do $certificate_privacy$
+begin
+  if has_table_privilege('anon','public.education_certificates','select') then
+    raise exception 'Anonymous users must not directly read certificate records';
+  end if;
+  if has_column_privilege('authenticated','public.education_certificates','revoked_at','update') is distinct from true then
+    raise exception 'Authenticated role must be able to update the revocation timestamp subject to RLS';
+  end if;
+  if has_column_privilege('authenticated','public.education_certificates','verification_token','update') then
+    raise exception 'Authenticated role must not be able to update certificate verification tokens';
+  end if;
+  if has_column_privilege('authenticated','public.education_certificates','user_id','update') then
+    raise exception 'Authenticated role must not be able to change certificate ownership';
+  end if;
+end
+$certificate_privacy$;
+
+-- Public verification is available to anon only through the unguessable token.
+reset role;
+update public.education_certificates
+set verification_token='90000000-0000-4000-8000-000000000001'
+where session_id='30000000-0000-4000-8000-000000000005'
+  and user_id='10000000-0000-4000-8000-000000000001';
+set role anon;
+do $certificate_public_verification$
+declare valid boolean; participant text;
+begin
+  select v.is_valid,v.participant_name into valid,participant
+  from public.education_verify_certificate('90000000-0000-4000-8000-000000000001') v;
+  if valid is distinct from true or participant <> 'Doctor' then
+    raise exception 'Anonymous token verification did not return the expected public result';
+  end if;
+end
+$certificate_public_verification$;
+reset role;
+
+-- Verify revocation, employee isolation and safe re-issuance with token rotation.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $certificate_revoke$
+declare token uuid; valid boolean; issued integer; participant text; course text; session_name text; issued_at timestamptz;
+begin
+  select verification_token into token
+  from public.education_certificates
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  update public.education_certificates
+  set revoked_at=now()
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  select v.is_valid,v.participant_name,v.course_title,v.session_title,v.issued_at
+    into valid,participant,course,session_name,issued_at
+  from public.education_verify_certificate(token) v;
+  if valid is distinct from false then
+    raise exception 'Revoked certificate must fail public verification';
+  end if;
+  if participant is not null or course is not null or session_name is not null or issued_at is not null then
+    raise exception 'Revoked certificate verification must not disclose participant or certificate metadata';
+  end if;
+  issued := public.education_issue_session_certificates(
+    '30000000-0000-4000-8000-000000000005',80);
+  if issued <> 1 then raise exception 'Expected one re-issued certificate'; end if;
+  if exists (
+    select 1 from public.education_certificates
+    where session_id='30000000-0000-4000-8000-000000000005'
+      and user_id='10000000-0000-4000-8000-000000000001'
+      and revoked_at is not null
+  ) then raise exception 'Re-issued certificate must be active'; end if;
+  if (select verification_token from public.education_certificates
+      where session_id='30000000-0000-4000-8000-000000000005'
+        and user_id='10000000-0000-4000-8000-000000000001') = token then
+    raise exception 'Re-issuance must rotate the public verification token';
+  end if;
+end
+$certificate_revoke$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $certificate_employee_cannot_revoke$
+declare affected integer;
+begin
+  update public.education_certificates
+  set revoked_at=now()
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'Regular employees must not be able to revoke certificates';
+  end if;
+end
+$certificate_employee_cannot_revoke$;
+reset role;
+
+-- Even education managers may only update the revocation timestamp, not identity or token fields.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $certificate_column_privileges$
+begin
+  begin
+    update public.education_certificates
+    set verification_token=gen_random_uuid()
+    where session_id='30000000-0000-4000-8000-000000000005'
+      and user_id='10000000-0000-4000-8000-000000000001';
+    raise exception 'Managers must not be able to alter certificate verification tokens';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$certificate_column_privileges$;
+reset role;
+
+
+-- Archiving a recording hides it from staff while preserving the database row and file.
+update public.education_recordings
+set archived_at=now()
+where id='50000000-0000-4000-8000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $recording_archive_staff$
+declare n integer;
+begin
+  select count(*) into n from public.education_recordings
+  where id='50000000-0000-4000-8000-000000000001';
+  if n <> 0 then raise exception 'Archived recording metadata leaked to staff'; end if;
+  select count(*) into n from storage.objects where name='doctor/session.mp4';
+  if n <> 0 then raise exception 'Archived recording file leaked to staff'; end if;
+end
+$recording_archive_staff$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $recording_archive_manager$
+declare n integer;
+begin
+  select count(*) into n from public.education_recordings
+  where id='50000000-0000-4000-8000-000000000001';
+  if n <> 1 then raise exception 'Manager must retain access to archived recording metadata'; end if;
+  select count(*) into n from storage.objects where name='doctor/session.mp4';
+  if n <> 1 then raise exception 'Manager must retain access to archived recording file'; end if;
+end
+$recording_archive_manager$;
+reset role;
+
 \echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
+
+-- Hard-delete protection: education history must not be removable through authenticated table grants.
+do $$ declare table_name text; begin
+  foreach table_name in array array[
+    'education_courses',
+    'education_sessions',
+    'education_materials',
+    'education_enrollments',
+    'education_attendance',
+    'education_recordings'
+  ] loop
+    if has_table_privilege('authenticated',format('public.%I',table_name),'DELETE') then
+      raise exception 'Authenticated role must not have DELETE privilege on %',table_name;
+    end if;
+  end loop;
+
+  -- No education-owned foreign key may cascade-delete dependent history.
+  if exists (
+    select 1
+    from pg_constraint c
+    join pg_class child on child.oid=c.conrelid
+    join pg_namespace n on n.oid=child.relnamespace
+    where c.contype='f'
+      and n.nspname='public'
+      and child.relname like 'education_%'
+      and c.confdeltype='c'
+  ) then
+    raise exception 'Education foreign keys must not use ON DELETE CASCADE';
+  end if;
+end $$;
+
