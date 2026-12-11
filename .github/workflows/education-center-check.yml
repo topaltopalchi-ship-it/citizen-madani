@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - feat/education-center-foundation-2026-12-10
+      - fix/education-attendance-ordering-2026-12-11
   pull_request:
     branches:
+      - feat/education-center-foundation-2026-12-10
       - fix/restore-two-step-special-panel-login-2026-12-10
   workflow_dispatch:
 
@@ -54,7 +56,8 @@ jobs:
             supabase/migrations/20261210000400_education_session_capacity.sql \
             supabase/migrations/20261211000100_education_enrollment_summary.sql \
             supabase/migrations/20261211000200_education_attendance_webhook.sql \
-            supabase/migrations/20261211000300_attendance_audience_revalidation.sql; do
+            supabase/migrations/20261211000300_attendance_audience_revalidation.sql \
+            supabase/migrations/20261211000400_attendance_event_ordering.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Test education audience, RLS and recording storage

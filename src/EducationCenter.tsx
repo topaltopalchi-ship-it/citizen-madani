@@ -117,12 +117,19 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   setBusy(false)
  }
 
+ const refreshEnrollmentCount=async(sessionId:string)=>{
+  if(!supabase)return
+  const {data,error}=await supabase.rpc('education_session_enrollment_summary')
+  if(error){setError('عملیات انجام شد، اما به‌روزرسانی شمارنده ممکن نشد: '+error.message);return}
+  const row=(data||[]).find((item:{session_id:string;enrolled_count:number})=>item.session_id===sessionId)
+  setEnrollmentCounts(old=>({...old,[sessionId]:Number(row?.enrolled_count||0)}))
+ }
  const enroll=async(sessionId:string)=>{
   if(!supabase||!userId)return
   setBusy(true);setError('');setNotice('')
   const {error}=await supabase.from('education_enrollments').upsert({session_id:sessionId,user_id:userId,status:'enrolled'},{onConflict:'session_id,user_id'})
   if(error)setError('ثبت‌نام انجام نشد: '+error.message)
-  else {setEnrolledSessions(old=>old.includes(sessionId)?old:[...old,sessionId]);setCancelledSessions(old=>old.filter(id=>id!==sessionId));setEnrollmentCounts(old=>({...old,[sessionId]:(old[sessionId]||0)+1}));setNotice('ثبت‌نام شما برای این جلسه ثبت شد.')}
+  else {setEnrolledSessions(old=>old.includes(sessionId)?old:[...old,sessionId]);setCancelledSessions(old=>old.filter(id=>id!==sessionId));await refreshEnrollmentCount(sessionId);setNotice('ثبت‌نام شما برای این جلسه ثبت شد.')}
   setBusy(false)
  }
  const cancelEnrollment=async(sessionId:string)=>{
@@ -130,7 +137,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   setBusy(true);setError('');setNotice('')
   const {error}=await supabase.from('education_enrollments').update({status:'cancelled'}).eq('session_id',sessionId).eq('user_id',userId).eq('status','enrolled')
   if(error)setError('لغو ثبت‌نام انجام نشد: '+error.message)
-  else{setEnrolledSessions(old=>old.filter(id=>id!==sessionId));setCancelledSessions(old=>old.includes(sessionId)?old:[...old,sessionId]);setEnrollmentCounts(old=>({...old,[sessionId]:Math.max(0,(old[sessionId]||0)-1)}));setNotice('ثبت‌نام شما لغو شد و ظرفیت جلسه آزاد شد.')}
+  else{setEnrolledSessions(old=>old.filter(id=>id!==sessionId));setCancelledSessions(old=>old.includes(sessionId)?old:[...old,sessionId]);await refreshEnrollmentCount(sessionId);setNotice('ثبت‌نام شما لغو شد و ظرفیت جلسه آزاد شد.')}
   setBusy(false)
  }
  const effectiveAudience = assignedAudience==='physicians'?'پزشکان':assignedAudience==='non_physicians'?'غیرپزشکان':audience

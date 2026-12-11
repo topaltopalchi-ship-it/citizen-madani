@@ -357,4 +357,77 @@ do $$ declare n integer; is_public boolean; mime text[]; begin
   if not ('video/mp4'=any(mime)) then raise exception 'Education recordings bucket must allow video/mp4'; end if;
 end $$;
 
+-- Out-of-order LiveKit events: retain a leave that arrives before its join.
+insert into public.education_sessions(id,course_id,title,starts_at)
+values('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','Out of order test',now());
+insert into public.education_enrollments(session_id,user_id)
+values('30000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001');
+
+set role service_role;
+do $attendance_ordering$
+declare
+  join_at timestamptz := now() - interval '8 minutes';
+  leave_at timestamptz := now() - interval '6 minutes';
+  result text;
+  stored_join timestamptz;
+  stored_left timestamptz;
+  total_seconds integer;
+begin
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000007',
+    '30000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_left', leave_at);
+  if result <> 'queued_leave' then
+    raise exception 'Leave-before-join should be queued, got %', result;
+  end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000008',
+    '30000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_joined', join_at);
+  if result <> 'joined_and_left' then
+    raise exception 'Delayed earlier join should pair with queued leave, got %', result;
+  end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000009',
+    '30000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000001',
+    'participant_joined', now() - interval '7 minutes');
+  if result <> 'ignored_stale_join' then
+    raise exception 'A stale join must not reopen a closed attendance row, got %', result;
+  end if;
+end
+$attendance_ordering$;
+reset role;
+
+-- Verify the paired timestamps against the immutable webhook event ledger as the database owner.
+do $attendance_ordering_assertions$
+declare
+  stored_join timestamptz;
+  stored_left timestamptz;
+  total_seconds integer;
+  event_join timestamptz;
+  event_leave timestamptz;
+begin
+  select a.joined_at,a.left_at,a.duration_seconds,ej.occurred_at,el.occurred_at
+    into stored_join,stored_left,total_seconds,event_join,event_leave
+  from public.education_attendance a
+  join public.education_attendance_events ej
+    on ej.session_id=a.session_id and ej.user_id=a.user_id
+   and ej.event_id='90000000-0000-4000-8000-000000000008'
+  join public.education_attendance_events el
+    on el.session_id=a.session_id and el.user_id=a.user_id
+   and el.event_id='90000000-0000-4000-8000-000000000007'
+  where a.session_id='30000000-0000-4000-8000-000000000004'
+    and a.user_id='10000000-0000-4000-8000-000000000001';
+  if stored_join <> event_join or stored_left <> event_leave or total_seconds <> 120 then
+    raise exception 'Out-of-order attendance pairing failed: joined %, left %, duration %',
+      stored_join,stored_left,total_seconds;
+  end if;
+end
+$attendance_ordering_assertions$;
+
 \echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
