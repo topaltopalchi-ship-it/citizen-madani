@@ -41,6 +41,10 @@ insert into storage.objects(bucket_id,name) values
  ('education-recordings','staff/session.mp4'),
  ('education-recordings','all/session.mp4');
 
+insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '30 minutes',now(),1800),
+ ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',now()-interval '20 minutes',now(),1200);
+
 -- Doctor can read physician + all published courses, but not staff or draft courses.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
@@ -55,7 +59,19 @@ do $$ declare n integer; begin
   if n <> 2 then raise exception 'Doctor recording metadata test failed: expected 2, got %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 1 then raise exception 'Doctor storage object test failed: expected 1 completed eligible MP4, got %',n; end if;
-end $$;
+  select count(*) into n from public.education_attendance;
+  if n <> 1 then raise exception 'Doctor attendance privacy test failed: expected own row only, got %',n; end if;
+  begin
+    insert into public.education_attendance(session_id,user_id)
+    values('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
+    raise exception 'Employee unexpectedly created attendance';
+  exception when insufficient_privilege then null;
+  end;
+  update public.education_attendance set duration_seconds=9999
+  where session_id='30000000-0000-4000-8000-000000000001';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'Employee unexpectedly updated attendance'; end if;
+end $;
 
 -- Staff may read eligible recording metadata, but cannot create or mutate recordings.
 do $$ declare n integer; begin
@@ -120,6 +136,8 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 do $$ declare n integer; begin
   select count(*) into n from public.education_courses;
   if n <> 2 then raise exception 'Non-physician course audience test failed: expected 2, got %',n; end if;
+  select count(*) into n from public.education_attendance;
+  if n <> 1 then raise exception 'Staff attendance privacy test failed: expected own row only, got %',n; end if;
   select count(*) into n from public.education_recordings;
   if n <> 2 then raise exception 'Non-physician recording metadata test failed: expected 2, got %',n; end if;
   select count(*) into n from storage.objects;
@@ -149,6 +167,8 @@ do $$ declare n integer; begin
   if not public.education_is_manager() then raise exception 'Education manager role was not recognized'; end if;
   select count(*) into n from public.education_courses;
   if n <> 4 then raise exception 'Manager course access test failed: expected 4, got %',n; end if;
+  select count(*) into n from public.education_attendance;
+  if n <> 2 then raise exception 'Manager attendance access test failed: expected 2 rows, got %',n; end if;
   select count(*) into n from public.education_recordings;
   if n <> 3 then raise exception 'Manager recording access test failed: expected 3, got %',n; end if;
   select count(*) into n from storage.objects;
