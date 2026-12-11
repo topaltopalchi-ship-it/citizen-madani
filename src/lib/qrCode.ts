@@ -105,14 +105,14 @@ export function createQrMatrix(value: string): boolean[][] {
   const formatBits = ((formatData << 10) | formatRemainder) ^ 0x5412
   for (let i = 0; i < 15; i += 1) {
     const bit = ((formatBits >>> i) & 1) !== 0
-    if (i < 6) setFunction(8, i, bit)
-    else if (i === 6) setFunction(8, 7, bit)
+    if (i < 6) setFunction(i, 8, bit)
+    else if (i === 6) setFunction(7, 8, bit)
     else if (i === 7) setFunction(8, 8, bit)
-    else if (i === 8) setFunction(7, 8, bit)
-    else setFunction(14 - i, 8, bit)
+    else if (i === 8) setFunction(8, 7, bit)
+    else setFunction(8, 14 - i, bit)
 
-    if (i < 8) setFunction(size - 1 - i, 8, bit)
-    else setFunction(8, size - 15 + i, bit)
+    if (i < 8) setFunction(8, size - 1 - i, bit)
+    else setFunction(size - 15 + i, 8, bit)
   }
   setFunction(size - 8, 8, true)
 
