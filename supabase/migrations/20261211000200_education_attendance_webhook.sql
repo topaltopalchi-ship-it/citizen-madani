@@ -34,6 +34,7 @@ declare
 begin
   if p_event_id is null or char_length(p_event_id) not between 1 and 128
      or p_session_id is null or p_user_id is null or p_occurred_at is null
+     or p_event_type is null
      or p_event_type not in ('participant_joined','participant_left') then
     raise exception 'Invalid attendance event' using errcode = '22023';
   end if;
@@ -112,9 +113,10 @@ begin
   end if;
 
   update public.education_attendance a
-  set duration_seconds = a.duration_seconds + least(
+  set duration_seconds = least(
         2147483647::numeric,
-        greatest(0::numeric, floor(extract(epoch from (p_occurred_at - a.joined_at))))
+        a.duration_seconds::numeric
+          + greatest(0::numeric, floor(extract(epoch from (p_occurred_at - a.joined_at))))
       )::integer,
       left_at = p_occurred_at
   where a.session_id = p_session_id
