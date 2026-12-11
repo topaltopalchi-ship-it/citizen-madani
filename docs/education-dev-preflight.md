@@ -13,7 +13,7 @@ It does not apply migrations, alter schemas, deploy Edge Functions, or touch pro
 
 ## 1. Check recorded education migration versions
 
-This query reads the Supabase CLI migration ledger and compares it with the nine education migrations expected by this branch.
+This query reads the Supabase CLI migration ledger and compares it with the ten education migrations expected by this branch.
 
 ```sql
 with expected(version) as (
@@ -26,7 +26,8 @@ with expected(version) as (
     ('20261211000200'),
     ('20261211000300'),
     ('20261211000400'),
-    ('20261211000500')
+    ('20261211000500'),
+    ('20261211000600')
 )
 select
   e.version,
@@ -38,7 +39,7 @@ order by e.version;
 ```
 
 Interpretation:
-- All nine rows are `true`: the migration ledger records all nine versions. Continue with the object checks; this alone does not prove that the live schema is healthy.
+- All ten rows are `true`: the migration ledger records all nine versions. Continue with the object checks; this alone does not prove that the live schema is healthy.
 - Any `false`: do not run the missing migrations yet. First compare the actual schema and migration files and determine whether an earlier/manual deployment occurred.
 - An error that the ledger table is missing: stop. Do not create it manually.
 
@@ -82,4 +83,4 @@ After a separate explicit approval, migrations may be considered for the isolate
 
 ## What CI has and has not verified
 
-The GitHub Actions workflow applies the nine education migrations to a disposable PostgreSQL 17 test database, then runs the education smoke tests. That is useful automated coverage, but it is not a connection to `madani-dev`, not a backup, and not a production rehearsal.
+The GitHub Actions workflow applies the ten education migrations to a disposable PostgreSQL 17 test database, then runs the education smoke tests. That is useful automated coverage, but it is not a connection to `madani-dev`, not a backup, and not a production rehearsal.
