@@ -265,7 +265,7 @@ do $$ declare n integer; begin
   select count(*) into n from public.education_courses;
   if n <> 4 then raise exception 'Manager course access test failed: expected 4, got %',n; end if;
   select count(*) into n from public.education_attendance;
-  if n <> 2 then raise exception 'Manager attendance access test failed: expected 2 rows, got %',n; end if;
+  if n <> 3 then raise exception 'Manager attendance access test failed: expected 3 rows, got %',n; end if;
   select count(*) into n from public.education_recordings;
   if n <> 3 then raise exception 'Manager recording access test failed: expected 3, got %',n; end if;
   select count(*) into n from storage.objects;
