@@ -46,12 +46,12 @@ insert into storage.objects(bucket_id,name) values
 -- Matching course audience alone must not grant access to recordings before enrollment.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
-do $ declare n integer; begin
+do $$ declare n integer; begin
   select count(*) into n from public.education_recordings;
   if n <> 0 then raise exception 'Unenrolled employee unexpectedly read recording metadata: %',n; end if;
   select count(*) into n from storage.objects;
   if n <> 0 then raise exception 'Unenrolled employee unexpectedly read recording files: %',n; end if;
-end $;
+end $$;
 reset role;
 
 insert into public.education_enrollments(session_id,user_id) values
