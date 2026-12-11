@@ -71,15 +71,15 @@ do $$ declare n integer; begin
   where session_id='30000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'Employee unexpectedly updated attendance'; end if;
-end $;
+end $$;
 
 -- Only the signed-webhook service role may invoke the attendance processor.
-do $ begin
+do $$ begin
   if has_function_privilege('authenticated',
     'public.education_process_attendance_event(text,uuid,uuid,text,timestamptz)','execute') then
     raise exception 'Authenticated users must not execute the attendance webhook processor';
   end if;
-end $;
+end $$;
 
 -- Staff may read eligible recording metadata, but cannot create or mutate recordings.
 do $$ declare n integer; begin
