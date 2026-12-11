@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BookOpen, CalendarClock, FileText, Plus, RefreshCw, Video } from 'lucide-react'
+import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Users, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LiveClassRoom from './LiveClassRoom'
 
