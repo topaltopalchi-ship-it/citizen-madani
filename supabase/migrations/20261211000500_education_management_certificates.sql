@@ -135,6 +135,28 @@ revoke all on function public.education_verify_certificate(uuid) from public;
 grant execute on function public.education_verify_certificate(uuid) to anon, authenticated;
 
 
+-- Recording access requires enrollment in the exact session, not merely course audience.
+create or replace function public.education_is_enrolled_in_session(target_session_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from public.education_enrollments e
+    join public.education_sessions s on s.id = e.session_id
+    where e.session_id = target_session_id
+      and e.user_id = (select auth.uid())
+      and e.status = 'enrolled'
+      and public.education_can_access_course(s.course_id)
+  );
+$;
+
+revoke all on function public.education_is_enrolled_in_session(uuid) from public, anon;
+grant execute on function public.education_is_enrolled_in_session(uuid) to authenticated;
+
 -- Managers may archive recordings without deleting their metadata or stored MP4.
 alter table public.education_recordings
   add column if not exists archived_at timestamptz;
@@ -149,7 +171,7 @@ using (
   and exists (
     select 1 from public.education_sessions s
     where s.id = session_id
-      and public.education_can_access_course(s.course_id)
+      and (public.education_is_manager() or public.education_is_enrolled_in_session(s.id))
   )
 );
 
@@ -162,7 +184,7 @@ using (
   and exists (
     select 1 from public.education_sessions s
     where s.id = session_id
-      and public.education_can_access_course(s.course_id)
+      and (public.education_is_manager() or public.education_is_enrolled_in_session(s.id))
   )
 );
 
