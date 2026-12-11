@@ -20,10 +20,15 @@ const staffAudienceLabel = (v:StaffAudience) => v==='physicians'?'پزشکان':
 
 
 function CertificateQr({value}:{value:string}) {
- const matrix=createQrMatrix(value)
+ let matrix:boolean[][]
+ try {
+  matrix=createQrMatrix(value)
+ } catch {
+  return <p role="status" className="demo-note">نشانی اعتبارسنجی برای QR بیش از ظرفیت این کدساز است. کد UUID بالا را برای اعتبارسنجی دستی استفاده کنید.</p>
+ }
  const quietZone=4
  const size=matrix.length+quietZone*2
- return <svg role="img" aria-label="کد QR اعتبارسنجی گواهی" viewBox={`0 0 ${size} ${size}`} width="180" height="180" shapeRendering="crispEdges" style={{display:'block',background:'#fff',padding:8,borderRadius:8,maxWidth:'100%'}}>
+ return <svg role="img" aria-label="کد QR اعتبارسنجی گواهی" viewBox={`0 0 ${size} ${size}`} width="180" height="180" shapeRendering="crispEdges" style={{display:'block',background:'#fff',padding:8,borderRadius:8,maxWidth:'100%' }}>
   <rect width={size} height={size} fill="#fff"/>
   {matrix.map((row,y)=>row.map((dark,x)=>dark?<rect key={`${x}-${y}`} x={x+quietZone} y={y+quietZone} width="1" height="1" fill="#111"/>:null))}
  </svg>
