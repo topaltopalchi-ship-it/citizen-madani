@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: education-center-check-${{ github.ref }}
+  group: education-center-check-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -61,7 +61,8 @@ jobs:
             supabase/migrations/20261211000200_education_attendance_webhook.sql \
             supabase/migrations/20261211000300_attendance_audience_revalidation.sql \
             supabase/migrations/20261211000400_attendance_event_ordering.sql \
-            supabase/migrations/20261211000500_education_management_certificates.sql \\\n            supabase/migrations/20261211000600_enrolled_recording_access.sql; do
+            supabase/migrations/20261211000500_education_management_certificates.sql \
+            supabase/migrations/20261211000600_enrolled_recording_access.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Test education audience, RLS and recording storage
