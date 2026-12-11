@@ -430,4 +430,54 @@ begin
 end
 $attendance_ordering_assertions$;
 
+
+-- Certificate issuance is based on server-recorded attendance, not enrollment alone.
+insert into public.education_sessions(id,course_id,title,starts_at,ends_at,status)
+values(
+ '30000000-0000-4000-8000-000000000005',
+ '20000000-0000-4000-8000-000000000003',
+ 'Certificate eligibility test',
+ now()-interval '20 minutes',
+ now()-interval '10 minutes',
+ 'completed'
+);
+insert into public.education_enrollments(session_id,user_id)
+values('30000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001');
+insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds)
+values(
+ '30000000-0000-4000-8000-000000000005',
+ '10000000-0000-4000-8000-000000000001',
+ now()-interval '19 minutes',
+ now()-interval '10 minutes',
+ 540
+);
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $certificate_issue$
+declare issued integer; token uuid; valid boolean; participant text; course text;
+begin
+  issued := public.education_issue_session_certificates(
+    '30000000-0000-4000-8000-000000000005',80);
+  if issued <> 1 then raise exception 'Expected one eligible certificate, issued %',issued; end if;
+  select verification_token into token
+  from public.education_certificates
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  select v.is_valid,v.participant_name,v.course_title
+    into valid,participant,course
+  from public.education_verify_certificate(token) v;
+  if valid is distinct from true or participant <> 'Doctor' or course <> 'Everyone Course' then
+    raise exception 'Certificate verification returned incorrect public fields';
+  end if;
+end
+$certificate_issue$;
+reset role;
+do $certificate_privacy$
+begin
+  if has_table_privilege('anon','public.education_certificates','select') then
+    raise exception 'Anonymous users must not directly read certificate records';
+  end if;
+end
+$certificate_privacy$;
+
 \echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
