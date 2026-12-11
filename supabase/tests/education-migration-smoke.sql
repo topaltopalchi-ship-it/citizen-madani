@@ -81,6 +81,46 @@ do $ begin
   end if;
 end $;
 
+-- Staff may read eligible recording metadata, but cannot create or mutate recordings.
+do $$ declare n integer; begin
+  begin
+    insert into public.education_recordings(session_id,storage_path,status)
+    values('30000000-0000-4000-8000-000000000001','doctor/forbidden.mp4','completed');
+    raise exception 'Employee unexpectedly created a recording';
+  exception when insufficient_privilege then null;
+  end;
+  update public.education_recordings set status='failed'
+  where id='50000000-0000-4000-8000-000000000001';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'Employee unexpectedly updated recording metadata'; end if;
+  delete from public.education_recordings
+  where id='50000000-0000-4000-8000-000000000001';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'Employee unexpectedly deleted recording metadata'; end if;
+end $$;
+
+-- A doctor cannot enroll in a non-physician session or change their own audience.
+do $$ begin
+  begin
+    insert into public.education_enrollments(session_id,user_id)
+    values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001');
+    raise exception 'Ineligible enrollment unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.employee_profiles set education_audience='non_physicians'
+    where id='10000000-0000-4000-8000-000000000001';
+    raise exception 'Self-service audience change unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm = 'Self-service audience change unexpectedly succeeded' then raise; end if;
+  end;
+end $$;
+
+insert into public.education_enrollments(session_id,user_id) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
+reset role;
+
 -- LiveKit join/leave processing is idempotent and accumulates reconnect time.
 set role service_role;
 do $attendance_events$
@@ -164,45 +204,6 @@ end
 $attendance_events$;
 reset role;
 
--- Staff may read eligible recording metadata, but cannot create or mutate recordings.
-do $$ declare n integer; begin
-  begin
-    insert into public.education_recordings(session_id,storage_path,status)
-    values('30000000-0000-4000-8000-000000000001','doctor/forbidden.mp4','completed');
-    raise exception 'Employee unexpectedly created a recording';
-  exception when insufficient_privilege then null;
-  end;
-  update public.education_recordings set status='failed'
-  where id='50000000-0000-4000-8000-000000000001';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'Employee unexpectedly updated recording metadata'; end if;
-  delete from public.education_recordings
-  where id='50000000-0000-4000-8000-000000000001';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'Employee unexpectedly deleted recording metadata'; end if;
-end $$;
-
--- A doctor cannot enroll in a non-physician session or change their own audience.
-do $$ begin
-  begin
-    insert into public.education_enrollments(session_id,user_id)
-    values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001');
-    raise exception 'Ineligible enrollment unexpectedly succeeded';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.employee_profiles set education_audience='non_physicians'
-    where id='10000000-0000-4000-8000-000000000001';
-    raise exception 'Self-service audience change unexpectedly succeeded';
-  exception when raise_exception then
-    if sqlerrm = 'Self-service audience change unexpectedly succeeded' then raise; end if;
-  end;
-end $$;
-
-insert into public.education_enrollments(session_id,user_id) values
- ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
- ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
-reset role;
 
 -- Aggregate capacity is available to eligible staff without exposing user identities.
 set role authenticated;
