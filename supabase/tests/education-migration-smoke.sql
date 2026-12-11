@@ -54,6 +54,11 @@ do $ declare n integer; begin
 end $;
 reset role;
 
+insert into public.education_enrollments(session_id,user_id) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
+
 insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds) values
  ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '30 minutes',now(),1800),
  ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',now()-interval '20 minutes',now(),1200);
@@ -134,10 +139,6 @@ do $$ begin
   end;
 end $$;
 
-insert into public.education_enrollments(session_id,user_id) values
- ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
- ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001'),
- ('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002');
 reset role;
 
 -- Enrolled employee with a physician audience is deliberately assigned to a non-physician session.
