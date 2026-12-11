@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - feat/education-center-foundation-2026-12-10
+      - fix/education-attendance-ordering-2026-12-11
   pull_request:
     branches:
+      - feat/education-center-foundation-2026-12-10
       - fix/restore-two-step-special-panel-login-2026-12-10
   workflow_dispatch:
 
