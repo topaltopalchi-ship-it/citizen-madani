@@ -64,9 +64,7 @@ begin
     end if;
 
     if profile_role not in ('admin','education_manager') then
-      if profile_role <> 'employee'
-         or course_status <> 'published'
-         or not (course_audience = 'all' or course_audience = profile_audience) then
+      if profile_role <> 'employee' then
         return 'ignored_not_eligible';
       end if;
 
@@ -78,6 +76,11 @@ begin
           and e.status = 'enrolled'
       ) then
         return 'ignored_not_enrolled';
+      end if;
+
+      if course_status <> 'published'
+         or not (course_audience = 'all' or course_audience = profile_audience) then
+        return 'ignored_not_eligible';
       end if;
     end if;
   elsif not exists (
