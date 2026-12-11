@@ -483,6 +483,60 @@ begin
 end
 $certificate_privacy$;
 
+-- Verify revocation, employee isolation and safe re-issuance with token rotation.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $certificate_revoke$
+declare token uuid; valid boolean; issued integer;
+begin
+  select verification_token into token
+  from public.education_certificates
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  update public.education_certificates
+  set revoked_at=now()
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  select v.is_valid into valid
+  from public.education_verify_certificate(token) v;
+  if valid is distinct from false then
+    raise exception 'Revoked certificate must fail public verification';
+  end if;
+  issued := public.education_issue_session_certificates(
+    '30000000-0000-4000-8000-000000000005',80);
+  if issued <> 1 then raise exception 'Expected one re-issued certificate'; end if;
+  if exists (
+    select 1 from public.education_certificates
+    where session_id='30000000-0000-4000-8000-000000000005'
+      and user_id='10000000-0000-4000-8000-000000000001'
+      and revoked_at is not null
+  ) then raise exception 'Re-issued certificate must be active'; end if;
+  if (select verification_token from public.education_certificates
+      where session_id='30000000-0000-4000-8000-000000000005'
+        and user_id='10000000-0000-4000-8000-000000000001') = token then
+    raise exception 'Re-issuance must rotate the public verification token';
+  end if;
+end
+$certificate_revoke$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $certificate_employee_cannot_revoke$
+declare affected integer;
+begin
+  update public.education_certificates
+  set revoked_at=now()
+  where session_id='30000000-0000-4000-8000-000000000005'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'Regular employees must not be able to revoke certificates';
+  end if;
+end
+$certificate_employee_cannot_revoke$;
+reset role;
+
 
 -- Archiving a recording hides it from staff while preserving the database row and file.
 update public.education_recordings
