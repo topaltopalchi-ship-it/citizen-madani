@@ -483,4 +483,36 @@ begin
 end
 $certificate_privacy$;
 
+
+-- Archiving a recording hides it from staff while preserving the database row and file.
+update public.education_recordings
+set archived_at=now()
+where id='50000000-0000-4000-8000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $recording_archive_staff$
+declare n integer;
+begin
+  select count(*) into n from public.education_recordings
+  where id='50000000-0000-4000-8000-000000000001';
+  if n <> 0 then raise exception 'Archived recording metadata leaked to staff'; end if;
+  select count(*) into n from storage.objects where name='doctor/session.mp4';
+  if n <> 0 then raise exception 'Archived recording file leaked to staff'; end if;
+end
+$recording_archive_staff$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $recording_archive_manager$
+declare n integer;
+begin
+  select count(*) into n from public.education_recordings
+  where id='50000000-0000-4000-8000-000000000001';
+  if n <> 1 then raise exception 'Manager must retain access to archived recording metadata'; end if;
+  select count(*) into n from storage.objects where name='doctor/session.mp4';
+  if n <> 1 then raise exception 'Manager must retain access to archived recording file'; end if;
+end
+$recording_archive_manager$;
+reset role;
+
 \echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
