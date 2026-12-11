@@ -29,7 +29,7 @@ The Supabase Edge Function runtime must also provide its normal `SUPABASE_URL` a
 
 ## Deployment prerequisites
 
-1. Review and apply migrations `20261210000100_education_center_foundation.sql` and `20261210000200_secure_education_audience.sql` only after approval.
+1. Review and apply the six education migrations in timestamp order to the isolated `madani-dev` project only: `20261210000100_education_center_foundation.sql`, `20261210000200_secure_education_audience.sql`, `20261210000300_education_recordings.sql`, `20261210000400_education_session_capacity.sql`, `20261211000100_education_enrollment_summary.sql`, and `20261211000200_education_attendance_webhook.sql`. Never apply this checklist to production.
 2. Configure the three LiveKit secrets above in the target Supabase project.
 3. Deploy the `education-room-token` Edge Function.
 4. Integrate a browser client using the LiveKit client SDK; invoke this endpoint only after the user selects a session.
