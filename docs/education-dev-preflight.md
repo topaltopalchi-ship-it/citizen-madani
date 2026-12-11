@@ -5,7 +5,7 @@ It does not apply migrations, alter schemas, deploy Edge Functions, or touch pro
 
 ## Before running checks
 
-- Confirm the Supabase Dashboard project is the development project `madani-dev` (project ref: `ituuaygngwbopicjowgs`).
+- Confirm the Supabase Dashboard project is the development project `madani-dev` (project ref: `bkxabdeypxkgonhlofwc`).
 - Do not use the production project.
 - Open the SQL Editor and run only the SELECT queries below.
 - Never paste database passwords, connection strings, access tokens, or service-role keys into chat or source control.
