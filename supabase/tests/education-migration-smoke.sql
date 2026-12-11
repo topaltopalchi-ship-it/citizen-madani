@@ -7,14 +7,16 @@ insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000002','staff@example.test'),
  ('10000000-0000-4000-8000-000000000003','manager@example.test'),
  ('10000000-0000-4000-8000-000000000004','admin@example.test'),
- ('10000000-0000-4000-8000-000000000005','unassigned@example.test');
+ ('10000000-0000-4000-8000-000000000005','unassigned@example.test'),
+ ('10000000-0000-4000-8000-000000000006','mismatched-audience@example.test');
 
 insert into public.employee_profiles(id,display_name,role,is_active,education_audience) values
  ('10000000-0000-4000-8000-000000000001','Doctor','employee',true,'physicians'),
  ('10000000-0000-4000-8000-000000000002','Staff','employee',true,'non_physicians'),
  ('10000000-0000-4000-8000-000000000003','Education Manager','education_manager',true,'unassigned'),
  ('10000000-0000-4000-8000-000000000004','Admin','admin',true,'unassigned'),
- ('10000000-0000-4000-8000-000000000005','Unassigned Staff','employee',true,'unassigned');
+ ('10000000-0000-4000-8000-000000000005','Unassigned Staff','employee',true,'unassigned'),
+ ('10000000-0000-4000-8000-000000000006','Mismatched Audience','employee',true,'physicians');
 
 insert into public.education_courses(id,title,audience,status) values
  ('20000000-0000-4000-8000-000000000001','Physician Course','physicians','published'),
@@ -126,6 +128,10 @@ insert into public.education_enrollments(session_id,user_id) values
  ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001');
 reset role;
 
+-- Enrolled employee with a physician audience is deliberately assigned to a non-physician session.
+insert into public.education_enrollments(session_id,user_id)
+values('30000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000006');
+
 -- LiveKit join/leave processing is idempotent and accumulates reconnect time.
 set role service_role;
 do $attendance_events$
@@ -189,6 +195,15 @@ begin
     'participant_joined', joined_one);
   if result <> 'ignored_not_enrolled' then
     raise exception 'Unenrolled staff should not be counted: %', result;
+  end if;
+
+  result := public.education_process_attendance_event(
+    '90000000-0000-4000-8000-000000000006',
+    '30000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000006',
+    'participant_joined', joined_one);
+  if result <> 'ignored_not_eligible' then
+    raise exception 'Enrolled employee with mismatched audience must not be counted: %', result;
   end if;
 end
 $attendance_events$;
