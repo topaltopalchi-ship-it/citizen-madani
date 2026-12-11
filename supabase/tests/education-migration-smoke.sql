@@ -483,6 +483,25 @@ begin
 end
 $certificate_privacy$;
 
+-- Public verification is available to anon only through the unguessable token.
+reset role;
+update public.education_certificates
+set verification_token='90000000-0000-4000-8000-000000000001'
+where session_id='30000000-0000-4000-8000-000000000005'
+  and user_id='10000000-0000-4000-8000-000000000001';
+set role anon;
+do $certificate_public_verification$
+declare valid boolean; participant text;
+begin
+  select v.is_valid,v.participant_name into valid,participant
+  from public.education_verify_certificate('90000000-0000-4000-8000-000000000001') v;
+  if valid is distinct from true or participant <> 'Doctor' then
+    raise exception 'Anonymous token verification did not return the expected public result';
+  end if;
+end
+$certificate_public_verification$;
+reset role;
+
 -- Verify revocation, employee isolation and safe re-issuance with token rotation.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
