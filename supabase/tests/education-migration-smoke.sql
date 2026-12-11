@@ -135,9 +135,6 @@ declare
   joined_two timestamptz;
   left_two timestamptz;
   result text;
-  total_seconds integer;
-  stored_join timestamptz;
-  stored_left timestamptz;
 begin
   left_one := joined_one + interval '10 minutes';
   joined_two := left_one + interval '10 minutes';
@@ -185,18 +182,6 @@ begin
     'participant_left', left_two);
   if result <> 'left' then raise exception 'Second leave failed: %', result; end if;
 
-  select duration_seconds, joined_at, left_at
-    into total_seconds, stored_join, stored_left
-  from public.education_attendance
-  where session_id='30000000-0000-4000-8000-000000000003'
-    and user_id='10000000-0000-4000-8000-000000000001';
-  if total_seconds <> 900 then
-    raise exception 'Reconnect duration should total 900 seconds, got %', total_seconds;
-  end if;
-  if stored_join <> joined_two or stored_left <> left_two then
-    raise exception 'Reconnected attendance timestamps were not updated correctly';
-  end if;
-
   result := public.education_process_attendance_event(
     '90000000-0000-4000-8000-000000000005',
     '30000000-0000-4000-8000-000000000001',
@@ -209,6 +194,29 @@ end
 $attendance_events$;
 reset role;
 
+-- Verify cumulative duration outside the restricted webhook service role.
+do $attendance_assertions$
+declare
+  total_seconds integer;
+  stored_join timestamptz;
+  stored_left timestamptz;
+  expected_join timestamptz := now() - interval '10 minutes';
+  expected_left timestamptz := now() - interval '5 minutes';
+begin
+  select duration_seconds, joined_at, left_at
+    into total_seconds, stored_join, stored_left
+  from public.education_attendance
+  where session_id='30000000-0000-4000-8000-000000000003'
+    and user_id='10000000-0000-4000-8000-000000000001';
+  if total_seconds <> 900 then
+    raise exception 'Reconnect duration should total 900 seconds, got %', total_seconds;
+  end if;
+  if abs(extract(epoch from (stored_join - expected_join))) > 1
+     or abs(extract(epoch from (stored_left - expected_left))) > 1 then
+    raise exception 'Reconnected attendance timestamps were not updated correctly';
+  end if;
+end
+$attendance_assertions$;
 
 -- Aggregate capacity is available to eligible staff without exposing user identities.
 set role authenticated;
