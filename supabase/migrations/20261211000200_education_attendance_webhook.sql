@@ -61,6 +61,10 @@ begin
     return 'ignored_unknown_session';
   end if;
 
+  if exists (select 1 from public.education_attendance_events e where e.event_id = p_event_id) then
+    return 'duplicate';
+  end if;
+
   if p_event_type = 'participant_joined' then
     if profile_active is distinct from true
        or session_status not in ('scheduled','live') then
