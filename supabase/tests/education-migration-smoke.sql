@@ -100,7 +100,7 @@ reset role;
 -- Aggregate capacity is available to eligible staff without exposing user identities.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
-do $ declare n integer; total integer; remaining integer; begin
+do $enrollment_summary$ declare n integer; total integer; remaining integer; begin
   select enrolled_count::integer into n
   from public.education_session_enrollment_summary()
   where session_id='30000000-0000-4000-8000-000000000001';
@@ -111,7 +111,7 @@ do $ declare n integer; total integer; remaining integer; begin
   from public.education_session_enrollment_summary()
   where session_id='30000000-0000-4000-8000-000000000003';
   if remaining <> 0 then raise exception 'Remaining capacity calculation failed: expected 0, got %',remaining; end if;
-end $;
+end $enrollment_summary$;
 reset role;
 
 -- Non-physician sees only non-physician + all published content.
