@@ -391,16 +391,6 @@ begin
     raise exception 'Delayed earlier join should pair with queued leave, got %', result;
   end if;
 
-  select joined_at,left_at,duration_seconds
-    into stored_join,stored_left,total_seconds
-  from public.education_attendance
-  where session_id='30000000-0000-4000-8000-000000000004'
-    and user_id='10000000-0000-4000-8000-000000000001';
-  if stored_join <> join_at or stored_left <> leave_at or total_seconds <> 120 then
-    raise exception 'Out-of-order attendance pairing failed: joined %, left %, duration %',
-      stored_join,stored_left,total_seconds;
-  end if;
-
   result := public.education_process_attendance_event(
     '90000000-0000-4000-8000-000000000009',
     '30000000-0000-4000-8000-000000000004',
@@ -412,5 +402,32 @@ begin
 end
 $attendance_ordering$;
 reset role;
+
+-- Verify the paired timestamps against the immutable webhook event ledger as the database owner.
+do $attendance_ordering_assertions$
+declare
+  stored_join timestamptz;
+  stored_left timestamptz;
+  total_seconds integer;
+  event_join timestamptz;
+  event_leave timestamptz;
+begin
+  select a.joined_at,a.left_at,a.duration_seconds,ej.occurred_at,el.occurred_at
+    into stored_join,stored_left,total_seconds,event_join,event_leave
+  from public.education_attendance a
+  join public.education_attendance_events ej
+    on ej.session_id=a.session_id and ej.user_id=a.user_id
+   and ej.event_id='90000000-0000-4000-8000-000000000008'
+  join public.education_attendance_events el
+    on el.session_id=a.session_id and el.user_id=a.user_id
+   and el.event_id='90000000-0000-4000-8000-000000000007'
+  where a.session_id='30000000-0000-4000-8000-000000000004'
+    and a.user_id='10000000-0000-4000-8000-000000000001';
+  if stored_join <> event_join or stored_left <> event_leave or total_seconds <> 120 then
+    raise exception 'Out-of-order attendance pairing failed: joined %, left %, duration %',
+      stored_join,stored_left,total_seconds;
+  end if;
+end
+$attendance_ordering_assertions$;
 
 \echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
