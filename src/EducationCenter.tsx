@@ -11,7 +11,7 @@ type Material = { id:string; course_id:string; title:string; material_type:'vide
 type StaffAudience = 'unassigned'|'physicians'|'non_physicians'
 type StaffItem = { id:string; display_name:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
 type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean; canAssignAudience:boolean }
-type AttendanceReportRow = { session_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
+type AttendanceReportRow = { session_id:string; course_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
 type CertificateView = { id:string; verification_token:string; user_id:string; session_id:string; issued_at:string; revoked_at:string|null; participant_name:string; session_title:string; course_title:string }
 type RecordingView = { id:string; session_id:string; storage_path:string; status:string; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
@@ -47,6 +47,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const [materialType,setMaterialType]=useState<'video'|'document'|'link'>('document')
  const [adminTab,setAdminTab]=useState<'reports'|'certificates'|'recordings'|null>(null)
  const [reportRows,setReportRows]=useState<AttendanceReportRow[]>([])
+ const [reportCourseFilter,setReportCourseFilter]=useState('all')
+ const [reportSessionFilter,setReportSessionFilter]=useState('all')
  const [certificateRows,setCertificateRows]=useState<CertificateView[]>([])
  const [recordingRows,setRecordingRows]=useState<RecordingView[]>([])
  const [certificateToken,setCertificateToken]=useState(()=>new URLSearchParams(window.location.search).get('certificate')||'')
@@ -200,14 +202,14 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    const sessionsById=Object.fromEntries((sr.data||[]).map(x=>[x.id,x]))
    const coursesById=Object.fromEntries((cr.data||[]).map(x=>[x.id,x.title]))
    const peopleById=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]))
-   setReportRows((a.data||[]).map(row=>{const session=sessionsById[row.session_id];const person=peopleById[row.user_id];return {...row,session_title:session?.title||'جلسه نامشخص',course_title:coursesById[session?.course_id]||'دوره نامشخص',participant_name:person?.display_name||'کاربر سامانه',department:person?.department||null}}))
+   setReportRows((a.data||[]).map(row=>{const session=sessionsById[row.session_id];const person=peopleById[row.user_id];return {...row,course_id:session?.course_id||'',session_title:session?.title||'جلسه نامشخص',course_title:coursesById[session?.course_id]||'دوره نامشخص',participant_name:person?.display_name||'کاربر سامانه',department:person?.department||null}}))
   }
   setAdminLoading(false)
  }
  const exportAttendanceCsv=()=>{
   const header=['نام کارمند','بخش','دوره','جلسه','زمان ورود','زمان خروج','مدت حضور (ثانیه)']
   const cell=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"'
-  const lines=[header,...reportRows.map(r=>[r.participant_name,r.department,r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
+  const lines=[header,...filteredReportRows.map(r=>[r.participant_name,r.department,r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
   const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'})
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='education-attendance-report.csv';a.click();URL.revokeObjectURL(url)
  }
@@ -334,7 +336,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    {adminLoading&&<p className="demo-note">در حال دریافت اطلاعات…</p>}
    {adminTab==='reports'&&<div style={{marginTop:14}}>
     <div className="admin-vendor-heading"><h4>گزارش حضور و غیاب</h4><button type="button" className="small-outline" onClick={exportAttendanceCsv} disabled={!reportRows.length}>دریافت فایل Excel-compatible (CSV)</button></div>
-    {reportRows.length===0?<p className="demo-note">رکورد حضوری برای نمایش وجود ندارد.</p>:reportRows.map((r,i)=><article className="announcement-row" key={r.session_id+r.user_id+i}><div style={{flex:1}}><strong>{r.participant_name} · {r.course_title}</strong><p>{r.session_title} · {r.department||'بخش ثبت نشده'}</p><small>{new Date(r.joined_at).toLocaleString('fa-IR')} · {Math.floor(r.duration_seconds/60).toLocaleString('fa-IR')} دقیقه</small></div></article>)}
+    {reportRows.length>0&&<div className="admin-vendor-fields"><div><label>فیلتر دوره</label><select value={reportCourseFilter} onChange={e=>{setReportCourseFilter(e.target.value);setReportSessionFilter('all')}}><option value="all">همه دوره‌ها</option>{[...new Map(reportRows.map(r=>[r.course_id,r.course_title])).entries()].map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></div><div><label>فیلتر جلسه</label><select value={reportSessionFilter} onChange={e=>setReportSessionFilter(e.target.value)}><option value="all">همه جلسات</option>{reportRows.filter(r=>reportCourseFilter==='all'||r.course_id===reportCourseFilter).filter((r,i,arr)=>arr.findIndex(x=>x.session_id===r.session_id)===i).map(r=><option key={r.session_id} value={r.session_id}>{r.session_title}</option>)}</select></div></div>}{filteredReportRows.length===0?<p className="demo-note">رکورد حضوری برای این فیلتر وجود ندارد.</p>:filteredReportRows.map((r,i)=><article className="announcement-row" key={r.session_id+r.user_id+i}><div style={{flex:1}}><strong>{r.participant_name} · {r.course_title}</strong><p>{r.session_title} · {r.department||'بخش ثبت نشده'}</p><small>{new Date(r.joined_at).toLocaleString('fa-IR')} · {Math.floor(r.duration_seconds/60).toLocaleString('fa-IR')} دقیقه</small></div></article>)}
    </div>}
    {adminTab==='certificates'&&<div style={{marginTop:14}}>
     <div className="admin-vendor-heading"><h4>صدور گواهی پایان دوره</h4></div>
