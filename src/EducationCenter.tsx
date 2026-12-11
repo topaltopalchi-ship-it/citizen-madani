@@ -405,3 +405,26 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   <p className="demo-note">ضبط جلسه فقط با شروع مدیر آموزش فعال می‌شود؛ فایل‌های نهایی در آرشیو خصوصی قرار می‌گیرند و دسترسی بر اساس گروه آموزشی کنترل می‌شود.</p>
  </section>
 }
+
+
+export function EducationCertificateVerification({token}:{token:string}) {
+ const [result,setResult]=useState<{is_valid:boolean;participant_name:string;course_title:string;session_title:string;issued_at:string}|null>(null)
+ const [loading,setLoading]=useState(true)
+ const [error,setError]=useState('')
+ useEffect(()=>{
+  let active=true
+  if(!supabase){setError('اتصال سامانه در دسترس نیست.');setLoading(false);return}
+  void supabase.rpc('education_verify_certificate',{p_token:token}).then(({data,error})=>{
+   if(!active)return
+   if(error)setError('اعتبارسنجی در حال حاضر انجام نشد.')
+   else setResult((data||[])[0]||{is_valid:false,participant_name:'',course_title:'',session_title:'',issued_at:''})
+   setLoading(false)
+  })
+  return ()=>{active=false}
+ },[token])
+ return <main className="panel" dir="rtl" style={{maxWidth:680,margin:'32px auto',padding:24}}>
+  <h1>اعتبارسنجی گواهی آموزشی شهروند مدنی</h1>
+  {loading?<p>در حال بررسی گواهی…</p>:error?<p className="message error-message">{error}</p>:result?.is_valid?<div className="message success-message"><strong>این گواهی معتبر است.</strong><p>نام شرکت‌کننده: {result.participant_name}</p><p>دوره: {result.course_title}</p><p>جلسه: {result.session_title}</p><p>تاریخ صدور: {new Date(result.issued_at).toLocaleDateString('fa-IR')}</p></div>:<p className="message error-message">این گواهی پیدا نشد یا اعتبار آن لغو شده است.</p>}
+  <p className="demo-note">این صفحه فقط نتیجه اعتبارسنجی و اطلاعات محدود گواهی را نمایش می‌دهد.</p>
+ </main>
+}
