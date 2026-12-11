@@ -116,10 +116,12 @@ do $$ declare n integer; begin
   where id='50000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'Employee unexpectedly updated recording metadata'; end if;
-  delete from public.education_recordings
-  where id='50000000-0000-4000-8000-000000000001';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'Employee unexpectedly deleted recording metadata'; end if;
+  begin
+    delete from public.education_recordings
+    where id='50000000-0000-4000-8000-000000000001';
+    raise exception 'Employee unexpectedly deleted recording metadata';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- A doctor cannot enroll in a non-physician session or change their own audience.
@@ -626,3 +628,34 @@ $recording_archive_manager$;
 reset role;
 
 \echo 'EDUCATION MIGRATION SMOKE TESTS PASSED'
+
+-- Hard-delete protection: education history must not be removable through authenticated table grants.
+do $$ declare table_name text; begin
+  foreach table_name in array array[
+    'education_courses',
+    'education_sessions',
+    'education_materials',
+    'education_enrollments',
+    'education_attendance',
+    'education_recordings'
+  ] loop
+    if has_table_privilege('authenticated',format('public.%I',table_name),'DELETE') then
+      raise exception 'Authenticated role must not have DELETE privilege on %',table_name;
+    end if;
+  end loop;
+
+  -- No education-owned foreign key may cascade-delete dependent history.
+  if exists (
+    select 1
+    from pg_constraint c
+    join pg_class child on child.oid=c.conrelid
+    join pg_namespace n on n.oid=child.relnamespace
+    where c.contype='f'
+      and n.nspname='public'
+      and child.relname like 'education_%'
+      and c.confdeltype='c'
+  ) then
+    raise exception 'Education foreign keys must not use ON DELETE CASCADE';
+  end if;
+end $$;
+
