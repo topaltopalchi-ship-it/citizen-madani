@@ -119,10 +119,10 @@ set search_path = ''
 as $$
   select
     (c.revoked_at is null) as is_valid,
-    p.display_name,
-    co.title,
-    s.title,
-    c.issued_at
+    case when c.revoked_at is null then p.display_name end,
+    case when c.revoked_at is null then co.title end,
+    case when c.revoked_at is null then s.title end,
+    case when c.revoked_at is null then c.issued_at end
   from public.education_certificates c
   join public.employee_profiles p on p.id = c.user_id
   join public.education_sessions s on s.id = c.session_id
