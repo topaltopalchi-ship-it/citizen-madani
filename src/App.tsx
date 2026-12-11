@@ -71,7 +71,7 @@ export default function App() {
   const [requests, setRequests] = useState<ExchangeRequest[]>([])
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [settings, setSettings] = useState<PortalSettings | null>(null)
-  const [page, setPage] = useState<Page>('خانه')
+  const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('certificate') ? 'آموزش' : 'خانه')
   const [specialPanelsOpen, setSpecialPanelsOpen] = useState(false)
   const [specialPanelAudience, setSpecialPanelAudience] = useState<'vendor'|'welfare_manager'|'hospital_president'>('vendor')
   const [updateInfo, setUpdateInfo] = useState<{versionName:string;versionCode:number;apkUrl:string;releaseNotes?:string;publishedAt?:string}|null>(null)
