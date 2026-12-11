@@ -66,14 +66,14 @@ values('30000000-0000-4000-8000-000000000003',
        '10000000-0000-4000-8000-000000000001','enrolled')
 on conflict(session_id,user_id)
 do update set status=excluded.status;
-do $ declare n integer; begin
+do $$ declare n integer; begin
   select count(*) into n from public.education_enrollments
   where session_id='30000000-0000-4000-8000-000000000003'
     and status='enrolled';
   if n <> 1 then
     raise exception 'Idempotent enrollment upsert changed seat count: expected 1, got %',n;
   end if;
-end $;
+end $$;
 
 insert into public.education_attendance(session_id,user_id,joined_at,left_at,duration_seconds) values
  ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '30 minutes',now(),1800),
