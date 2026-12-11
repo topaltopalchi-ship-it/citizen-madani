@@ -6,7 +6,7 @@ import LiveClassRoom from './LiveClassRoom'
 
 type Audience = 'physicians' | 'non_physicians' | 'all'
 type Course = { id:string; title:string; description:string; audience:Audience; category:string; status:'draft'|'published'|'archived'; created_at:string }
-type SessionItem = { id:string; course_id:string; title:string; starts_at:string; meeting_url:string; status:string; recording_enabled:boolean; recording_url:string; capacity:number|null }
+type SessionItem = { id:string; course_id:string; title:string; starts_at:string; ends_at:string|null; meeting_url:string; status:string; recording_enabled:boolean; recording_url:string; capacity:number|null }
 type Material = { id:string; course_id:string; title:string; material_type:'video'|'document'|'link'; resource_url:string; is_published:boolean }
 type StaffAudience = 'unassigned'|'physicians'|'non_physicians'
 type StaffItem = { id:string; display_name:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
@@ -49,7 +49,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const [reportRows,setReportRows]=useState<AttendanceReportRow[]>([])
  const [certificateRows,setCertificateRows]=useState<CertificateView[]>([])
  const [recordingRows,setRecordingRows]=useState<RecordingView[]>([])
- const [certificateToken,setCertificateToken]=useState('')
+ const [certificateToken,setCertificateToken]=useState(()=>new URLSearchParams(window.location.search).get('certificate')||'')
  const [certificateVerification,setCertificateVerification]=useState<{is_valid:boolean;participant_name:string;course_title:string;session_title:string;issued_at:string}|null>(null)
  const [adminLoading,setAdminLoading]=useState(false)
 
@@ -102,7 +102,9 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   e.preventDefault();if(!supabase||!canManage||!selected)return
   const start=new Date(startsAt)
   if(!startsAt||Number.isNaN(start.getTime())){setError('تاریخ و ساعت شروع را درست وارد کنید.');return}
-  const end=new Date(endsAt)\n  if(!endsAt||Number.isNaN(end.getTime())||end<=start){setError('زمان پایان باید بعد از زمان شروع باشد؛ برای صدور گواهی ضروری است.');return}\n  const parsedCapacity=sessionCapacity.trim()===''?null:Number(sessionCapacity)
+  const end=new Date(endsAt)
+  if(!endsAt||Number.isNaN(end.getTime())||end<=start){setError('زمان پایان باید بعد از زمان شروع باشد؛ برای صدور گواهی ضروری است.');return}
+  const parsedCapacity=sessionCapacity.trim()===''?null:Number(sessionCapacity)
   if(parsedCapacity!==null&&(!Number.isInteger(parsedCapacity)||parsedCapacity<1||parsedCapacity>10000)){setError('ظرفیت باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.');return}
   setBusy(true);setError('');setNotice('')
   const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),ends_at:end.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:parsedCapacity,created_by:userId}).select('*').single()
@@ -152,8 +154,9 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   if(!supabase||!canManage)return
   const nextTitle=window.prompt('عنوان جلسه',session.title);if(nextTitle===null)return
   const nextStart=window.prompt('زمان شروع (ISO یا تاریخ قابل‌خواندن)',new Date(session.starts_at).toISOString());if(nextStart===null)return
-  const parsed=new Date(nextStart);if(Number.isNaN(parsed.getTime())){setError('تاریخ جلسه معتبر نیست.');return}
-  setBusy(true);const {data,error}=await supabase.from('education_sessions').update({title:nextTitle.trim(),starts_at:parsed.toISOString()}).eq('id',session.id).select('*').single()
+  const nextEnd=window.prompt('زمان پایان (ISO یا تاریخ قابل‌خواندن)',session.ends_at?new Date(session.ends_at).toISOString():'');if(nextEnd===null)return
+  const parsed=new Date(nextStart), parsedEnd=new Date(nextEnd);if(Number.isNaN(parsed.getTime())||Number.isNaN(parsedEnd.getTime())||parsedEnd<=parsed){setError('زمان شروع و پایان جلسه معتبر نیست.');return}
+  setBusy(true);const {data,error}=await supabase.from('education_sessions').update({title:nextTitle.trim(),starts_at:parsed.toISOString(),ends_at:parsedEnd.toISOString()}).eq('id',session.id).select('*').single()
   if(error)setError('ویرایش جلسه انجام نشد: '+error.message)
   else{setSessions(old=>old.map(item=>item.id===session.id?data as SessionItem:item));setNotice('جلسه به‌روزرسانی شد.')}
   setBusy(false)
@@ -302,6 +305,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  const courseSessions=sessions.filter(s=>s.course_id===selected)
  const courseMaterials=materials.filter(m=>m.course_id===selected&&(canManage||m.is_published))
 
+ useEffect(()=>{if(certificateToken)void verifyCertificate()},[])
+
  return <section className="panel education-shell" dir="rtl">
   <div className="panel-title education-panel-title"><div><h2>{audience?'آموزش '+audience:'مرکز آموزش شهروند مدنی'}</h2><p>{canManage?'مدیریت دوره‌ها، جلسات و منابع آموزشی':'دوره‌ها و برنامه‌های آموزشی منتشرشده'}</p></div><BookOpen size={30}/></div>
   <div className="education-hero">
@@ -318,6 +323,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <div><span className="education-metric-icon"><CalendarClock size={18}/></span><strong>{sessions.filter(s=>visible.some(c=>c.id===s.course_id)).length.toLocaleString('fa-IR')}</strong><small>جلسه برنامه‌ریزی‌شده</small></div>
    <div><span className="education-metric-icon"><CheckCircle2 size={18}/></span><strong>{enrolledSessions.length.toLocaleString('fa-IR')}</strong><small>ثبت‌نام فعال شما</small></div>
   </div>
+  {certificateToken&&<section className="admin-vendor-pending" style={{marginTop:18}}><h3>اعتبارسنجی گواهی آموزشی</h3><p>کد گواهی از پیوند یا QR دریافت شده است.</p><button type="button" className="primary-btn" onClick={()=>void verifyCertificate()}>بررسی اعتبار گواهی</button>{certificateVerification&&<p className="demo-note">{certificateVerification.is_valid?'گواهی معتبر است':'گواهی نامعتبر یا باطل شده است'} {certificateVerification.participant_name&&' · '+certificateVerification.participant_name+' · '+certificateVerification.course_title+' · '+certificateVerification.session_title}</p>}</section>}
   {canManage&&<section className="admin-vendor-pending" style={{marginTop:18}}>
    <div className="admin-vendor-heading"><BookOpen/><div><h3>ابزارهای مدیریت آموزش</h3><p>ویرایش و آرشیو امن، گزارش حضور، گواهی‌ها و آرشیو ضبط‌ها</p></div></div>
    <div className="education-hero-tags">
@@ -389,7 +395,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     <button className="primary-btn" disabled={busy||!materialTitle.trim()||!materialUrl.trim()}><Plus size={17}/> انتشار منبع</button>
    </form>}
    <h3 style={{marginTop:18}}>منابع و فایل‌های آموزشی</h3>
-   {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row education-material-card" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a></p></div></article>)}
+   {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row education-material-card" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div style={{flex:1}}><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a> · {m.is_published?'منتشرشده':'پیش‌نویس'}</p></div>{canManage&&<div style={{display:'flex',gap:6}}><button type="button" className="small-outline" onClick={()=>void editMaterial(m)}>ویرایش</button><button type="button" className="small-outline" onClick={()=>void toggleMaterialPublication(m)}>{m.is_published?'عدم انتشار':'انتشار'}</button></div>}</article>)}
   </section>}
   {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} canManage={canManage} recordingEnabled={joiningSession.recording_enabled} onClose={()=>setJoiningSession(null)}/>}
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
