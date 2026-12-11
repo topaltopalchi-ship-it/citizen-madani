@@ -81,7 +81,10 @@ do $$ begin
     'public.education_process_attendance_event(text,uuid,uuid,text,timestamptz)','execute') then
     raise exception 'Authenticated users must not execute the attendance webhook processor';
   end if;
-end $$;
+end $;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 
 -- Staff may read eligible recording metadata, but cannot create or mutate recordings.
 do $$ declare n integer; begin
