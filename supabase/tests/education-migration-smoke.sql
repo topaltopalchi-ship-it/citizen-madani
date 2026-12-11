@@ -543,7 +543,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
 do $certificate_revoke$
-declare token uuid; valid boolean; issued integer;
+declare token uuid; valid boolean; issued integer; participant text; course text; session_name text; issued_at timestamptz;
 begin
   select verification_token into token
   from public.education_certificates
@@ -553,10 +553,14 @@ begin
   set revoked_at=now()
   where session_id='30000000-0000-4000-8000-000000000005'
     and user_id='10000000-0000-4000-8000-000000000001';
-  select v.is_valid into valid
+  select v.is_valid,v.participant_name,v.course_title,v.session_title,v.issued_at
+    into valid,participant,course,session_name,issued_at
   from public.education_verify_certificate(token) v;
   if valid is distinct from false then
     raise exception 'Revoked certificate must fail public verification';
+  end if;
+  if participant is not null or course is not null or session_name is not null or issued_at is not null then
+    raise exception 'Revoked certificate verification must not disclose participant or certificate metadata';
   end if;
   issued := public.education_issue_session_certificates(
     '30000000-0000-4000-8000-000000000005',80);
