@@ -556,6 +556,24 @@ end
 $certificate_employee_cannot_revoke$;
 reset role;
 
+-- Even education managers may only update the revocation timestamp, not identity or token fields.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $certificate_column_privileges$
+begin
+  begin
+    update public.education_certificates
+    set verification_token=gen_random_uuid()
+    where session_id='30000000-0000-4000-8000-000000000005'
+      and user_id='10000000-0000-4000-8000-000000000001';
+    raise exception 'Managers must not be able to alter certificate verification tokens';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$certificate_column_privileges$;
+reset role;
+
 
 -- Archiving a recording hides it from staff while preserving the database row and file.
 update public.education_recordings
