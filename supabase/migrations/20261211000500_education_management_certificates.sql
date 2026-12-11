@@ -20,7 +20,8 @@ create table if not exists public.education_certificates (
 
 alter table public.education_certificates enable row level security;
 revoke all on public.education_certificates from anon, authenticated;
-grant select, update on public.education_certificates to authenticated;
+grant select on public.education_certificates to authenticated;
+grant update (revoked_at) on public.education_certificates to authenticated;
 
 drop policy if exists "Education managers read certificates" on public.education_certificates;
 create policy "Education managers read certificates"
