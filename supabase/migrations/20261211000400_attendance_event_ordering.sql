@@ -24,6 +24,7 @@ declare
   attendance_row public.education_attendance%rowtype;
   pending_leave timestamptz;
   next_duration integer;
+  attendance_exists boolean;
 begin
   if p_event_id is null or char_length(p_event_id) not between 1 and 128
      or p_session_id is null or p_user_id is null or p_occurred_at is null
@@ -107,9 +108,10 @@ begin
   where a.session_id = p_session_id
     and a.user_id = p_user_id
   for update;
+  attendance_exists := found;
 
   if p_event_type = 'participant_joined' then
-    if found then
+    if attendance_exists then
       if attendance_row.left_at is null then
         return 'already_present';
       end if;
@@ -126,7 +128,7 @@ begin
       and e.user_id = p_user_id
       and e.event_type = 'participant_left'
       and e.occurred_at >= p_occurred_at
-      and (not found or e.occurred_at > coalesce(attendance_row.left_at, '-infinity'::timestamptz))
+      and (not attendance_exists or e.occurred_at > coalesce(attendance_row.left_at, '-infinity'::timestamptz))
     order by e.occurred_at asc, e.event_id asc
     limit 1;
 
@@ -152,7 +154,7 @@ begin
     return 'joined';
   end if;
 
-  if not found or attendance_row.left_at is not null then
+  if not attendance_exists or attendance_row.left_at is not null then
     return 'queued_leave';
   end if;
 
