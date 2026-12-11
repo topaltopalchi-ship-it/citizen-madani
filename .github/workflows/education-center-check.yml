@@ -8,7 +8,7 @@ on:
   pull_request:
     branches:
       - feat/education-center-foundation-2026-12-10
-      - fix/restore-two-step-special-panel-login-2026-12-10\n      - feat/education-management-reports-certificates-2026-12-11
+      - fix/restore-two-step-special-panel-login-2026-12-10\n      - fix/education-attendance-ordering-2026-12-11\n      - feat/education-management-reports-certificates-2026-12-11
   workflow_dispatch:
 
 permissions:
