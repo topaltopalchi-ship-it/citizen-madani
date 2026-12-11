@@ -12,7 +12,7 @@ using (
     select 1
     from public.education_sessions s
     join public.education_enrollments e on e.session_id = s.id
-    where s.id = session_id
+    where s.id = education_recordings.session_id
       and e.user_id = (select auth.uid())
       and e.status = 'enrolled'
       and public.education_can_access_course(s.course_id)
@@ -30,7 +30,7 @@ using (
     select 1
     from public.education_sessions s
     join public.education_enrollments e on e.session_id = s.id
-    where s.id = session_id
+    where s.id = education_recordings.session_id
       and e.user_id = (select auth.uid())
       and e.status = 'enrolled'
       and public.education_can_access_course(s.course_id)
