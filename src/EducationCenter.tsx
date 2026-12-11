@@ -13,7 +13,7 @@ type StaffItem = { id:string; display_name:string; department:string|null; job_t
 type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean; canAssignAudience:boolean }
 type AttendanceReportRow = { session_id:string; course_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
 type CertificateView = { id:string; verification_token:string; user_id:string; session_id:string; issued_at:string; revoked_at:string|null; participant_name:string; session_title:string; course_title:string }
-type RecordingView = { id:string; session_id:string; storage_path:string; status:string; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
+type RecordingView = { id:string; session_id:string; storage_path:string; status:string; archived_at:string|null; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
 const staffAudienceLabel = (v:StaffAudience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'تعیین‌نشده'
 
@@ -272,6 +272,14 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   }
   setAdminLoading(false)
  }
+ const archiveRecording=async(id:string)=>{
+  if(!supabase||!canManage||!window.confirm('این ضبط از دسترس کارکنان خارج و در آرشیو مدیریتی نگهداری شود؟ فایل حذف نمی‌شود.'))return
+  setAdminLoading(true);const archivedAt=new Date().toISOString()
+  const {error}=await supabase.from('education_recordings').update({archived_at:archivedAt}).eq('id',id)
+  if(error)setError('آرشیو ضبط انجام نشد: '+error.message)
+  else{setRecordingRows(old=>old.map(item=>item.id===id?{...item,archived_at:archivedAt}:item));setNotice('ضبط آرشیو شد؛ فایل و سابقه حذف نشده‌اند.')}
+  setAdminLoading(false)
+ }
  const openRecording=async(path:string)=>{
   if(!supabase)return
   const {data,error}=await supabase.storage.from('education-recordings').createSignedUrl(path,3600)
@@ -347,7 +355,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     {certificateRows.map(c=><article className="announcement-row" key={c.id}><div style={{flex:1}}><strong>{c.participant_name} · {c.course_title}</strong><p>{c.session_title} · {new Date(c.issued_at).toLocaleDateString('fa-IR')}</p><small>{c.revoked_at?'باطل‌شده':'معتبر'} · کد: {c.verification_token}</small><div><a href={'https://quickchart.io/qr?size=180&text='+encodeURIComponent(window.location.origin+'/?certificate='+c.verification_token)} target="_blank" rel="noreferrer">نمایش QR اعتبارسنجی</a></div></div>{!c.revoked_at&&<button type="button" className="small-outline" onClick={()=>void revokeCertificate(c.id)}>ابطال</button>}</article>)}
     <div className="admin-vendor-pending" style={{marginTop:12}}><h4>اعتبارسنجی گواهی</h4><div className="admin-vendor-fields"><div className="classified-form-wide"><label>کد اعتبارسنجی</label><input dir="ltr" value={certificateToken} onChange={e=>{setCertificateToken(e.target.value);setCertificateVerification(null)}} placeholder="UUID گواهی"/></div></div><button type="button" className="primary-btn" onClick={()=>void verifyCertificate()}>بررسی اعتبار گواهی</button>{certificateVerification&&<p className="demo-note">{certificateVerification.is_valid?'گواهی معتبر است':'گواهی نامعتبر یا باطل شده است'} {certificateVerification.participant_name&&' · '+certificateVerification.participant_name+' · '+certificateVerification.course_title+' · '+certificateVerification.session_title}</p>}</div>
    </div>}
-   {adminTab==='recordings'&&<div style={{marginTop:14}}><h4>آرشیو ضبط‌ها</h4>{recordingRows.length===0?<p className="demo-note">ضبطی ثبت نشده است.</p>:recordingRows.map(r=><article className="announcement-row" key={r.id}><div style={{flex:1}}><strong>{r.course_title} · {r.session_title}</strong><p>وضعیت: {r.status} · شروع: {new Date(r.started_at).toLocaleString('fa-IR')}</p>{r.error_message&&<small>{r.error_message}</small>}</div>{r.status==='completed'&&<button type="button" className="small-outline" onClick={()=>void openRecording(r.storage_path)}>پخش امن ضبط</button>}</article>)}</div>}
+   {adminTab==='recordings'&&<div style={{marginTop:14}}><h4>آرشیو ضبط‌ها</h4>{recordingRows.length===0?<p className="demo-note">ضبطی ثبت نشده است.</p>:recordingRows.map(r=><article className="announcement-row" key={r.id}><div style={{flex:1}}><strong>{r.course_title} · {r.session_title}</strong><p>وضعیت: {r.status} · شروع: {new Date(r.started_at).toLocaleString('fa-IR')}</p>{r.error_message&&<small>{r.error_message}</small>}<small>{r.archived_at?'آرشیو مدیریتی':'در دسترس بر اساس سطح دسترسی'}</small></div><div style={{display:'flex',gap:6}}>{r.status==='completed'&&<button type="button" className="small-outline" onClick={()=>void openRecording(r.storage_path)}>پخش امن ضبط</button>}{!r.archived_at&&<button type="button" className="small-outline" onClick={()=>void archiveRecording(r.id)}>آرشیو ضبط</button>}</div></article>)}</div>}
    <div style={{marginTop:10}}><button type="button" className="refresh-btn" onClick={()=>setAdminTab(null)}>بستن ابزار مدیریت</button></div>
   </section>}
   {canAssignAudience&&<section className="admin-vendor-pending" style={{marginTop:18}}>
