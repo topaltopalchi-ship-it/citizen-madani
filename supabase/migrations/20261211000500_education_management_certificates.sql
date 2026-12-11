@@ -132,3 +132,51 @@ $$;
 
 revoke all on function public.education_verify_certificate(uuid) from public;
 grant execute on function public.education_verify_certificate(uuid) to anon, authenticated;
+
+
+-- Managers may archive recordings without deleting their metadata or stored MP4.
+alter table public.education_recordings
+  add column if not exists archived_at timestamptz;
+
+drop policy if exists "Staff read completed eligible recordings" on public.education_recordings;
+drop policy if exists "Eligible staff read education recordings" on public.education_recordings;
+create policy "Staff read unarchived completed eligible recordings"
+on public.education_recordings for select to authenticated
+using (
+  status = 'completed'
+  and archived_at is null
+  and exists (
+    select 1 from public.education_sessions s
+    where s.id = session_id
+      and public.education_can_access_course(s.course_id)
+  )
+);
+
+drop policy if exists "Staff read recording state for eligible sessions" on public.education_recordings;
+create policy "Staff read unarchived recording state for eligible sessions"
+on public.education_recordings for select to authenticated
+using (
+  status in ('starting','active','stopping')
+  and archived_at is null
+  and exists (
+    select 1 from public.education_sessions s
+    where s.id = session_id
+      and public.education_can_access_course(s.course_id)
+  )
+);
+
+drop policy if exists "Eligible staff read education recordings" on storage.objects;
+create policy "Eligible staff read unarchived education recordings"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'education-recordings'
+  and exists (
+    select 1
+    from public.education_recordings r
+    join public.education_sessions s on s.id = r.session_id
+    where r.storage_path = name
+      and r.status = 'completed'
+      and r.archived_at is null
+      and public.education_can_access_course(s.course_id)
+  )
+);
