@@ -39,7 +39,7 @@ order by e.version;
 ```
 
 Interpretation:
-- All ten rows are `true`: the migration ledger records all nine versions. Continue with the object checks; this alone does not prove that the live schema is healthy.
+- All ten rows are `true`: the migration ledger records all ten versions. Continue with the object checks; this alone does not prove that the live schema is healthy.
 - Any `false`: do not run the missing migrations yet. First compare the actual schema and migration files and determine whether an earlier/manual deployment occurred.
 - An error that the ledger table is missing: stop. Do not create it manually.
 
