@@ -200,6 +200,6 @@ using (
     where r.storage_path = name
       and r.status = 'completed'
       and r.archived_at is null
-      and public.education_can_access_course(s.course_id)
+      and public.education_is_enrolled_in_session(s.id)
   )
 );
