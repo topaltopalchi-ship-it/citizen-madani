@@ -34,9 +34,9 @@ Supabase S3 access keys bypass Storage RLS, so they must only be stored as serve
 2. Enable S3 protocol and generate S3 credentials in Supabase Storage settings.
 3. Add the secrets above to Supabase Edge Functions.
 4. Deploy `education-recording-control` and `education-recording-webhook`. The control function keeps JWT verification enabled; the webhook function is configured with JWT verification disabled because it validates LiveKit's signed Authorization header itself.
-5. In LiveKit Cloud, add a webhook URL:
-   `https://gpahbmkjxlbwcfdavsns.supabase.co/functions/v1/education-recording-webhook`
-   Subscribe to `egress_ended`. The webhook function verifies the signature with the LiveKit API key and secret.
+5. In the **development** LiveKit project, add a webhook URL using the `madani-dev` project reference:
+   `https://<MADANI_DEV_PROJECT_REF>.supabase.co/functions/v1/education-recording-webhook`
+   Replace the placeholder with the actual development project reference before saving. Never use the production Supabase project reference here. Subscribe to `egress_ended`. The webhook function verifies the signature with the LiveKit API key and secret.
 6. Start a test class with two accounts, start recording, stop recording, wait for the signed webhook, and verify that the MP4 appears in the private bucket and is visible only to authorized users.
 
 ## Limitations
