@@ -3,8 +3,8 @@
 
 create table if not exists public.education_attendance_events (
   event_id text primary key,
-  session_id uuid not null references public.education_sessions(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  session_id uuid not null references public.education_sessions(id) on delete restrict,
+  user_id uuid not null references auth.users(id) on delete restrict,
   event_type text not null check (event_type in ('participant_joined','participant_left')),
   occurred_at timestamptz not null,
   processed_at timestamptz not null default now()
