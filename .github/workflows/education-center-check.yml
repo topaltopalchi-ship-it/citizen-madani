@@ -1,0 +1,88 @@
+name: Education Center Build Check
+
+on:
+  push:
+    branches:
+      - feat/education-center-foundation-2026-12-10
+  pull_request:
+    branches:
+      - fix/restore-two-step-special-panel-login-2026-12-10
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: education-center-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: education_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d education_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Bootstrap disposable Supabase-compatible schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/education_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/education-migration-bootstrap.sql
+      - name: Apply education migrations to disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/education_test
+        run: |
+          for migration in \
+            supabase/migrations/20261210000100_education_center_foundation.sql \
+            supabase/migrations/20261210000200_secure_education_audience.sql \
+            supabase/migrations/20261210000300_education_recordings.sql \
+            supabase/migrations/20261210000400_education_session_capacity.sql \
+            supabase/migrations/20261211000100_education_enrollment_summary.sql \
+            supabase/migrations/20261211000200_education_attendance_webhook.sql \
+            supabase/migrations/20261211000300_attendance_audience_revalidation.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Test education audience, RLS and recording storage
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/education_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/education-migration-smoke.sql
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Dependency security audit
+        run: npm audit
+      - name: TypeScript and production build
+        run: npm run build
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check education Edge Functions
+        run: |
+          deno check --node-modules-dir=auto supabase/functions/education-room-token/index.ts
+          deno check --node-modules-dir=auto supabase/functions/education-recording-control/index.ts
+          deno check --node-modules-dir=auto supabase/functions/education-recording-webhook/index.ts
