@@ -206,11 +206,12 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   }
   setAdminLoading(false)
  }
+ const filteredReportRows=reportRows.filter(row=>(reportCourseFilter==='all'||row.course_id===reportCourseFilter)&&(reportSessionFilter==='all'||row.session_id===reportSessionFilter))
  const exportAttendanceCsv=()=>{
   const header=['نام کارمند','بخش','دوره','جلسه','زمان ورود','زمان خروج','مدت حضور (ثانیه)']
   const cell=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"'
   const lines=[header,...filteredReportRows.map(r=>[r.participant_name,r.department,r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
-  const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'})
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'})
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='education-attendance-report.csv';a.click();URL.revokeObjectURL(url)
  }
  const loadCertificates=async()=>{
