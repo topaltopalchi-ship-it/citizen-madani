@@ -477,6 +477,9 @@ begin
   if has_table_privilege('anon','public.education_certificates','select') then
     raise exception 'Anonymous users must not directly read certificate records';
   end if;
+  if has_table_privilege('authenticated','public.education_certificates','update') is distinct from true then
+    raise exception 'Authenticated role must have table UPDATE privilege for manager-only revocation policy';
+  end if;
 end
 $certificate_privacy$;
 
