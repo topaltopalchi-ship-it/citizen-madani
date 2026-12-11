@@ -118,18 +118,28 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   setBusy(false)
  }
  const createSession=async(e:FormEvent)=>{
-  e.preventDefault();if(!supabase||!canManage||!selected)return
+  e.preventDefault()
+  if(!supabase||!canManage)return
+  setError('');setNotice('')
+  const selectedCourse=courses.find(course=>course.id===selected&&course.status!=='archived')
+  if(!selected||!selectedCourse){setError('ابتدا یک دوره آموزشی معتبر را از فهرست دوره‌ها انتخاب کنید؛ جلسه بدون دوره ثبت نمی‌شود.');return}
+  if(!sessionTitle.trim()||sessionTitle.trim().length<3){setError('عنوان جلسه باید حداقل ۳ نویسه باشد.');return}
   const start=new Date(startsAt)
   if(!startsAt||Number.isNaN(start.getTime())){setError('تاریخ و ساعت شروع را درست وارد کنید.');return}
   const end=new Date(endsAt)
   if(!endsAt||Number.isNaN(end.getTime())||end<=start){setError('زمان پایان باید بعد از زمان شروع باشد؛ برای صدور گواهی ضروری است.');return}
   const parsedCapacity=sessionCapacity.trim()===''?null:Number(sessionCapacity)
   if(parsedCapacity!==null&&(!Number.isInteger(parsedCapacity)||parsedCapacity<1||parsedCapacity>10000)){setError('ظرفیت باید عدد صحیح بین ۱ تا ۱۰۰۰۰ باشد.');return}
-  setBusy(true);setError('');setNotice('')
-  const {data,error}=await supabase.from('education_sessions').insert({course_id:selected,title:sessionTitle.trim(),starts_at:start.toISOString(),ends_at:end.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:parsedCapacity,created_by:userId}).select('*').single()
-  if(error)setError('ثبت جلسه انجام نشد: '+error.message)
-  else{setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)));setSessionTitle('');setStartsAt('');setEndsAt('');setMeetingUrl('');setSessionCapacity('');setNotice('جلسه آموزشی زمان‌بندی شد.')}
-  setBusy(false)
+  setBusy(true)
+  try{
+   const {data,error}=await supabase.from('education_sessions').insert({course_id:selectedCourse.id,title:sessionTitle.trim(),starts_at:start.toISOString(),ends_at:end.toISOString(),meeting_url:meetingUrl.trim(),recording_enabled:true,capacity:parsedCapacity,created_by:userId}).select('*').single()
+   if(error){setError('ثبت جلسه انجام نشد: '+error.message);return}
+   if(!data){setError('جلسه ثبت نشد؛ پایگاه داده پاسخی برنگرداند.');return}
+   setSessions(old=>[...old,data as SessionItem].sort((a,b)=>a.starts_at.localeCompare(b.starts_at)))
+   setSessionTitle('');setStartsAt('');setEndsAt('');setMeetingUrl('');setSessionCapacity('')
+   setNotice('جلسه آموزشی برای دوره «'+selectedCourse.title+'» با موفقیت زمان‌بندی شد.')
+  }catch(err){setError('خطای غیرمنتظره هنگام ثبت جلسه: '+(err instanceof Error?err.message:String(err)))}
+  finally{setBusy(false)}
  }
  const createMaterial=async(e:FormEvent)=>{
   e.preventDefault();if(!supabase||!canManage||!selected)return
@@ -409,6 +419,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    {canManage&&<form onSubmit={createSession} className="admin-vendor-pending" style={{marginTop:16}}>
     <div className="admin-vendor-heading"><CalendarClock/><div><h4>زمان‌بندی جلسه جدید</h4><p>پیوند اتاق ویدئوکنفرانس را پس از آماده‌سازی سرویس وارد کنید.</p></div></div>
     <div className="admin-vendor-fields">
+     <div><label>دوره آموزشی</label><select required value={selected||''} onChange={e=>setSelected(e.target.value||null)}><option value="" disabled>انتخاب دوره</option>{courses.filter(course=>course.status!=='archived').map(course=><option key={course.id} value={course.id}>{course.title}</option>)}</select></div>
      <div><label>عنوان جلسه</label><input required minLength={3} value={sessionTitle} onChange={e=>setSessionTitle(e.target.value)} placeholder="عنوان کلاس"/></div>
      <div><label>تاریخ و ساعت شروع</label><input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></div>
      <div><label>تاریخ و ساعت پایان</label><input required type="datetime-local" value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></div>
@@ -416,7 +427,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
      <div><label>ظرفیت ثبت‌نام (اختیاری)</label><input type="number" min="1" max="10000" step="1" value={sessionCapacity} onChange={e=>setSessionCapacity(e.target.value)} placeholder="خالی = نامحدود"/></div>
     </div>
     <p className="vendor-note">گزینه ضبط خودکار برای جلسه ثبت می‌شود؛ فعال شدن ضبط واقعی به اتصال و پیکربندی سرویس ویدئوکنفرانس نیاز دارد.</p>
-    <button className="primary-btn" disabled={busy||!sessionTitle.trim()}><Plus size={17}/> ثبت جلسه</button>
+    <button className="primary-btn" disabled={busy||!selected||!courses.some(course=>course.id===selected&&course.status!=='archived')||!sessionTitle.trim()}><Plus size={17}/> ثبت جلسه</button>
    </form>}
    {canManage&&<form onSubmit={createMaterial} className="admin-vendor-pending" style={{marginTop:16}}>
     <div className="admin-vendor-heading"><FileText/><div><h4>افزودن منبع آموزشی</h4><p>لینک ویدئو، جزوه یا فایل آموزشی را ثبت کنید.</p></div></div>
