@@ -6,10 +6,11 @@ import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
 import EmpathyCenter from './EmpathyCenter'
+import EducationCenter from './EducationCenter'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
-  Activity, ArrowLeftRight, Bell, Building2, CalendarDays, Bug,
+  Activity, ArrowLeftRight, Bell, BookOpen, Building2, CalendarDays, Bug,
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, ShoppingBag, Phone, MapPin,
@@ -19,7 +20,7 @@ import {
 type Profile = {
   id: string
   display_name: string
-  role: 'employee' | 'admin' | 'hospital_management' | 'hospital_president' | 'welfare_manager' | 'vendor'
+  role: 'employee' | 'admin' | 'hospital_management' | 'hospital_president' | 'welfare_manager' | 'vendor' | 'education_manager'
   is_active: boolean
   first_name: string | null
   last_name: string | null
@@ -31,7 +32,7 @@ type Profile = {
 }
 type PendingEmployee = Pick<Profile, 'id' | 'display_name' | 'first_name' | 'last_name' | 'department' | 'job_title' | 'avatar_path' | 'created_at'>
 type AuthMode = 'login' | 'signup' | 'recovery' | 'new-password'
-type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی'
+type Page = 'خانه' | 'همکاران' | 'درخواست تبادل' | 'درخواست‌های من' | 'اطلاعیه‌ها' | 'پروفایل' | 'مدیریت' | 'اخبار بیمارستان' | 'بازارچه' | 'حقوق و کارانه' | 'تبلیغات' | 'امور رفاهی' | 'روابط عمومی' | 'خرید و فروش' | 'ثبت خطا و تجربه' | 'همدلی' | 'آموزش'
 type ExchangeRequest = {
   id: string
   employee_id: string
@@ -581,12 +582,15 @@ export default function App() {
             <Quick emoji="🛒" icon={ShoppingCart} title="خرید و فروش" text="آگهی‌های خرید و فروش کارکنان" onClick={() => setPage('خرید و فروش')}/>
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
+            <Quick emoji="📚" icon={BookOpen} title="آموزش" text="آموزش پزشکان و غیرپزشکان" onClick={() => setPage('آموزش')}/>
           </section>
         </>}
 
         {page === 'ثبت خطا و تجربه' && profile && <ClinicalLearningReports userId={profile.id} role={profile.role} />}
 
         {page === 'همدلی' && profile && <EmpathyCenter userId={profile.id} role={profile.role} />}
+
+        {page === 'آموزش' && profile && <EducationCenter userId={session.user.id} audience={null} canManage={profile.role === 'admin' || profile.role === 'education_manager'} canAssignAudience={profile.role === 'admin'} />}
 
         {page === 'همکاران' && <section className="panel">
           <div className="panel-title"><div><h2>فهرست همکاران</h2><p>فقط پروفایل کارکنان فعال نمایش داده می‌شود.</p></div><span className="count-pill">{filteredColleagues.length} نفر</span></div>
