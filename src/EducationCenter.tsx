@@ -335,7 +335,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   </div>
   {certificateToken&&<section className="admin-vendor-pending" style={{marginTop:18}}><h3>اعتبارسنجی گواهی آموزشی</h3><p>کد گواهی از پیوند یا QR دریافت شده است.</p><button type="button" className="primary-btn" onClick={()=>void verifyCertificate()}>بررسی اعتبار گواهی</button>{certificateVerification&&<p className="demo-note">{certificateVerification.is_valid?'گواهی معتبر است':'گواهی نامعتبر یا باطل شده است'} {certificateVerification.participant_name&&' · '+certificateVerification.participant_name+' · '+certificateVerification.course_title+' · '+certificateVerification.session_title}</p>}</section>}
   {canManage&&<section className="admin-vendor-pending" style={{marginTop:18}}>
-   <div className="admin-vendor-heading"><BookOpen/><div><h3>ابزارهای مدیریت آموزش</h3><p>ویرایش و آرشیو امن، گزارش حضور، گواهی‌ها و آرشیو ضبط‌ها</p></div></div>
+   <div className="admin-vendor-heading"><BookOpen/><div><h3>ابزارهای مدیریت آموزش</h3><p>ویرایش دوره‌ها، گزارش حضور و گواهی‌ها</p></div></div>
    <div className="education-hero-tags">
     <button type="button" className="small-outline" onClick={()=>{setAdminTab('reports');void loadAttendanceReport()}}>گزارش حضور و خروجی Excel</button>
     <button type="button" className="small-outline" onClick={()=>{setAdminTab('certificates');void loadCertificates()}}>گواهی‌ها و اعتبارسنجی</button>
