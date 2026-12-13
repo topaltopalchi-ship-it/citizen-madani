@@ -290,6 +290,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
         </div>)}
     </div>
     {error && <div className="message error-message">{error}</div>}
-    <p className="demo-note">ضبط فقط با اقدام مدیر آموزش شروع می‌شود و فایل‌ها در فضای خصوصی ذخیره می‌شوند. پیوندهای پخش موقت و محدود به دسترسی کاربر هستند.</p>
+    <p className="demo-note">ضبط ویدئویی کلاس‌ها در این نسخه غیرفعال است؛ کلاس زنده بدون ذخیره ویدئو برگزار می‌شود.</p>
   </section>
 }
