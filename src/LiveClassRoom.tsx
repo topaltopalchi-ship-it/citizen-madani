@@ -6,7 +6,7 @@ import { supabase } from './lib/supabase'
 
 type MediaItem = { id: string; track: Track; identity: string; isLocal: boolean }
 type RecordingItem = { id: string; status: string; storage_path: string; created_at: string; playbackUrl?: string }
-type Props = { sessionId: string; sessionTitle: string; canManage: boolean; onClose: () => void }
+type Props = { sessionId: string; sessionTitle: string; onClose: () => void }
 
 function VideoTile({ item }: { item: MediaItem }) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -33,7 +33,7 @@ function RemoteAudio({ track }: { track: Track }) {
   return <audio ref={audioRef} autoPlay />
 }
 
-export default function LiveClassRoom({ sessionId, sessionTitle, canManage, onClose }: Props) {
+export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Props) {
   const roomRef = useRef<Room | null>(null)
   const [room, setRoom] = useState<Room | null>(null)
   const [media, setMedia] = useState<MediaItem[]>([])
