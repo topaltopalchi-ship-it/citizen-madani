@@ -59,25 +59,6 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor Android
         run: npx cap sync android
-      - name: Declare Android microphone permissions
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("android/app/src/main/AndroidManifest.xml")
-          source = path.read_text()
-          marker = "    <application"
-          if marker not in source:
-              raise SystemExit("Could not find Android application section in manifest.")
-          permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-          """
-          if "android.permission.RECORD_AUDIO" not in source:
-              source = source.replace(marker, permissions + marker, 1)
-          elif "android.permission.MODIFY_AUDIO_SETTINGS" not in source:
-              source = source.replace(marker, '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n' + marker, 1)
-          path.write_text(source)
-          print("Android microphone permissions are declared.")
-          PY
       - name: Apply restored icon to Android launcher
         run: |
           python3 - <<'PY'
@@ -200,3 +181,17 @@ jobs:
           name: citizen-madani-android-release-signed
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+      - name: Publish APK to the QR download repository
+        if: steps.release-signing.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_REPO_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "DOWNLOADS_REPO_TOKEN is not configured; signed APK remains available as a workflow artifact."
+            exit 0
+          fi
+          cp android/app/build/outputs/apk/release/app-release.apk citizen-madani.apk
+          gh release create v0.2.3 citizen-madani.apk \
+            --repo topaltopalchi-ship-it/citizen-madani-downloads \
+            --title "شهروند مدنی ۰.۲.۳" \
+            --notes "نسخه جدید شهروند مدنی؛ حذف کامل قابلیت درد دل و مجوزهای میکروفن. سایر بخش‌ها حفظ شده‌اند."
