@@ -358,9 +358,19 @@ export default function App() {
         if (authError) throw authError
         const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
         if (accountProfileError) throw accountProfileError
-        if (accountProfile?.role === 'welfare_manager' || accountProfile?.role === 'vendor') {
+        if (accountProfile?.role === 'vendor') {
+          if (!accountProfile.is_active) {
+            await supabase.auth.signOut()
+            setError('دسترسی این حساب غرفه‌داری غیرفعال است. با مدیر سامانه تماس بگیرید.')
+            return
+          }
+          setRememberedEmail(rememberMe ? normalizedEmail : '')
+          window.location.replace('/vendor.html')
+          return
+        }
+        if (accountProfile?.role === 'welfare_manager') {
           await supabase.auth.signOut()
-          setError(accountProfile.role === 'welfare_manager' ? 'ورود مسئول امور رفاهی از پنل اختصاصی غرفه‌داران و امور رفاهی انجام می‌شود.' : 'ورود غرفه‌دار از پنل اختصاصی غرفه‌داران انجام می‌شود.')
+          setError('ورود مسئول امور رفاهی از پنل اختصاصی غرفه‌داران و امور رفاهی انجام می‌شود.')
           return
         }
         setSession(data.session)
