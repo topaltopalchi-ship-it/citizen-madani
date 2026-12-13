@@ -8,6 +8,7 @@ import ClinicalLearningReports from './ClinicalLearningReports'
 import EmpathyCenter from './EmpathyCenter'
 import EducationCenter from './EducationCenter'
 import WelfareContentManager from './WelfareContentManager'
+import VendorApp from './VendorApp'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
 import {
   Activity, ArrowLeftRight, Bell, BookOpen, Building2, CalendarDays, Bug,
@@ -336,14 +337,6 @@ export default function App() {
         if (loginError || !data.user || !data.session) {
           throw new Error('حساب ساخته شد، اما ورود خودکار انجام نشد. به صفحه ورود بروید و با همین ایمیل و رمز وارد شوید.')
         }
-        const { data: createdProfile, error: createdProfileError } = await supabase.from('employee_profiles').select('role').eq('id', data.user.id).maybeSingle()
-        if (createdProfileError) throw createdProfileError
-        if (createdProfile?.role === 'vendor' || createdProfile?.role === 'welfare_manager') {
-          await supabase.auth.signOut()
-          setSession(null)
-          setError('این ایمیل برای یک پنل اختصاصی ثبت شده است. لطفاً از پنل مربوط به همان نقش وارد شوید.')
-          return
-        }
         setSession(data.session)
         setRememberedEmail(normalizedEmail)
         await loadProfile(data.user)
@@ -359,21 +352,6 @@ export default function App() {
         if (authError) throw authError
         const { data: accountProfile, error: accountProfileError } = await supabase.from('employee_profiles').select('role,is_active').eq('id', data.user.id).maybeSingle()
         if (accountProfileError) throw accountProfileError
-        if (accountProfile?.role === 'vendor') {
-          if (!accountProfile.is_active) {
-            await supabase.auth.signOut()
-            setError('دسترسی این حساب غرفه‌داری غیرفعال است. با مدیر سامانه تماس بگیرید.')
-            return
-          }
-          setRememberedEmail(rememberMe ? normalizedEmail : '')
-          window.location.replace('/vendor.html')
-          return
-        }
-        if (accountProfile?.role === 'welfare_manager') {
-          await supabase.auth.signOut()
-          setError('ورود مسئول امور رفاهی از پنل اختصاصی غرفه‌داران و امور رفاهی انجام می‌شود.')
-          return
-        }
         setSession(data.session)
         setRememberedEmail(rememberMe ? normalizedEmail : '')
         await loadProfile(data.user)
@@ -519,7 +497,6 @@ export default function App() {
     <button className="text-action" onClick={signOut}>خروج از حساب</button>
   </AuthShell>
 
-  if (profile?.role === 'welfare_manager') return <AuthShell><AuthHeader/><h1>ورود مسئول امور رفاهی منتقل شده است</h1><p>برای ورود، اپلیکیشن غرفه‌داران را باز کنید و گزینه «ورود مسئول امور رفاهی» را انتخاب کنید.</p><button className="primary-btn" onClick={signOut}>خروج از حساب</button></AuthShell>
 
   if (!session || !profile) return <AuthShell>
     <AuthHeader/>
@@ -539,6 +516,8 @@ export default function App() {
     <Messages error={error} notice={notice}/>
   </AuthShell>
 
+
+  if (profile.role === 'vendor' || profile.role === 'welfare_manager') return <VendorApp />
 
   const isAdmin = profile.role === 'admin'
   const appName = settings?.app_name || 'شهروند مدنی'
