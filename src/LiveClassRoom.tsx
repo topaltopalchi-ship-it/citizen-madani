@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Camera, CameraOff, Mic, MicOff, PhoneOff, Users, Video } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import type { Participant } from 'livekit-client'
@@ -48,7 +49,7 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
   const [attendanceNotice, setAttendanceNotice] = useState('')
   const [attendanceError, setAttendanceError] = useState('')
 
-  const registerAttendance = async (event: React.FormEvent<HTMLFormElement>) => {
+  const registerAttendance = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!supabase || attendanceBusy) return
     setAttendanceBusy(true); setAttendanceError(''); setAttendanceNotice('')
