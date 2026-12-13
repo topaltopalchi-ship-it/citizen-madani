@@ -441,7 +441,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    <h3 style={{marginTop:18}}>منابع و فایل‌های آموزشی</h3>
    {courseMaterials.length===0?<p className="demo-note">هنوز منبع آموزشی منتشر نشده است.</p>:courseMaterials.map(m=><article className="announcement-row education-material-card" key={m.id}><div className="notice-icon"><FileText size={20}/></div><div style={{flex:1}}><strong>{m.title}</strong><p><a href={m.resource_url} target="_blank" rel="noreferrer">بازکردن منبع آموزشی</a> · {m.is_published?'منتشرشده':'پیش‌نویس'}</p></div>{canManage&&<div style={{display:'flex',gap:6}}><button type="button" className="small-outline" onClick={()=>void editMaterial(m)}>ویرایش</button><button type="button" className="small-outline" onClick={()=>void toggleMaterialPublication(m)}>{m.is_published?'عدم انتشار':'انتشار'}</button></div>}</article>)}
   </section>}
-  {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} canManage={canManage} onClose={()=>setJoiningSession(null)}/>}
+  {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} onClose={()=>setJoiningSession(null)}/>}
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
   <p className="demo-note">ضبط جلسه فقط با شروع مدیر آموزش فعال می‌شود؛ فایل‌های نهایی در آرشیو خصوصی قرار می‌گیرند و دسترسی بر اساس گروه آموزشی کنترل می‌شود.</p>
  </section>
