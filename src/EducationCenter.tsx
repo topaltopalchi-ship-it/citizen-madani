@@ -443,7 +443,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   </section>}
   {joiningSession&&<LiveClassRoom sessionId={joiningSession.id} sessionTitle={joiningSession.title} canManage={canManage} recordingEnabled={false} onClose={()=>setJoiningSession(null)}/>}
   {(error||notice)&&<div className={error?'message error-message':'message success-message'}>{error||notice}</div>}
-  <p className="demo-note">ضبط جلسه فقط با شروع مدیر آموزش فعال می‌شود؛ فایل‌های نهایی در آرشیو خصوصی قرار می‌گیرند و دسترسی بر اساس گروه آموزشی کنترل می‌شود.</p>
+  <p className="demo-note">کلاس‌ها به‌صورت زنده برگزار می‌شوند و ضبط یا ذخیره ویدئویی در این نسخه فعال نیست.</p>
  </section>
 }
 
