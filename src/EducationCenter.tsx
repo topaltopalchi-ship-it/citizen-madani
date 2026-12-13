@@ -4,6 +4,7 @@ import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Users
 import { supabase } from './lib/supabase'
 import LiveClassRoom from './LiveClassRoom'
 import { createQrMatrix } from './lib/qrCode'
+import './education-theme.css'
 
 type Audience = 'physicians' | 'non_physicians' | 'all'
 type Course = { id:string; title:string; description:string; audience:Audience; category:string; status:'draft'|'published'|'archived'; created_at:string }
