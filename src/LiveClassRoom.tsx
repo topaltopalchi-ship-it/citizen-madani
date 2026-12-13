@@ -43,6 +43,20 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
   const [error, setError] = useState('')
   const [participants, setParticipants] = useState(0)
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false)
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [attendanceBusy, setAttendanceBusy] = useState(false)
+  const [attendanceNotice, setAttendanceNotice] = useState('')
+  const [attendanceError, setAttendanceError] = useState('')
+
+  const registerAttendance = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!supabase || attendanceBusy) return
+    setAttendanceBusy(true); setAttendanceError(''); setAttendanceNotice('')
+    const { data, error } = await supabase.rpc('education_register_session_attendance', { p_session_id: sessionId, p_phone_number: phoneNumber.trim() })
+    if (error) setAttendanceError(error.message.includes('09xxxxxxxxx') ? error.message : 'ثبت حضور انجام نشد: ' + error.message)
+    else setAttendanceNotice(data === 'already_registered' ? 'حضور شما قبلاً برای این جلسه ثبت شده است.' : 'حضور شما برای این جلسه ثبت شد.')
+    setAttendanceBusy(false)
+  }
 
   const syncMedia = useCallback((activeRoom: Room) => {
     const next: MediaItem[] = []
@@ -160,6 +174,17 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
       <div><h3><Video size={18}/> {sessionTitle}</h3><p>{connected ? 'اتصال برقرار است' : 'کلاس آنلاین'}</p></div>
       <button type="button" className="small-outline" onClick={() => void leave()}>بستن</button>
     </div>
+    <form onSubmit={registerAttendance} className="admin-vendor-pending" style={{margin:'14px 0',padding:16}}>
+      <strong>ثبت حضور در این جلسه</strong>
+      <p className="demo-note">شماره موبایل خودتان را وارد کنید؛ حضور به حساب کاربری واردشده متصل می‌شود.</p>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <input aria-label="شماره موبایل" inputMode="numeric" autoComplete="tel" dir="ltr" required maxLength={11} pattern="09[0-9]{9}" value={phoneNumber} onChange={e=>setPhoneNumber(e.target.value.replace(/[^0-9]/g,''))} placeholder="09xxxxxxxxx" style={{flex:'1 1 190px',minWidth:0}} />
+        <button type="submit" className="primary-btn" disabled={attendanceBusy || !/^09[0-9]{9}$/.test(phoneNumber)}>{attendanceBusy?'در حال ثبت…':'ثبت حضور'}</button>
+      </div>
+      {attendanceNotice && <p className="message success-message" role="status">{attendanceNotice}</p>}
+      {attendanceError && <p className="message error-message" role="alert">{attendanceError}</p>}
+      <small className="demo-note">بدون کد پیامک؛ بنابراین مالکیت شماره تلفن تأیید نمی‌شود.</small>
+    </form>
     {!connected ? <div className="live-room-intro">
       <Video size={34}/>
       <strong>آماده ورود به کلاس هستید؟</strong>
