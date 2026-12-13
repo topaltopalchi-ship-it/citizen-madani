@@ -13,7 +13,7 @@ type Material = { id:string; course_id:string; title:string; material_type:'vide
 type StaffAudience = 'unassigned'|'physicians'|'non_physicians'
 type StaffItem = { id:string; display_name:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
 type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean; canAssignAudience:boolean }
-type AttendanceReportRow = { session_id:string; course_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
+type AttendanceReportRow = { phone_number:string|null; session_id:string; course_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
 type CertificateView = { id:string; verification_token:string; user_id:string; session_id:string; issued_at:string; revoked_at:string|null; participant_name:string; session_title:string; course_title:string }
 type RecordingView = { id:string; session_id:string; storage_path:string; status:string; archived_at:string|null; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
@@ -218,7 +218,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   if(!supabase||!canManage)return
   setAdminLoading(true);setError('')
   const [a,sr,cr,pr]=await Promise.all([
-   supabase.from('education_attendance').select('session_id,user_id,joined_at,left_at,duration_seconds').order('joined_at',{ascending:false}),
+   supabase.from('education_attendance').select('session_id,user_id,phone_number,joined_at,left_at,duration_seconds').order('joined_at',{ascending:false}),
    supabase.from('education_sessions').select('id,course_id,title'),
    supabase.from('education_courses').select('id,title'),
    supabase.from('employee_profiles').select('id,display_name,department')
@@ -235,14 +235,14 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
  }
  const filteredReportRows=reportRows.filter(row=>(reportCourseFilter==='all'||row.course_id===reportCourseFilter)&&(reportSessionFilter==='all'||row.session_id===reportSessionFilter))
  const exportAttendanceCsv=()=>{
-  const header=['نام کارمند','بخش','دوره','جلسه','زمان ورود','زمان خروج','مدت حضور (ثانیه)']
+  const header=['نام کارمند','بخش','شماره موبایل ثبت‌شده','دوره','جلسه','زمان ورود','زمان خروج','مدت حضور (ثانیه)']
   // Prefix formula-like user text so spreadsheet apps treat it as data, not a formula.
   const cell=(value:unknown)=>{
    const raw=String(value??'')
    const safe=/^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw
    return '"'+safe.replace(/"/g,'""')+'"'
   }
-  const lines=[header,...filteredReportRows.map(r=>[r.participant_name,r.department,r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
+  const lines=[header,...filteredReportRows.map(r=>[r.participant_name,r.department,r.phone_number||'',r.course_title,r.session_title,r.joined_at,r.left_at||'',r.duration_seconds])].map(row=>row.map(cell).join(','))
   const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'})
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='education-attendance-report.csv';a.click();URL.revokeObjectURL(url)
  }
