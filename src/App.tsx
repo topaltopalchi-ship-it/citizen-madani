@@ -71,6 +71,7 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [settings, setSettings] = useState<PortalSettings | null>(null)
   const [page, setPage] = useState<Page>('خانه')
+  const [showRolePanel, setShowRolePanel] = useState(false)
   const [marketCategory, setMarketCategory] = useState<string | null>(null)
   const [marketVendors, setMarketVendors] = useState<MarketVendor[]>([])
   const [marketProducts, setMarketProducts] = useState<MarketProduct[]>([])
@@ -517,7 +518,7 @@ export default function App() {
   </AuthShell>
 
 
-  if (profile.role === 'vendor' || profile.role === 'welfare_manager') return <VendorApp />
+  if ((profile.role === 'vendor' || profile.role === 'welfare_manager') && showRolePanel) return <VendorApp onBack={() => setShowRolePanel(false)} />
 
   const isAdmin = profile.role === 'admin'
   const appName = settings?.app_name || 'شهروند مدنی'
@@ -552,6 +553,7 @@ export default function App() {
           </section>}
           <div className="section-heading"><div><h2>دسترسی سریع</h2><p>از بخش موردنظر خود شروع کنید.</p></div></div>
           <section className="quick-grid">
+            {(profile.role === 'vendor' || profile.role === 'welfare_manager') && <Quick emoji="🏢" icon={Store} title="پنل اختصاصی من" text={profile.role === 'vendor' ? 'مدیریت غرفه، محصولات و سفارش‌ها' : 'مدیریت امور رفاهی و قراردادها'} onClick={() => setShowRolePanel(true)}/>}
             <Quick emoji="📰" icon={Newspaper} title="اخبار بیمارستان" text="تازه‌ترین خبرها و اطلاعیه‌ها" onClick={() => setPage('اخبار بیمارستان')}/>
             <Quick emoji="🛍️" icon={Store} title="بازارچه" text="دسترسی به بازارچه کارکنان" onClick={() => setPage('بازارچه')}/>
             <Quick emoji="💳" icon={Wallet} title="حقوق و کارانه" text="اطلاعات و پیگیری حقوق و کارانه" onClick={() => setPage('حقوق و کارانه')}/>
