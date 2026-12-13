@@ -52,10 +52,10 @@ jobs:
           import re
           p=Path("android/app/build.gradle")
           s=p.read_text()
-          s,n=re.subn(r'(?m)^(\\s*)applicationId "(com\\.citizenmadani\\.app)"',r'\\1applicationId "\\2.dev"',s,count=1)
+          s,n=re.subn(r'(?m)^(\s*)applicationId "(com\\.citizenmadani\\.app)"',r'\1applicationId "\2.dev"',s,count=1)
           if n != 1: raise SystemExit("Could not safely set DEV applicationId.")
-          s,n=re.subn(r'(?m)^\\s*versionCode\\s+\\d+', '        versionCode 979',s,count=1)
-          s,m=re.subn(r'(?m)^\\s*versionName\\s+"[^"]+"', '        versionName "0.2.4-dev"',s,count=1)
+          s,n=re.subn(r'(?m)^\s*versionCode\s+\\d+', '        versionCode 979',s,count=1)
+          s,m=re.subn(r'(?m)^\s*versionName\s+"[^"]+"', '        versionName "0.2.4-dev"',s,count=1)
           if n != 1 or m != 1: raise SystemExit("Could not set DEV version.")
           p.write_text(s)
           PY
@@ -96,7 +96,7 @@ jobs:
 
           """
           if "signingConfigs {" not in s: s=s.replace(marker,signing+marker,1)
-          s=s.replace("        release {","        release {\\n            signingConfig signingConfigs.release",1)
+          s=s.replace("        release {","        release {\n            signingConfig signingConfigs.release",1)
           p.write_text(s)
           PY
       - name: Build signed DEV release APK
