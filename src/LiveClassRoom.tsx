@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, CameraOff, Mic, MicOff, PhoneOff, Users, Video, Circle, RefreshCw, Play, Square } from 'lucide-react'
+import { Camera, CameraOff, Mic, MicOff, PhoneOff, Users, Video, RefreshCw } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import type { Participant } from 'livekit-client'
 import { supabase } from './lib/supabase'
 
 type MediaItem = { id: string; track: Track; identity: string; isLocal: boolean }
 type RecordingItem = { id: string; status: string; storage_path: string; created_at: string; playbackUrl?: string }
-type Props = { sessionId: string; sessionTitle: string; canManage: boolean; recordingEnabled: boolean; onClose: () => void }
+type Props = { sessionId: string; sessionTitle: string; onClose: () => void }
 
 function VideoTile({ item }: { item: MediaItem }) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -33,7 +33,7 @@ function RemoteAudio({ track }: { track: Track }) {
   return <audio ref={audioRef} autoPlay />
 }
 
-export default function LiveClassRoom({ sessionId, sessionTitle, canManage, recordingEnabled, onClose }: Props) {
+export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Props) {
   const roomRef = useRef<Room | null>(null)
   const [room, setRoom] = useState<Room | null>(null)
   const [media, setMedia] = useState<MediaItem[]>([])
@@ -45,10 +45,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
   const [participants, setParticipants] = useState(0)
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false)
   const [recordings, setRecordings] = useState<RecordingItem[]>([])
-  const [recordingId, setRecordingId] = useState<string | null>(null)
-  const [recordingStatus, setRecordingStatus] = useState('idle')
-  const [recordingBusy, setRecordingBusy] = useState(false)
-  const [recordingNoticeConfirmed, setRecordingNoticeConfirmed] = useState(false)
   const recordingStatusSnapshot = useRef('')
 
   const loadRecordings = useCallback(async () => {
@@ -72,9 +68,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
     }))
     recordingStatusSnapshot.current = (data || []).map(item => item.id + ':' + item.status).sort().join('|')
     setRecordings(items)
-    const active = (data || []).find(item => ['starting', 'active', 'stopping'].includes(item.status))
-    setRecordingId(active?.id || null)
-    setRecordingStatus(active?.status || 'idle')
   }, [sessionId])
 
   useEffect(() => { void loadRecordings() }, [loadRecordings])
@@ -181,7 +174,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
       }
       if (mediaIssues.length) setError(mediaIssues.join(' '))
       syncMedia(activeRoom)
-      await loadRecordings()
     } catch (cause) {
       const active = roomRef.current
       roomRef.current = null
@@ -213,27 +205,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
     catch { setError('تغییر وضعیت میکروفون انجام نشد؛ مجوز میکروفون را بررسی کنید.') }
   }
 
-  const controlRecording = async (action: 'start' | 'stop') => {
-    if (!supabase || !canManage || recordingBusy) return
-    setRecordingBusy(true)
-    setError('')
-    try {
-      const { data, error: actionError } = await supabase.functions.invoke('education-recording-control', {
-        body: { action, session_id: sessionId, ...(action === 'stop' ? { recording_id: recordingId } : {}) },
-      })
-      if (actionError) throw new Error(actionError.message || 'درخواست کنترل ضبط انجام نشد.')
-      if (data?.error) throw new Error(data.error)
-      setRecordingId(data?.recording_id || recordingId)
-      setRecordingStatus(data?.status || (action === 'start' ? 'active' : 'stopping'))
-      if (action === 'start') setRecordingNoticeConfirmed(false)
-      await loadRecordings()
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'کنترل ضبط با خطا روبه‌رو شد.')
-    } finally {
-      setRecordingBusy(false)
-    }
-  }
-
   useEffect(() => () => {
     const active = roomRef.current
     roomRef.current = null
@@ -260,20 +231,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
         </div>
       </div>
       {audioPlaybackBlocked && <button type="button" className="audio-playback-btn" onClick={() => void enableAudioPlayback()}>فعال‌کردن صدای کلاس</button>}
-      {recordingStatus === 'active' && <div className="recording-live-indicator"><Circle size={10} fill="currentColor"/> ضبط جلسه در حال انجام است</div>}
-      {recordingStatus === 'starting' && <div className="recording-status-note">در حال آماده‌سازی ضبط جلسه…</div>}
-      {recordingStatus === 'stopping' && <div className="recording-status-note">درخواست توقف ضبط ثبت شده؛ در حال نهایی‌سازی فایل…</div>}
-      {canManage && recordingEnabled && <div className="recording-admin-controls">
-        <p>پیش از شروع ضبط، شرکت‌کنندگان را از ثبت تصویر و صدا مطلع کنید.</p>
-        {!['active', 'starting', 'stopping'].includes(recordingStatus) && <label className="recording-consent-confirmation" style={{display:'flex',gap:8,alignItems:'center',margin:'10px 0'}}><input type="checkbox" checked={recordingNoticeConfirmed} onChange={event=>setRecordingNoticeConfirmed(event.target.checked)}/> به همه شرکت‌کنندگان اطلاع داده‌ام که جلسه ضبط خواهد شد.</label>}
-        {recordingStatus === 'active'
-          ? <button type="button" className="recording-stop-btn" disabled={recordingBusy || !recordingId} onClick={() => void controlRecording('stop')}><Square size={15}/>{recordingBusy ? 'در حال ارسال…' : 'توقف ضبط'}</button>
-          : recordingStatus === 'starting'
-            ? <button type="button" className="recording-stop-btn" disabled><Square size={15}/>در حال آماده‌سازی…</button>
-            : recordingStatus === 'stopping'
-            ? <button type="button" className="small-outline" disabled>در حال نهایی‌سازی</button>
-            : <button type="button" className="recording-start-btn" disabled={recordingBusy || !recordingNoticeConfirmed} onClick={() => void controlRecording('start')}><Play size={15}/>{recordingBusy ? 'در حال شروع…' : 'شروع ضبط جلسه'}</button>}
-      </div>}
       <div className="live-room-grid">
         {media.filter(item => item.track.kind === Track.Kind.Video).map(item => <VideoTile key={item.id} item={item}/>)}
         {media.filter(item => item.track.kind === Track.Kind.Audio && !item.isLocal).map(item => <RemoteAudio key={item.id} track={item.track}/>)}
@@ -290,6 +247,6 @@ export default function LiveClassRoom({ sessionId, sessionTitle, canManage, reco
         </div>)}
     </div>
     {error && <div className="message error-message">{error}</div>}
-    <p className="demo-note">ضبط فقط با اقدام مدیر آموزش شروع می‌شود و فایل‌ها در فضای خصوصی ذخیره می‌شوند. پیوندهای پخش موقت و محدود به دسترسی کاربر هستند.</p>
+    <p className="demo-note">ضبط و ذخیره ویدئوی کلاس در این نسخه غیرفعال است. آرشیو فقط در صورت وجود فایل‌های قدیمی نمایش داده می‌شود.</p>
   </section>
 }

@@ -3,7 +3,7 @@
 
 create table if not exists public.education_recordings (
   id uuid primary key default gen_random_uuid(),
-  session_id uuid not null references public.education_sessions(id) on delete cascade,
+  session_id uuid not null references public.education_sessions(id) on delete restrict,
   egress_id text unique,
   storage_path text not null unique,
   status text not null default 'starting'
@@ -24,7 +24,8 @@ create unique index if not exists education_recordings_one_active_per_session
   where status in ('starting','active','stopping');
 
 alter table public.education_recordings enable row level security;
-grant select, insert, update, delete on public.education_recordings to authenticated;
+grant select, insert, update on public.education_recordings to authenticated;
+revoke delete on public.education_recordings from authenticated;
 
 drop policy if exists "Education managers manage recordings" on public.education_recordings;
 create policy "Education managers manage recordings"

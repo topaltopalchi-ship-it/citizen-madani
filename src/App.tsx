@@ -6,7 +6,7 @@ import VendorApp from './VendorApp'
 import WelfareContracts from './WelfareContracts'
 import Advertisements from './Advertisements'
 import ClinicalLearningReports from './ClinicalLearningReports'
-import EducationCenter from './EducationCenter'
+import EducationCenter, { EducationCertificateVerification } from './EducationCenter'
 import EmpathyCenter from './EmpathyCenter'
 import WelfareContentManager from './WelfareContentManager'
 import { supabase, specialPanelSupabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
@@ -71,7 +71,7 @@ export default function App() {
   const [requests, setRequests] = useState<ExchangeRequest[]>([])
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [settings, setSettings] = useState<PortalSettings | null>(null)
-  const [page, setPage] = useState<Page>('خانه')
+  const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has('certificate') ? 'آموزش' : 'خانه')
   const [specialPanelsOpen, setSpecialPanelsOpen] = useState(false)
   const [specialPanelAudience, setSpecialPanelAudience] = useState<'vendor'|'welfare_manager'|'hospital_president'>('vendor')
   const [updateInfo, setUpdateInfo] = useState<{versionName:string;versionCode:number;apkUrl:string;releaseNotes?:string;publishedAt?:string}|null>(null)
@@ -497,6 +497,8 @@ export default function App() {
   if (specialPanelsOpen) return <VendorApp initialAudience={specialPanelAudience} onExit={() => { if (specialPanelSupabase) void specialPanelSupabase.auth.signOut(); setSpecialPanelsOpen(false); setPage('خانه') }} />
 
   if (!supabase) return <AuthShell><AuthHeader/><h1>اتصال سامانه تنظیم نشده است</h1><p>متغیرهای VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY را در تنظیمات میزبان وارد کنید.</p></AuthShell>
+  const certificateTokenFromUrl = new URLSearchParams(window.location.search).get('certificate')
+  if (certificateTokenFromUrl) return <EducationCertificateVerification token={certificateTokenFromUrl}/>
   if (loading) return <AuthShell><AuthHeader/><p>در حال بررسی وضعیت حساب…</p></AuthShell>
 
   if (mode === 'new-password' && session) return <AuthShell>

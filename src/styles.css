@@ -1930,3 +1930,24 @@ html,body,#root{
  .education-section-heading h3{font-size:15px}
 }
 @media(max-width:390px){.education-hero-art{display:none}.education-hero{padding:16px}.education-metrics>div{padding:8px}.education-metric-icon{width:32px;height:32px;flex-basis:32px}}
+
+
+/* Education Center — touch-friendly admin layouts */
+@media(max-width:620px){
+ .education-shell .announcement-row{align-items:flex-start;flex-wrap:wrap;gap:10px}
+ .education-shell .education-session-card>div[style*="flex:1"],.education-shell .education-material-card>div[style*="flex:1"]{flex:1 1 calc(100% - 52px);min-width:0}
+ .education-shell .education-session-card>button,.education-shell .education-material-card>div:last-child button{flex:1 1 125px;min-width:0;min-height:42px}
+ .education-shell .education-session-card>div[style*="display:flex"],.education-shell .education-material-card>div[style*="display:flex"]{width:100%;flex-wrap:wrap}
+ .education-shell .admin-vendor-heading{align-items:flex-start;flex-wrap:wrap}
+ .education-shell .education-hero-tags{display:grid;grid-template-columns:1fr}
+ .education-shell .education-hero-tags button{width:100%;min-height:42px}
+ .education-shell .admin-vendor-row{align-items:stretch}
+ .education-shell .admin-vendor-row select{width:100%;min-width:0}
+ .education-shell .admin-vendor-fields>div{min-width:0}
+ .education-shell input,.education-shell select,.education-shell textarea{max-width:100%;min-width:0}
+}
+@media(max-width:390px){
+ .education-shell .education-session-card>button,.education-shell .education-material-card>div:last-child button{flex-basis:100%}
+ .education-shell .education-section-heading{align-items:stretch;flex-direction:column}
+ .education-shell .education-section-heading .refresh-btn{width:100%}
+}
