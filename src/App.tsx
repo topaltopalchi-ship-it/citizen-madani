@@ -13,7 +13,7 @@ import {
   ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
   Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
   Megaphone, Coffee, Contact, ShoppingCart, ShoppingBag, Phone, MapPin,
-  Refrigerator, MoreHorizontal, Star, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock,
+  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock,
 } from 'lucide-react'
 
 type Profile = {
