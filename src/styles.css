@@ -1976,3 +1976,36 @@ html,body,#root{
 @media(prefers-reduced-motion:reduce){
  .app-shell button{transition:none!important}
 }
+
+/* Fix: keep the fixed dashboard-back control centered on narrow mobile screens.
+   This selector intentionally outranks the global app-shell button transform. */
+.app-shell button.bottom-back-btn:not(:disabled){
+  position:fixed;
+  z-index:100;
+  left:50%;
+  right:auto;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  width:min(420px,calc(100vw - 32px));
+  max-width:calc(100vw - 32px);
+  min-height:58px;
+  box-sizing:border-box;
+  transform:translateX(-50%);
+  margin:0;
+}
+.app-shell button.bottom-back-btn:not(:disabled):hover{
+  transform:translate(-50%,-2px);
+}
+.app-shell button.bottom-back-btn:not(:disabled):active{
+  transform:translate(-50%,2px);
+}
+.app-shell:has(.bottom-back-btn) .main-content{
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+}
+@media(max-width:380px){
+  .app-shell button.bottom-back-btn:not(:disabled){
+    width:calc(100vw - 24px);
+    max-width:calc(100vw - 24px);
+    min-height:54px;
+    font-size:14px;
+  }
+}
