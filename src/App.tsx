@@ -790,10 +790,9 @@ export default function App() {
         </section>}
 
         {page === 'به‌روزرسانی نرم‌افزار' && <section className="panel app-update-panel" dir="rtl">
-          <div className="panel-title"><div><h2>به‌روزرسانی نرم‌افزار</h2><p>آخرین نسخه رسمی شهروند مدنی را دریافت کنید.</p></div><span className="count-pill">نسخه ۰.۲.۴</span></div>
+          <div className="panel-title"><div><h2>به‌روزرسانی نرم‌افزار</h2><p>آخرین نسخه رسمی را مستقیماً از سرور امن شهروند مدنی دریافت کنید.</p></div><span className="count-pill">نسخه ۰.۲.۴</span></div>
           <div className="empty-state"><Download size={34}/><strong>نسخه جدید شهروند مدنی</strong><span>برای دریافت فایل نصب، دکمه زیر را بزنید. پس از دانلود، فایل APK را باز و نصب را تأیید کنید.</span></div>
-          <a className="primary-btn app-update-download" href="https://github.com/topaltopalchi-ship-it/citizen-madani/releases/latest/download/citizen-madani.apk" target="_blank" rel="noreferrer">دریافت و نصب آخرین نسخه <ChevronLeft size={18}/></a>
-          <a className="text-action app-update-release-notes" href="https://github.com/topaltopalchi-ship-it/citizen-madani/releases/latest" target="_blank" rel="noreferrer">مشاهده توضیحات و تغییرات نسخه</a>
+          <a className="primary-btn app-update-download" href="https://gpahbmkjxlbwcfdavsns.supabase.co/storage/v1/object/public/app-releases/citizen-madani.apk?download=citizen-madani.apk" target="_blank" rel="noreferrer">دریافت و نصب آخرین نسخه <ChevronLeft size={18}/></a>
           <p className="demo-note">برای نصب به‌روزرسانی، نسخه قبلی را حذف نکنید؛ APK جدید با امضای قبلی و شماره نسخه بالاتر منتشر می‌شود.</p>
           <button type="button" className="small-outline" onClick={() => setPage('خانه')}>بازگشت به داشبورد</button>
         </section>}
