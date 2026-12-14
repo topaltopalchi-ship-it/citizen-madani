@@ -5,7 +5,7 @@ on:
     branches:
       - main
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: citizen-madani-android-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: false
@@ -91,12 +91,12 @@ jobs:
           import re
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          source, code_count = re.subn(r'(?m)^\s*versionCode\s+\d+', '        versionCode 978', source, count=1)
-          source, name_count = re.subn(r'(?m)^\s*versionName\s+"[^"]+"', '        versionName "0.2.3"', source, count=1)
+          source, code_count = re.subn(r'(?m)^\s*versionCode\s+\d+', '        versionCode 984', source, count=1)
+          source, name_count = re.subn(r'(?m)^\s*versionName\s+"[^"]+"', '        versionName "0.2.4"', source, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           path.write_text(source)
-          print("Android version set to 0.2.3 (versionCode 978).")
+          print("Android version set to 0.2.4 (versionCode 984).")
           PY
       - name: Apply restored icon to Android launcher
         run: |
@@ -220,17 +220,13 @@ jobs:
           name: citizen-madani-android-release-signed
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-      - name: Publish APK to the QR download repository
+      - name: Publish APK for in-app updates
         if: steps.release-signing.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.DOWNLOADS_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "DOWNLOADS_REPO_TOKEN is not configured; signed APK remains available as a workflow artifact."
-            exit 0
-          fi
           cp android/app/build/outputs/apk/release/app-release.apk citizen-madani.apk
-          gh release create v0.2.3 citizen-madani.apk \
-            --repo topaltopalchi-ship-it/citizen-madani-downloads \
-            --title "شهروند مدنی ۰.۲.۳" \
-            --notes "نسخه جدید شهروند مدنی؛ حذف کامل قابلیت درد دل و مجوزهای میکروفن. سایر بخش‌ها حفظ شده‌اند."
+          gh release create v0.2.4 citizen-madani.apk \
+            --repo topaltopalchi-ship-it/citizen-madani \
+            --title "شهروند مدنی ۰.۲.۴" \
+            --notes "بهبود جایگاه دکمه بازگشت در نمایش موبایل، اصلاح چیدمان بخش آموزش و حفظ امکانات قبلی. شماره نسخه اندروید برای نصب روی نسخه‌های قبلی افزایش یافت."
