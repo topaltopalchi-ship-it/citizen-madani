@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import WelfareContracts from './WelfareContracts'
+import './vendor.css'
 import WelfareContentManager from './WelfareContentManager'
 import { Store, LogIn, LogOut, ImagePlus, PackagePlus, Trash2, Save, Phone, MapPin, Upload, LockKeyhole, Clock3, UserPlus, Building2, Pencil } from 'lucide-react'
 
