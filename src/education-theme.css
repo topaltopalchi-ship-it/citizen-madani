@@ -550,3 +550,26 @@
 .education-exam-result{display:grid;justify-items:center;gap:9px;padding:24px;border-radius:18px;background:linear-gradient(145deg,#eff9f3,#fff);border:1px solid #b9d9c8;color:#1b6747}
 .education-exam-result b{font-size:2rem;color:#123d55}
 @media(max-width:600px){.education-exams{padding:14px;margin:18px 0;border-radius:18px}.education-exam-fields,.education-options-grid{grid-template-columns:1fr}.education-exam-card{flex-wrap:wrap}.education-exam-card-body{flex-basis:calc(100% - 60px)}.education-exam-open{width:100%}.education-exam-workspace{padding:12px}.education-exam-question{padding:11px}}
+
+
+/* Action-first education dashboard */
+.education-action-hub{margin:22px 0 18px;padding:22px;border:1px solid #d5e0ec;border-radius:24px;background:linear-gradient(145deg,#f9fbff,#edf3fa);box-shadow:0 7px 0 #d5deea,0 16px 30px rgba(16,43,80,.12),inset 0 1px 0 #fff}
+.education-action-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.education-action-heading span{color:#a47a2c;font-size:12px;font-weight:900}
+.education-action-heading h3{margin:4px 0 0;color:#102b50;font-size:clamp(18px,2.4vw,24px)}
+.education-action-heading small{color:#60748b;font-size:11px}
+.education-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.education-action-card{min-width:0;min-height:132px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:16px;text-align:right;direction:rtl;border:1px solid #d5e1ed;border-radius:18px;background:linear-gradient(145deg,#fff 0%,#edf3fa 100%);color:#16385f;box-shadow:0 6px 0 #cbd7e5,0 10px 18px rgba(16,43,80,.10),inset 0 1px 0 #fff;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.education-action-card:active{transform:translateY(4px);box-shadow:0 2px 0 #cbd7e5,0 4px 9px rgba(16,43,80,.10)}
+.education-action-card:focus-visible{outline:3px solid #d6aa54;outline-offset:3px}
+.education-action-card strong{font-size:15px;line-height:1.6;color:#102b50}
+.education-action-card small{font-size:11px;line-height:1.8;color:#63768b}
+.education-action-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;color:#176b78;background:linear-gradient(145deg,#fff,#e3f0f2);border:1px solid #c9e0e3;box-shadow:0 4px 0 #c8dfe1,0 6px 10px rgba(23,107,120,.12)}
+.education-action-primary{background:linear-gradient(145deg,#153b68,#0c294d);border-color:#d6b66e;box-shadow:0 6px 0 #081d37,0 12px 20px rgba(9,34,65,.2),inset 0 1px 0 rgba(255,255,255,.2)}
+.education-action-primary strong{color:#fff}.education-action-primary small{color:#d8e5f2}
+.education-action-primary .education-action-icon{color:#e8c879;background:linear-gradient(145deg,#315c89,#173d68);border-color:#cda95d;box-shadow:0 4px 0 #092544}
+.education-action-manager{border-color:#d9c18d;background:linear-gradient(145deg,#fffdf7,#f6efdf)}
+.education-action-manager .education-action-icon{color:#946b20;background:linear-gradient(145deg,#fff9e9,#f2dfb6);border-color:#e4cf9f;box-shadow:0 4px 0 #e1c995}
+#education-exams,#education-course-list,#education-create-course,#education-admin-tools,#education-staff-groups{scroll-margin-top:100px}
+@media(max-width:520px){.education-action-hub{padding:15px;margin:16px 0;border-radius:19px}.education-action-heading{align-items:flex-start;flex-direction:column;gap:4px}.education-action-grid{gap:10px}.education-action-card{min-height:122px;padding:12px;border-radius:15px}.education-action-card strong{font-size:13px}.education-action-card small{font-size:10px}.education-action-icon{width:36px;height:36px}.education-action-icon svg{width:20px;height:20px}}
+@media(max-width:360px){.education-action-grid{grid-template-columns:1fr}.education-action-card{min-height:100px}}
