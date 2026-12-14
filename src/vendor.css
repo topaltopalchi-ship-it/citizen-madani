@@ -10,3 +10,93 @@
 @media(max-width:900px){.vendor-shell{max-width:760px}.vendor-dashboard-content{grid-template-columns:1fr}.vendor-dashboard-content>.vendor-card:first-child,.vendor-dashboard-content>.vendor-orders-card{grid-column:auto}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.vendor-shell{padding:12px 10px 28px;font-size:13px}.vendor-login{margin-top:5vh;padding:24px 17px}.vendor-card{padding:15px}.vendor-two{grid-template-columns:1fr}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.product-card{padding:8px}.product-card img,.product-placeholder{height:112px}.product-card h3{font-size:13px}.product-card p{font-size:11px}.vendor-top{align-items:flex-start;flex-direction:column;gap:10px}.vendor-top-actions{width:100%;flex-wrap:wrap}.logout{font-size:12px;padding:8px 10px}.vendor-top>div{font-size:15px}.vendor-card h2{font-size:16px}}
 @media(max-width:360px){.product-grid{grid-template-columns:1fr}.vendor-top-actions .logout{flex:1;justify-content:center}}
+
+
+/* Booth profile create/edit form: mobile-first layout */
+.vendor-dashboard-content > .vendor-card:first-child form {
+  width: 100%;
+  max-width: 100%;
+  gap: 12px;
+}
+.vendor-dashboard-content > .vendor-card:first-child form > label {
+  margin: 5px 0 0;
+  line-height: 1.8;
+  font-size: 14px;
+}
+.vendor-dashboard-content > .vendor-card:first-child form > input,
+.vendor-dashboard-content > .vendor-card:first-child form > textarea,
+.vendor-dashboard-content > .vendor-card:first-child form .vendor-two input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.vendor-dashboard-content > .vendor-card:first-child form > textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+.vendor-dashboard-content > .vendor-card:first-child form .vendor-two,
+.vendor-dashboard-content > .vendor-card:first-child form .vendor-two > div {
+  min-width: 0;
+}
+.vendor-dashboard-content > .vendor-card:first-child form .vendor-two > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vendor-dashboard-content > .vendor-card:first-child form .vendor-two label {
+  margin: 3px 0 0;
+}
+.vendor-dashboard-content > .vendor-card:first-child .cover-preview {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 7;
+  min-height: 130px;
+  max-height: 240px;
+  object-fit: cover;
+  background: #e7eef8;
+}
+.vendor-dashboard-content > .vendor-card:first-child form .file-pick {
+  width: 100%;
+  min-height: 52px;
+  margin: 2px 0;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.vendor-dashboard-content > .vendor-card:first-child form > button[type="submit"] {
+  width: 100%;
+  min-height: 52px;
+  position: sticky;
+  bottom: 8px;
+  z-index: 1;
+  box-shadow: 0 5px 18px #020d2770;
+}
+.vendor-dashboard-content > .vendor-card:first-child form input:focus-visible,
+.vendor-dashboard-content > .vendor-card:first-child form textarea:focus-visible,
+.vendor-dashboard-content > .vendor-card:first-child form button:focus-visible,
+.vendor-dashboard-content > .vendor-card:first-child form .file-pick:focus-within {
+  outline: 3px solid #ffe39a;
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .vendor-dashboard-content > .vendor-card:first-child {
+    padding: 14px 12px;
+  }
+  .vendor-dashboard-content > .vendor-card:first-child form {
+    gap: 10px;
+  }
+  .vendor-dashboard-content > .vendor-card:first-child form > label {
+    font-size: 13px;
+  }
+  .vendor-dashboard-content > .vendor-card:first-child form .vendor-two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .vendor-dashboard-content > .vendor-card:first-child form .file-pick {
+    padding: 12px 10px;
+  }
+}
