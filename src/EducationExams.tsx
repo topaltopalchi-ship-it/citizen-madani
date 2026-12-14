@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { BookCheck, CheckCircle2, ClipboardList, Plus, Send, ShieldCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -44,7 +45,7 @@ export default function EducationExams({userId,canManage,courses}:Props) {
  }
  useEffect(()=>{void load()},[userId])
 
- const createExam=async(e:React.FormEvent)=>{
+ const createExam=async(e:FormEvent)=>{
   e.preventDefault();if(!supabase||!canManage)return
   const mins=Number(duration),score=Number(passing)
   if(!courseId||title.trim().length<3||!Number.isInteger(mins)||mins<1||mins>300||!Number.isInteger(score)||score<0||score>100){setError('اطلاعات آزمون را بررسی کنید.');return}
