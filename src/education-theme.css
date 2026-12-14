@@ -498,3 +498,55 @@
 @media(prefers-reduced-motion:reduce){
  .education-shell .education-delete-course{transition:none!important}
 }
+
+
+/* Four-option education exams: raised, tactile controls aligned with the navy/gold learning theme. */
+.education-exams{margin:26px 0;padding:20px;border:1px solid rgba(14,86,91,.18);border-radius:24px;background:linear-gradient(145deg,#f8fcfb,#edf5f4);box-shadow:0 12px 28px rgba(14,55,67,.10),inset 0 1px 0 #fff;color:#183b49}
+.education-exams-heading{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.education-exams-heading>div:last-child{min-width:0}
+.education-exams-heading span{color:#9a7627;font-size:.82rem;font-weight:800}
+.education-exams-heading h3{margin:4px 0;color:#12364b;font-size:1.28rem}
+.education-exams-heading p{margin:4px 0;color:#64777d;font-size:.88rem}
+.education-exams-icon,.education-exam-card-icon{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:17px;color:#f8e6a8;background:linear-gradient(145deg,#174b70,#071d3b);border:1px solid #d5b65c;box-shadow:0 5px 0 #06172e,0 9px 16px #0b274633,inset 0 1px 2px #ffffff55}
+.education-exam-create,.education-exam-workspace{padding:18px;margin:14px 0;border-radius:20px;background:#fff;border:1px solid #d8e6e3;box-shadow:0 7px 0 #dce9e6,0 12px 22px #143b4912}
+.education-exam-create h4,.education-question-form h5,.education-question-preview h5{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:#173c4b}
+.education-exam-fields,.education-options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.education-exam-fields label,.education-question-form label{display:flex;flex-direction:column;gap:6px;color:#405a61;font-size:.9rem;font-weight:700}
+.education-exam-fields .wide{grid-column:1/-1}
+.education-exams input,.education-exams textarea,.education-exams select{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #c8d9d6;border-radius:12px;background:#fbfefd;color:#183b49;font:inherit;box-shadow:inset 0 2px 4px #0b34400d}
+.education-exams input:focus,.education-exams textarea:focus,.education-exams select:focus{outline:2px solid #d4b75e;outline-offset:2px}
+.education-exam-primary,.education-exam-publish,.education-exam-submit,.education-exam-open,.education-exam-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border:1px solid #d9bb67;border-radius:14px;color:#fff;font:inherit;font-weight:800;background:linear-gradient(145deg,#137b7c,#07505c);box-shadow:0 5px 0 #063b47,0 9px 15px #083a4524,inset 0 1px 2px #ffffff55;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.education-exam-primary:active,.education-exam-publish:active,.education-exam-submit:active,.education-exam-open:active{transform:translateY(3px);box-shadow:0 2px 0 #063b47,0 4px 8px #083a4520}
+.education-exam-primary:disabled,.education-exam-publish:disabled,.education-exam-submit:disabled,.education-exam-open:disabled{opacity:.55;cursor:not-allowed}
+.education-exam-list{display:grid;gap:12px}
+.education-exam-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #d9e6e3;border-radius:18px;background:linear-gradient(135deg,#fff,#f2f8f6);box-shadow:0 5px 0 #e1ece9,0 9px 16px #123c4910}
+.education-exam-card-icon{flex-basis:44px;height:44px;border-radius:14px}
+.education-exam-card-body{display:grid;gap:4px;flex:1;min-width:0}
+.education-exam-card-body strong{color:#153b4c}
+.education-exam-card-body span,.education-exam-card-body small{color:#667a80;font-size:.82rem}
+.education-exam-open{min-height:40px;padding:8px 12px;white-space:nowrap;font-size:.83rem}
+.education-exam-empty{display:grid;justify-items:center;gap:8px;padding:28px 12px;border:1px dashed #b9d1cc;border-radius:18px;color:#60777b;text-align:center}
+.education-exam-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.education-exam-workspace-head h4{margin:0;color:#163d4b}
+.education-exam-workspace-head span{font-size:.82rem;color:#6b7e82}
+.education-exam-close{min-height:36px;padding:6px 12px;background:linear-gradient(145deg,#26435a,#112b43);box-shadow:0 4px 0 #0b1c2b}
+.education-question-form{display:grid;gap:12px;padding:16px;border-radius:16px;background:#f4f9f7;border:1px solid #d7e5e1}
+.education-options-grid label{font-size:.84rem}
+.education-exam-publish{margin-top:12px;background:linear-gradient(145deg,#b38a2c,#80601b);box-shadow:0 5px 0 #5f4715,0 8px 14px #80601b25}
+.education-question-preview{margin-top:16px;padding:14px;border-radius:16px;background:#fbfdfc;border:1px solid #e0ebe8}
+.education-question-preview>div{padding:10px 0;border-bottom:1px solid #e7efed}
+.education-question-preview>div:last-child{border-bottom:0}
+.education-question-preview p{color:#6b7d81;font-size:.84rem}
+.education-exam-start{padding:16px;border-radius:16px;background:#f4f9f7}
+.education-exam-taking>p{color:#65787d;font-size:.88rem}
+.education-exam-question{margin:14px 0;padding:14px;border:1px solid #d8e6e2;border-radius:16px;background:#fff;box-shadow:0 4px 0 #e5eeeb}
+.education-exam-question legend{padding:0 6px;color:#193e4d;font-weight:800}
+.education-exam-question label{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px;border:1px solid #e0eae7;border-radius:12px;background:#f8fbfa;cursor:pointer}
+.education-exam-question label.is-picked{border-color:#b99742;background:#fff8e6;box-shadow:inset 0 0 0 1px #d8bb6b}
+.education-exam-question input{width:18px;min-height:18px;accent-color:#147777}
+.education-exam-question b{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:9px;color:#f7e9bc;background:#123d56}
+.education-exam-question span{color:#344f58}
+.education-exam-submit{width:100%;margin-top:12px;background:linear-gradient(145deg,#174d75,#092844);box-shadow:0 5px 0 #061c30}
+.education-exam-result{display:grid;justify-items:center;gap:9px;padding:24px;border-radius:18px;background:linear-gradient(145deg,#eff9f3,#fff);border:1px solid #b9d9c8;color:#1b6747}
+.education-exam-result b{font-size:2rem;color:#123d55}
+@media(max-width:600px){.education-exams{padding:14px;margin:18px 0;border-radius:18px}.education-exam-fields,.education-options-grid{grid-template-columns:1fr}.education-exam-card{flex-wrap:wrap}.education-exam-card-body{flex-basis:calc(100% - 60px)}.education-exam-open{width:100%}.education-exam-workspace{padding:12px}.education-exam-question{padding:11px}}
