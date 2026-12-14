@@ -1,0 +1,118 @@
+/* Citizen Madani — unified tactile 3D control system.
+   Shared visual language: emerald velvet, warm ivory, and navy/gold for primary actions.
+   Keeps destructive and disabled states semantically distinct. */
+:root{
+  --cm-emerald:#075b45;
+  --cm-emerald-deep:#043d31;
+  --cm-emerald-light:#27a477;
+  --cm-ivory:#fff9e9;
+  --cm-ivory-edge:#dfc985;
+  --cm-navy:#09284e;
+  --cm-gold:#e4c36e;
+  --cm-shadow:rgba(5,35,48,.20);
+}
+.app-shell :is(button,[role="button"],a.button,.quick-card,.education-action-card,.education-course-card),
+.vendor-shell :is(button,[role="button"],a.button){
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,border-color .16s ease,background .16s ease;
+}
+.app-shell button:not(:disabled):not(.danger):not(.delete):not(.education-delete-course):not([data-variant="danger"]),
+.vendor-shell button:not(:disabled):not(.danger):not(.delete):not([data-variant="danger"]),
+.app-shell [role="button"]:not(.danger):not(.delete),
+.vendor-shell [role="button"]:not(.danger):not(.delete){
+  position:relative;
+  border:1px solid var(--cm-ivory-edge);
+  border-radius:14px;
+  color:#164333;
+  background:linear-gradient(155deg,#fffef8 0%,#f6edda 100%);
+  box-shadow:0 4px 0 #c5ad70,0 8px 15px var(--cm-shadow),inset 0 1px 0 #fff;
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+.app-shell :is(.primary-btn,.login-btn,.hero-btn,.quick-card,.education-action-primary,.education-exam-primary,.education-exam-submit,.education-exam-open,.education-exam-close,.education-exam-publish),
+.vendor-shell :is(.logout,.vendor-login button,.vendor-card form>button,.file-pick){
+  border:1px solid #d9bf78!important;
+  color:#fffdf3!important;
+  background:linear-gradient(145deg,#168765 0%,#087052 48%,#064633 100%)!important;
+  box-shadow:0 5px 0 #043b2d,0 10px 18px rgba(3,43,33,.22),inset 0 1px 0 rgba(255,255,255,.38)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.24);
+}
+.app-shell :is(.icon-btn,.stat-card-button,.nav-item,.quick-card,.education-action-card,.education-course-card),
+.vendor-shell :is(.logout,.file-pick){
+  border-radius:16px;
+}
+.app-shell .icon-btn{
+  border:1px solid var(--cm-ivory-edge);
+  color:var(--cm-emerald);
+  background:linear-gradient(145deg,#fffef8,#f0e5c9);
+  box-shadow:0 3px 0 #c3ad76,0 6px 12px rgba(8,38,53,.13),inset 0 1px 0 #fff;
+}
+.app-shell .nav-item{border:1px solid transparent;background:transparent;box-shadow:none;color:#526b69}
+.app-shell .nav-item.active{
+  color:#fff;
+  border-color:#d8bd75;
+  background:linear-gradient(145deg,#168765,#064b39);
+  box-shadow:0 4px 0 #043a2d,0 8px 14px rgba(3,43,33,.18),inset 0 1px 0 #ffffff55;
+  text-shadow:0 1px 2px #043b2d;
+}
+.app-shell .quick-card{
+  min-height:118px;
+  border-color:#d8bd75;
+  background:linear-gradient(145deg,#168765 0%,#087052 52%,#064633 100%);
+  box-shadow:0 6px 0 #043b2d,0 12px 20px rgba(3,43,33,.18),inset 0 1px 0 #ffffff55;
+}
+.app-shell .quick-card:before,.app-shell .quick-card:after{opacity:.18}
+.app-shell .quick-card .quick-icon{
+  color:#15563f;background:linear-gradient(145deg,#fffef7,#eadfbf);
+  border:1px solid #e1cc8b;box-shadow:0 4px 0 #c4ae72,inset 0 1px 0 #fff;
+}
+.app-shell .stat-card-button{
+  border:1px solid #e4d7b3;
+  background:linear-gradient(150deg,#fffef9,#f4ecd9);
+  box-shadow:0 4px 0 #d6c69d,0 8px 16px rgba(7,39,50,.09),inset 0 1px 0 #fff;
+}
+.app-shell .education-action-card:not(.education-action-primary){
+  border:1px solid #e2d4ae;
+  background:linear-gradient(150deg,#fffef9,#f3ead4);
+  box-shadow:0 5px 0 #d3c095,0 9px 16px rgba(7,39,50,.10),inset 0 1px 0 #fff;
+}
+.app-shell .education-action-primary{background:linear-gradient(145deg,#123b65,#082546)!important;box-shadow:0 5px 0 #04182e,0 10px 18px rgba(4,24,46,.22),inset 0 1px 0 #ffffff44!important}
+.app-shell .education-course-card{box-shadow:0 4px 0 #d3c095,0 8px 16px rgba(7,39,50,.10),inset 0 1px 0 #fff}
+.app-shell button:not(:disabled):not(.danger):not(.delete):not(.education-delete-course):hover,
+.app-shell [role="button"]:hover,
+.app-shell .quick-card:hover,
+.app-shell .education-action-card:hover,
+.app-shell .education-course-card:hover,
+.vendor-shell button:not(:disabled):not(.danger):not(.delete):hover{
+  transform:translateY(-2px);
+  filter:brightness(1.035);
+  box-shadow:0 7px 0 #bba66e,0 13px 20px rgba(5,35,48,.19),inset 0 1px 0 #fff;
+}
+.app-shell :is(.primary-btn,.login-btn,.hero-btn,.quick-card,.education-action-primary,.education-exam-primary,.education-exam-submit,.education-exam-open,.education-exam-publish):hover,
+.vendor-shell :is(.logout,.vendor-login button,.vendor-card form>button):hover{
+  box-shadow:0 7px 0 #043b2d,0 13px 22px rgba(3,43,33,.25),inset 0 1px 0 #ffffff55!important;
+}
+.app-shell button:not(:disabled):not(.danger):not(.delete):not(.education-delete-course):active,
+.app-shell [role="button"]:active,
+.app-shell .quick-card:active,
+.app-shell .education-action-card:active,
+.app-shell .education-course-card:active,
+.vendor-shell button:not(:disabled):not(.danger):not(.delete):active{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 #bba66e,0 3px 7px rgba(5,35,48,.13),inset 0 2px 5px rgba(0,0,0,.10);
+}
+.app-shell :is(.primary-btn,.login-btn,.hero-btn,.quick-card,.education-action-primary,.education-exam-primary,.education-exam-submit,.education-exam-open,.education-exam-publish):active,
+.vendor-shell :is(.logout,.vendor-login button,.vendor-card form>button):active{
+  box-shadow:0 1px 0 #043b2d,0 3px 7px rgba(3,43,33,.16),inset 0 2px 5px rgba(0,0,0,.14)!important;
+}
+.app-shell button:disabled,.vendor-shell button:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.6)}
+.app-shell :is(button,[role="button"],a):focus-visible,.vendor-shell :is(button,[role="button"],a):focus-visible{outline:3px solid #dcb957!important;outline-offset:3px}
+.app-shell :is(input,select,textarea),.vendor-shell :is(input,select,textarea){
+  border-radius:12px;
+}
+@media(max-width:600px){
+  .app-shell button,.vendor-shell button{min-height:42px}
+  .app-shell .quick-card{min-height:104px;padding:14px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell :is(button,[role="button"],a),.vendor-shell :is(button,[role="button"],a){transition:none!important}
+}
