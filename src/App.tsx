@@ -571,7 +571,7 @@ export default function App() {
 
         {page === 'همدلی' && profile && <EmpathyCenter userId={profile.id} role={profile.role} />}
 
-        {page === 'آموزش' && profile && <EducationCenter userId={session.user.id} audience={null} canManage={profile.role === 'admin' || profile.role === 'education_manager'} canAssignAudience={profile.role === 'admin'} />}
+        {page === 'آموزش' && profile && <EducationCenter userId={session.user.id} audience={(profile.role === 'vendor' || profile.role === 'welfare_manager') ? 'غیرپزشکان' : null} canManage={profile.role === 'admin' || profile.role === 'education_manager'} canAssignAudience={profile.role === 'admin'} />}
 
         {page === 'همکاران' && <section className="panel">
           <div className="panel-title"><div><h2>فهرست همکاران</h2><p>فقط پروفایل کارکنان فعال نمایش داده می‌شود.</p></div><span className="count-pill">{filteredColleagues.length} نفر</span></div>
