@@ -1880,3 +1880,99 @@ html,body,#root{
 .live-room-panel .live-room-tile{border:2px solid #e5c16a;box-shadow:0 5px 0 #102b50,0 10px 18px rgba(7,29,67,.18)}
 .live-room-panel .live-room-featured-caption{font-weight:900;text-shadow:0 1px 2px #000}
 .live-room-panel .live-room-thumb.is-selected{outline:3px solid #e7b943;outline-offset:2px}
+
+
+
+/* Citizen Madani — unified 3D dashboard button system */
+.app-shell button:not(:disabled){
+  position:relative;
+  transform:translateY(0);
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,border-color .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.app-shell button:not(:disabled):not(.quick-card):not(.market-tile):not(.classified-tile):not(.marketplace-offer):not(.bottom-back-btn){
+  box-shadow:0 4px 0 rgba(5,25,57,.34),0 8px 14px rgba(5,25,57,.13),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.app-shell button:not(:disabled):not(.quick-card):not(.market-tile):not(.classified-tile):not(.marketplace-offer):not(.bottom-back-btn):hover{
+  transform:translateY(-2px);
+  filter:brightness(1.035);
+  box-shadow:0 6px 0 rgba(5,25,57,.34),0 12px 18px rgba(5,25,57,.17),inset 0 1px 0 rgba(255,255,255,.65);
+}
+.app-shell button:not(:disabled):not(.quick-card):not(.market-tile):not(.classified-tile):not(.marketplace-offer):not(.bottom-back-btn):active{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 rgba(5,25,57,.30),0 3px 6px rgba(5,25,57,.12),inset 0 2px 4px rgba(0,0,0,.10);
+}
+.app-shell .primary-btn,
+.app-shell .login-btn,
+.app-shell .hero-btn,
+.app-shell .refresh-btn,
+.app-shell .bottom-back-btn{
+  border:1px solid #e8c879;
+  text-shadow:0 1px 1px rgba(0,0,0,.18);
+}
+.app-shell .primary-btn,
+.app-shell .login-btn{
+  background:linear-gradient(150deg,#2875ad 0%,#105181 52%,#082d59 100%);
+  color:#fff;
+  box-shadow:0 5px 0 #061e43,0 10px 18px rgba(5,25,57,.22),inset 0 1px 0 rgba(255,255,255,.38);
+  font-weight:850;
+}
+.app-shell .hero-btn{
+  background:linear-gradient(150deg,#fffefa,#f0e2bd);
+  color:#123966;
+  box-shadow:0 4px 0 #a9823d,0 8px 14px rgba(5,25,57,.16),inset 0 1px 0 #fff;
+  font-weight:850;
+}
+.app-shell .icon-btn{
+  border:1px solid #e2c47a;
+  background:linear-gradient(150deg,#fffefa,#e9eff8);
+  color:#123966;
+  box-shadow:0 4px 0 #9c793b,0 7px 12px rgba(5,25,57,.15),inset 0 1px 0 #fff;
+}
+.app-shell .nav-item{
+  border:1px solid transparent;
+  box-shadow:0 3px 0 rgba(5,25,57,.12),0 5px 10px rgba(5,25,57,.06),inset 0 1px 0 rgba(255,255,255,.8);
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.app-shell .nav-item.active,
+.app-shell .nav-item[aria-current="page"]{
+  border-color:#dfbd69;
+  background:linear-gradient(145deg,#fff8e6,#ead49b);
+  color:#102f57;
+  box-shadow:0 4px 0 #9c793b,0 8px 15px rgba(5,25,57,.14),inset 0 1px 0 #fff;
+}
+.app-shell .stat-card-button{
+  box-shadow:0 5px 0 rgba(8,39,75,.18),0 10px 18px rgba(8,39,75,.12),inset 0 1px 0 #fff;
+}
+.app-shell .choice,
+.app-shell .small-outline,
+.app-shell .marketplace-back-home,
+.app-shell .classified-form-actions button,
+.app-shell .classified-ad-delete{
+  border:1px solid #d7b967;
+  box-shadow:0 4px 0 #9e7a39,0 8px 13px rgba(5,25,57,.13),inset 0 1px 0 rgba(255,255,255,.85);
+  font-weight:800;
+}
+.app-shell .choice.selected,
+.app-shell .classified-tile.active{
+  outline:2px solid rgba(226,187,89,.38);
+  outline-offset:2px;
+  box-shadow:0 5px 0 #9e7a39,0 10px 18px rgba(5,25,57,.17),inset 0 1px 0 #fff;
+}
+.app-shell button:disabled{
+  box-shadow:0 2px 0 rgba(5,25,57,.14);
+  filter:saturate(.55);
+  opacity:.62;
+}
+.app-shell button:focus-visible{
+  outline:3px solid #e7bd58;
+  outline-offset:3px;
+}
+@media(max-width:640px){
+ .app-shell button:not(:disabled){-webkit-tap-highlight-color:transparent}
+ .app-shell .icon-btn{min-width:42px;min-height:42px}
+ .app-shell .primary-btn,.app-shell .login-btn,.app-shell .hero-btn,.app-shell .small-outline{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app-shell button{transition:none!important}
+}
