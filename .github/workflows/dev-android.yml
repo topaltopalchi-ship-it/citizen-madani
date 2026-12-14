@@ -62,10 +62,10 @@ jobs:
           ]
           missing = [line for line in permissions if line.split('android:name="')[1].split('"')[0] not in source]
           if missing:
-              match = re.search(r"(?m)^\\s*<application\\b", source)
+              match = re.search(r"(?m)^\s*<application\b", source)
               if not match:
                   raise SystemExit("Could not find Android application element in generated manifest.")
-              source = source[:match.start()] + "\\n".join(missing) + "\\n\\n" + source[match.start():]
+              source = source[:match.start()] + "\n".join(missing) + "\n\n" + source[match.start():]
               path.write_text(source)
           for permission in permissions:
               name = permission.split('android:name="')[1].split('"')[0]
