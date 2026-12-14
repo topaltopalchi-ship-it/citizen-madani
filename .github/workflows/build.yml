@@ -59,6 +59,31 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor Android
         run: npx cap sync android
+      - name: Declare Android permissions for LiveKit camera and microphone
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ]
+          missing = [line for line in permissions if line.split('android:name="')[1].split('"')[0] not in source]
+          if missing:
+              match = re.search(r"(?m)^\\s*<application\\b", source)
+              if not match:
+                  raise SystemExit("Could not find Android application element in generated manifest.")
+              source = source[:match.start()] + "\\n".join(missing) + "\\n\\n" + source[match.start():]
+              path.write_text(source)
+          for permission in permissions:
+              name = permission.split('android:name="')[1].split('"')[0]
+              if name not in path.read_text():
+                  raise SystemExit(f"Android permission missing after patch: {name}")
+          print("Declared CAMERA, RECORD_AUDIO, and MODIFY_AUDIO_SETTINGS for LiveKit live classes.")
+          PY
       - name: Set Android app version for in-place update
         run: |
           python3 - <<'PY'
