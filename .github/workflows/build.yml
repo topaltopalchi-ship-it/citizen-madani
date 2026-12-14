@@ -220,13 +220,44 @@ jobs:
           name: citizen-madani-android-release-signed
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-      - name: Publish APK for in-app updates
+      - name: Publish APK to Supabase Storage for in-app updates
         if: steps.release-signing.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_STORAGE_SECRET_KEY: ${{ secrets.SUPABASE_STORAGE_SECRET_KEY }}
+          SUPABASE_URL: https://gpahbmkjxlbwcfdavsns.supabase.co
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk citizen-madani.apk
-          gh release create v0.2.4 citizen-madani.apk \
-            --repo topaltopalchi-ship-it/citizen-madani \
-            --title "شهروند مدنی ۰.۲.۴" \
-            --notes "بهبود جایگاه دکمه بازگشت در نمایش موبایل، اصلاح چیدمان بخش آموزش و حفظ امکانات قبلی. شماره نسخه اندروید برای نصب روی نسخه‌های قبلی افزایش یافت."
+          test -n "$SUPABASE_STORAGE_SECRET_KEY" || { echo "Missing SUPABASE_STORAGE_SECRET_KEY repository secret"; exit 1; }
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          curl --fail --show-error --silent --retry 3 --retry-all-errors \
+            --request POST \
+            --header "Authorization: Bearer $SUPABASE_STORAGE_SECRET_KEY" \
+            --header "apikey: $SUPABASE_STORAGE_SECRET_KEY" \
+            --header "x-upsert: true" \
+            --header "Content-Type: application/vnd.android.package-archive" \
+            --data-binary "@$APK" \
+            "$SUPABASE_URL/storage/v1/object/app-releases/citizen-madani.apk"
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/release/app-release.apk")
+          manifest = {
+              "app": "شهروند مدنی",
+              "version": "0.2.4",
+              "versionCode": 984,
+              "file": "citizen-madani.apk",
+              "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "size": apk.stat().st_size,
+              "downloadUrl": "https://gpahbmkjxlbwcfdavsns.supabase.co/storage/v1/object/public/app-releases/citizen-madani.apk"
+          }
+          Path("latest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          PY
+          curl --fail --show-error --silent --retry 3 --retry-all-errors \
+            --request POST \
+            --header "Authorization: Bearer $SUPABASE_STORAGE_SECRET_KEY" \
+            --header "apikey: $SUPABASE_STORAGE_SECRET_KEY" \
+            --header "x-upsert: true" \
+            --header "Content-Type: application/json" \
+            --data-binary "@latest.json" \
+            "$SUPABASE_URL/storage/v1/object/app-releases/latest.json"
+          echo "Signed APK and latest.json published to Supabase Storage."
