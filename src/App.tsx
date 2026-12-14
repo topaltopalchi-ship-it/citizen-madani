@@ -10,13 +10,7 @@ import EducationCenter from './EducationCenter'
 import WelfareContentManager from './WelfareContentManager'
 import VendorApp from './VendorApp'
 import { supabase, setRememberSession, clearRememberedSession, getRememberedEmail, getRememberSession, setRememberedEmail } from './lib/supabase'
-import {
-  Activity, ArrowLeftRight, Bell, BookOpen, Building2, CalendarDays, Bug,
-  ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw,
-  Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle,
-  Megaphone, Coffee, Contact, ShoppingCart, ShoppingBag, Phone, MapPin,
-  Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock,
-} from 'lucide-react'
+import { Activity, ArrowLeftRight, Bell, BookOpen, Building2, CalendarDays, Bug, ChevronLeft, ClipboardList, Clock3, Home, LogOut, RefreshCw, Search, ShieldCheck, UserRound, Users, Newspaper, Store, Wallet, MessageCircle, Megaphone, Coffee, Contact, ShoppingCart, ShoppingBag, Phone, MapPin, Refrigerator, MoreHorizontal, Star, Heart, Share2, Package, ImagePlus, Trash2, FileText, CalendarClock, Download } from 'lucide-react'
 
 type Profile = {
   id: string
@@ -564,6 +558,7 @@ export default function App() {
             <Quick emoji="🛠️" icon={Bug} title="ثبت خطا و تجربه" text="گزارش مشکل‌ها و ثبت تجربه‌های شما" onClick={() => setPage('ثبت خطا و تجربه')}/>
             <Quick emoji="🤝" icon={Heart} title="همدلی" text="همراهی و حمایت از همکاران" onClick={() => setPage('همدلی')}/>
             <Quick emoji="📚" icon={BookOpen} title="آموزش" text="آموزش پزشکان و غیرپزشکان" onClick={() => setPage('آموزش')}/>
+            <Quick emoji="⬇️" title="به‌روزرسانی نرم‌افزار" text="دریافت آخرین نسخه رسمی شهروند مدنی" onClick={() => setPage('به‌روزرسانی نرم‌افزار')}/>
           </section>
         </>}
 
@@ -792,6 +787,15 @@ export default function App() {
           {colleagues.length === 0 ? <div className="empty-state"><Users/><strong>کارمند فعالی ثبت نشده است.</strong></div> : colleagues.map(item => <div className="staff-row" key={item.id}><div className="staff-icon"><Users/></div><div className="staff-details"><strong>{item.display_name || 'کارمند'}</strong><span>{[item.department,item.job_title].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ثبت نشده'}</span></div><button type="button" className="small-outline" disabled={busy} onClick={() => void deleteEmployee(item.id, item.display_name || 'کارمند')}><Trash2 size={16}/> حذف حساب</button></div>)}
           <div className="section-heading admin-requests-heading"><h2>درخواست‌های تبادل در انتظار بررسی</h2></div>
           {requests.filter(item => item.status === 'pending').length === 0 ? <p className="demo-note">درخواست در انتظار بررسی وجود ندارد.</p> : requests.filter(item => item.status === 'pending').map(item => <div className="request-row" key={item.id}><div className="request-info"><strong>{item.request_type}</strong><span>{item.from_unit} ← {item.to_unit}</span></div><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'approved')}>تأیید</button><button className="small-outline" disabled={busy} onClick={() => void reviewRequest(item.id,'rejected')}>رد</button></div>)}
+        </section>}
+
+        {page === 'به‌روزرسانی نرم‌افزار' && <section className="panel app-update-panel" dir="rtl">
+          <div className="panel-title"><div><h2>به‌روزرسانی نرم‌افزار</h2><p>آخرین نسخه رسمی شهروند مدنی را دریافت کنید.</p></div><span className="count-pill">نسخه ۰.۲.۴</span></div>
+          <div className="empty-state"><Download size={34}/><strong>نسخه جدید شهروند مدنی</strong><span>برای دریافت فایل نصب، دکمه زیر را بزنید. پس از دانلود، فایل APK را باز و نصب را تأیید کنید.</span></div>
+          <a className="primary-btn app-update-download" href="https://github.com/topaltopalchi-ship-it/citizen-madani/releases/latest/download/citizen-madani.apk" target="_blank" rel="noreferrer">دریافت و نصب آخرین نسخه <ChevronLeft size={18}/></a>
+          <a className="text-action app-update-release-notes" href="https://github.com/topaltopalchi-ship-it/citizen-madani/releases/latest" target="_blank" rel="noreferrer">مشاهده توضیحات و تغییرات نسخه</a>
+          <p className="demo-note">برای نصب به‌روزرسانی، نسخه قبلی را حذف نکنید؛ APK جدید با امضای قبلی و شماره نسخه بالاتر منتشر می‌شود.</p>
+          <button type="button" className="small-outline" onClick={() => setPage('خانه')}>بازگشت به داشبورد</button>
         </section>}
 
         <Messages error={error} notice={notice}/>
