@@ -342,22 +342,24 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
 
  return <section className="panel education-shell" dir="rtl">
   <div className="panel-title education-panel-title"><div><h2>{audience?'آموزش '+audience:'مرکز آموزش شهروند مدنی'}</h2><p>{canManage?'مدیریت دوره‌ها، جلسات و منابع آموزشی':'دوره‌ها و برنامه‌های آموزشی منتشرشده'}</p></div><BookOpen size={30}/></div>
-  <div className="education-hero">
-   <div className="education-hero-copy">
-    <span className="education-eyebrow"><BookOpen size={14}/> آکادمی یادگیری شهروند مدنی</span>
-    <h3>یادگیری، رشد و توانمندسازی</h3>
-    <p>{canManage?'دوره‌های تخصصی را طراحی کنید، کلاس‌ها را برنامه‌ریزی کنید و مسیر یادگیری همکاران را مدیریت کنید.':'دانش و مهارت‌های تازه را در کلاس‌های آموزشی دنبال کنید و منابع موردنیازتان را همیشه در دسترس داشته باشید.'}</p>
-    <div className="education-hero-tags"><span><Video size={13}/> کلاس آنلاین</span><span><FileText size={13}/> محتوای آموزشی</span><span><Users size={13}/> ویژه همکاران</span></div>
+  <section className="education-action-hub" aria-label="میانبرهای مرکز آموزش">
+   <div className="education-action-heading"><div><span>دسترسی سریع</span><h3>چه کاری می‌خواهید انجام دهید؟</h3></div><small>همه بخش‌ها با یک لمس در دسترس‌اند</small></div>
+   <div className="education-action-grid">
+    <button type="button" className="education-action-card education-action-primary" onClick={()=>document.getElementById('education-course-list')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><BookOpen size={24}/></span><strong>دوره‌ها و کلاس‌ها</strong><small>مشاهده دوره‌ها و ورود به کلاس آنلاین</small></button>
+    <button type="button" className="education-action-card" onClick={()=>document.getElementById('education-exams')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><ClipboardList size={24}/></span><strong>آزمون‌های چهارگزینه‌ای</strong><small>شرکت در آزمون و مشاهده نتیجه</small></button>
+    <button type="button" className="education-action-card" onClick={()=>document.getElementById('education-course-list')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><FileText size={24}/></span><strong>محتوای آموزشی</strong><small>جزوه‌ها، فایل‌ها و منابع هر دوره</small></button>
+    <button type="button" className="education-action-card" onClick={()=>document.getElementById('education-course-list')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Video size={24}/></span><strong>کلاس‌های آنلاین</strong><small>جلسات زنده و پیوستن به کلاس</small></button>
+    ${canManage&&<button type="button" className="education-action-card education-action-manager" onClick={()=>document.getElementById('education-create-course')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Plus size={24}/></span><strong>ایجاد دوره جدید</strong><small>تعریف و انتشار دوره آموزشی</small></button>
+    <button type="button" className="education-action-card education-action-manager" onClick={()=>document.getElementById('education-admin-tools')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Users size={24}/></span><strong>مدیریت آموزش</strong><small>گزارش حضور، گواهی و کارکنان</small></button>}
    </div>
-   <div className="education-hero-art"><div className="education-orbit education-orbit-one"/><div className="education-orbit education-orbit-two"/><div className="education-book-art"><BookOpen size={47}/></div><span className="education-float education-float-one"><Video size={17}/></span><span className="education-float education-float-two"><FileText size={17}/></span></div>
-  </div>
+  </section>
   <div className="education-metrics">
    <div><span className="education-metric-icon"><BookOpen size={18}/></span><strong>{visible.length.toLocaleString('fa-IR')}</strong><small>دوره قابل مشاهده</small></div>
    <div><span className="education-metric-icon"><CalendarClock size={18}/></span><strong>{sessions.filter(s=>visible.some(c=>c.id===s.course_id)).length.toLocaleString('fa-IR')}</strong><small>جلسه برنامه‌ریزی‌شده</small></div>
    <div><span className="education-metric-icon"><CheckCircle2 size={18}/></span><strong>{enrolledSessions.length.toLocaleString('fa-IR')}</strong><small>ثبت‌نام فعال شما</small></div>
   </div>
   {certificateToken&&<section className="admin-vendor-pending" style={{marginTop:18}}><h3>اعتبارسنجی گواهی آموزشی</h3><p>کد گواهی از پیوند یا QR دریافت شده است.</p><button type="button" className="primary-btn" onClick={()=>void verifyCertificate()}>بررسی اعتبار گواهی</button>{certificateVerification&&<p className="demo-note">{certificateVerification.is_valid?'گواهی معتبر است':'گواهی نامعتبر یا باطل شده است'} {certificateVerification.participant_name&&' · '+certificateVerification.participant_name+' · '+certificateVerification.course_title+' · '+certificateVerification.session_title}</p>}</section>}
-  {canManage&&<section className="admin-vendor-pending" style={{marginTop:18}}>
+  {canManage&&<section id="education-admin-tools" className="admin-vendor-pending" style={{marginTop:18}}>
    <div className="admin-vendor-heading"><BookOpen/><div><h3>ابزارهای مدیریت آموزش</h3><p>ویرایش دوره‌ها، گزارش حضور و گواهی‌ها</p></div></div>
    <div className="education-hero-tags">
     <button type="button" className="small-outline" onClick={()=>{setAdminTab('reports');void loadAttendanceReport()}}>گزارش حضور و خروجی Excel</button>
@@ -378,7 +380,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    </div>}
       <div style={{marginTop:10}}><button type="button" className="refresh-btn" onClick={()=>setAdminTab(null)}>بستن ابزار مدیریت</button></div>
   </section>}
-  {canAssignAudience&&<section className="admin-vendor-pending" style={{marginTop:18}}>
+  {canAssignAudience&&<section id="education-staff-groups" className="admin-vendor-pending" style={{marginTop:18}}>
    <div className="admin-vendor-heading"><BookOpen/><div><h3>تعیین گروه آموزشی کارکنان و مسئولان</h3><p>کارمندان، غرفه‌داران، مسئولان امور رفاهی و سایر نقش‌های فعال سامانه در این فهرست نمایش داده می‌شوند.</p></div></div>
    {staff.length===0?<p className="demo-note">کاربر فعال برای تعیین گروه پیدا نشد.</p>:staff.map(item=><div className="admin-vendor-row" key={item.id}>
     <div className="staff-details"><strong>{item.display_name}</strong><small>{staffRoleLabel(item.role)} · {item.department||'بدون بخش'} · {item.job_title||'عنوان شغلی ثبت نشده'}</small><small>گروه فعلی: {staffAudienceLabel(item.education_audience)}</small></div>
@@ -387,7 +389,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     </select>
    </div>)}
   </section>}
-  {canManage&&<form onSubmit={createCourse} className="admin-vendor-pending" style={{marginTop:18}}>
+  {canManage&&<form id="education-create-course" onSubmit={createCourse} className="admin-vendor-pending" style={{marginTop:18}}>
    <div className="admin-vendor-heading"><BookOpen/><div><h3>ایجاد دوره آموزشی</h3><p>دوره را برای پزشکان، کارکنان غیرپزشک یا هر دو گروه منتشر کنید.</p></div></div>
    <div className="admin-vendor-fields">
     <div><label>عنوان دوره</label><input required minLength={3} maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="عنوان دوره آموزشی"/></div>
@@ -397,8 +399,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    </div>
    <button className="primary-btn" disabled={busy}><Plus size={17}/> انتشار دوره</button>
   </form>}
-  <EducationExams userId={userId} canManage={canManage} courses={courses}/>
-  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:22}}><div className="education-section-heading"><div><span>مسیرهای یادگیری</span><h3>دوره‌های آموزشی</h3></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div></div>
+  <div id="education-exams"><EducationExams userId={userId} canManage={canManage} courses={courses}/></div>
+  <div id="education-course-list" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:22,scrollMarginTop:100}}><div className="education-section-heading"><div><span>مسیرهای یادگیری</span><h3>دوره‌های آموزشی</h3></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div></div>
   {loading?<p className="demo-note">در حال دریافت دوره‌ها…</p>:visible.length===0?<div className="empty-state"><BookOpen/><strong>هنوز دوره‌ای منتشر نشده است.</strong></div>:<div className="quick-grid">{visible.map(c=><button type="button" className={`quick-card education-course-card${selected===c.id?' is-selected':''}`} key={c.id} onClick={()=>setSelected(c.id)}><div className="quick-icon"><BookOpen/></div><div><strong>{c.title}</strong><span>{audienceLabel(c.audience)} · {c.category}</span><small className="education-course-cta">مشاهده جزئیات دوره <span>←</span></small></div></button>)}</div>}
   {active&&<section className="admin-vendor-pending" style={{marginTop:20}}>
    <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category} · وضعیت: {active.status}</p></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{canManage&&<><button type="button" className="small-outline" disabled={busy} onClick={()=>void updateCourse(active)}>ویرایش دوره</button>{active.status!=='archived'&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void archiveCourse(active)}>آرشیو امن</button>}<button type="button" className="education-delete-course" disabled={busy} onClick={()=>void deleteCourse(active)}><Trash2 size={16}/> حذف دوره</button></>}<button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div></div>
