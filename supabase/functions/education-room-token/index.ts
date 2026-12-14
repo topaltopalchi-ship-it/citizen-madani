@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const isManager = profile.role === "admin" || profile.role === "education_manager";
-    if (!isManager && profile.role !== "employee") {
+    if (!isManager && !["employee", "vendor", "welfare_manager"].includes(profile.role)) {
       return reply({ error: "این حساب اجازه ورود به کلاس آموزشی را ندارد." }, 403);
     }
 
