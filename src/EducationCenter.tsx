@@ -12,13 +12,14 @@ type Course = { id:string; title:string; description:string; audience:Audience; 
 type SessionItem = { id:string; course_id:string; title:string; starts_at:string; ends_at:string|null; meeting_url:string; status:string; recording_enabled:boolean; capacity:number|null }
 type Material = { id:string; course_id:string; title:string; material_type:'video'|'document'|'link'; resource_url:string; is_published:boolean }
 type StaffAudience = 'unassigned'|'physicians'|'non_physicians'
-type StaffItem = { id:string; display_name:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
+type StaffItem = { id:string; display_name:string; role:string; department:string|null; job_title:string|null; education_audience:StaffAudience }
 type Props = { userId:string; audience:'پزشکان'|'غیرپزشکان'|null; canManage:boolean; canAssignAudience:boolean }
 type AttendanceReportRow = { phone_number:string|null; session_id:string; course_id:string; user_id:string; joined_at:string; left_at:string|null; duration_seconds:number; session_title:string; course_title:string; participant_name:string; department:string|null }
 type CertificateView = { id:string; verification_token:string; user_id:string; session_id:string; issued_at:string; revoked_at:string|null; participant_name:string; session_title:string; course_title:string }
 type RecordingView = { id:string; session_id:string; storage_path:string; status:string; archived_at:string|null; started_at:string; ended_at:string|null; error_message:string; session_title:string; course_title:string }
 const audienceLabel = (v:Audience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'همه کارکنان'
 const staffAudienceLabel = (v:StaffAudience) => v==='physicians'?'پزشکان':v==='non_physicians'?'غیرپزشکان':'تعیین‌نشده'
+const staffRoleLabel = (v:string) => ({employee:'کارمند',vendor:'غرفه‌دار',welfare_manager:'مسئول امور رفاهی',admin:'مدیر سامانه',education_manager:'مسئول آموزش',hospital_management:'مدیریت بیمارستان',hospital_president:'ریاست بیمارستان'} as Record<string,string>)[v] || v
 
 
 function CertificateQr({value}:{value:string}) {
@@ -82,7 +83,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    supabase.from('education_materials').select('*').order('created_at',{ascending:false}),
    supabase.from('employee_profiles').select('education_audience').eq('id',userId).maybeSingle(),
    canAssignAudience
-    ? supabase.from('employee_profiles').select('id,display_name,department,job_title,education_audience').eq('role','employee').eq('is_active',true).order('display_name')
+    ? supabase.from('employee_profiles').select('id,display_name,role,department,job_title,education_audience').eq('is_active',true).order('display_name')
     : Promise.resolve({data:[],error:null}),
    supabase.from('education_enrollments').select('session_id,status').eq('user_id',userId),
    supabase.rpc('education_session_enrollment_summary'),
@@ -358,9 +359,9 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
       <div style={{marginTop:10}}><button type="button" className="refresh-btn" onClick={()=>setAdminTab(null)}>بستن ابزار مدیریت</button></div>
   </section>}
   {canAssignAudience&&<section className="admin-vendor-pending" style={{marginTop:18}}>
-   <div className="admin-vendor-heading"><BookOpen/><div><h3>تعیین گروه آموزشی کارکنان</h3><p>گروه هر کارمند را مشخص کنید؛ تا زمان تعیین گروه، فقط دوره‌های عمومی برای او قابل مشاهده است.</p></div></div>
-   {staff.length===0?<p className="demo-note">کارمند فعال برای تعیین گروه پیدا نشد.</p>:staff.map(item=><div className="admin-vendor-row" key={item.id}>
-    <div className="staff-details"><strong>{item.display_name}</strong><small>{item.department||'بدون بخش'} · {item.job_title||'عنوان شغلی ثبت نشده'}</small><small>گروه فعلی: {staffAudienceLabel(item.education_audience)}</small></div>
+   <div className="admin-vendor-heading"><BookOpen/><div><h3>تعیین گروه آموزشی کارکنان و مسئولان</h3><p>کارمندان، غرفه‌داران، مسئولان امور رفاهی و سایر نقش‌های فعال سامانه در این فهرست نمایش داده می‌شوند.</p></div></div>
+   {staff.length===0?<p className="demo-note">کاربر فعال برای تعیین گروه پیدا نشد.</p>:staff.map(item=><div className="admin-vendor-row" key={item.id}>
+    <div className="staff-details"><strong>{item.display_name}</strong><small>{staffRoleLabel(item.role)} · {item.department||'بدون بخش'} · {item.job_title||'عنوان شغلی ثبت نشده'}</small><small>گروه فعلی: {staffAudienceLabel(item.education_audience)}</small></div>
     <select aria-label={'گروه آموزشی '+item.display_name} value={item.education_audience} disabled={busy} onChange={e=>void saveStaffAudience(item.id,e.target.value as StaffAudience)}>
      <option value="unassigned">تعیین‌نشده</option><option value="physicians">پزشکان</option><option value="non_physicians">کارکنان غیرپزشک</option>
     </select>
