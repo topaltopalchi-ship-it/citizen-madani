@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Trash2, Users, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LiveClassRoom from './LiveClassRoom'
+import EducationExams from './EducationExams'
 import { createQrMatrix } from './lib/qrCode'
 import './education-theme.css'
 import { formatPersianDate, formatPersianDateTime, formatPersianDateTimeInput, parsePersianDateTime } from './lib/persianDate'
@@ -396,6 +397,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
    </div>
    <button className="primary-btn" disabled={busy}><Plus size={17}/> انتشار دوره</button>
   </form>}
+  <EducationExams userId={userId} canManage={canManage} courses={courses}/>
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:22}}><div className="education-section-heading"><div><span>مسیرهای یادگیری</span><h3>دوره‌های آموزشی</h3></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div></div>
   {loading?<p className="demo-note">در حال دریافت دوره‌ها…</p>:visible.length===0?<div className="empty-state"><BookOpen/><strong>هنوز دوره‌ای منتشر نشده است.</strong></div>:<div className="quick-grid">{visible.map(c=><button type="button" className={`quick-card education-course-card${selected===c.id?' is-selected':''}`} key={c.id} onClick={()=>setSelected(c.id)}><div className="quick-icon"><BookOpen/></div><div><strong>{c.title}</strong><span>{audienceLabel(c.audience)} · {c.category}</span><small className="education-course-cta">مشاهده جزئیات دوره <span>←</span></small></div></button>)}</div>}
   {active&&<section className="admin-vendor-pending" style={{marginTop:20}}>
