@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Camera, CameraOff, Mic, MicOff, PhoneOff, Users, Video } from 'lucide-react'
+import { Camera, CameraOff, Grid2X2, Mic, MicOff, PhoneOff, Users, Video } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import type { Participant } from 'livekit-client'
 import { supabase } from './lib/supabase'
@@ -43,6 +43,8 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
   const [micOn, setMicOn] = useState(false)
   const [error, setError] = useState('')
   const [participants, setParticipants] = useState(0)
+  const [viewMode, setViewMode] = useState<'spotlight' | 'gallery'>('spotlight')
+  const [focusedVideoId, setFocusedVideoId] = useState<string | null>(null)
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false)
   const [phoneNumber, setPhoneNumber] = useState('')
   const [attendanceBusy, setAttendanceBusy] = useState(false)
@@ -200,11 +202,39 @@ export default function LiveClassRoom({ sessionId, sessionTitle, onClose }: Prop
           <button type="button" className="live-control leave-control" onClick={() => void leave()} aria-label="خروج از کلاس"><PhoneOff/></button>
         </div>
       </div>
-      {audioPlaybackBlocked && <button type="button" className="audio-playback-btn" onClick={() => void enableAudioPlayback()}>فعال‌کردن صدای کلاس</button>}      <div className="live-room-grid">
-        {media.filter(item => item.track.kind === Track.Kind.Video).map(item => <VideoTile key={item.id} item={item}/>)}
-        {media.filter(item => item.track.kind === Track.Kind.Audio && !item.isLocal).map(item => <RemoteAudio key={item.id} track={item.track}/>)}
-        {media.filter(item => item.track.kind === Track.Kind.Video).length === 0 && <div className="live-room-empty">تصویر دوربین هنوز دریافت نشده است.</div>}
+      {audioPlaybackBlocked && <button type="button" className="audio-playback-btn" onClick={() => void enableAudioPlayback()}>فعال‌کردن صدای کلاس</button>}
+      <div className="live-room-viewbar">
+        <div>
+          <strong>نمایش کلاس</strong>
+          <small>{viewMode === 'spotlight' ? 'نمایش متمرکز؛ تصویر دیگران در اولویت است' : 'نمایش همه تصاویر در کنار هم'}</small>
+        </div>
+        <button type="button" className="live-view-toggle" onClick={() => setViewMode(current => current === 'spotlight' ? 'gallery' : 'spotlight')} aria-pressed={viewMode === 'gallery'}>
+          <Grid2X2 size={16}/>{viewMode === 'spotlight' ? 'نمایش همه' : 'نمایش متمرکز'}
+        </button>
       </div>
+      {(() => {
+        const videos = media.filter(item => item.track.kind === Track.Kind.Video)
+        const remoteVideos = videos.filter(item => !item.isLocal)
+        const localVideo = videos.find(item => item.isLocal)
+        const focused = remoteVideos.find(item => item.id === focusedVideoId) || remoteVideos[0] || localVideo
+        const thumbnails = videos.filter(item => item.id !== focused?.id)
+        return viewMode === 'gallery' ? <div className="live-room-grid">
+          {videos.map(item => <VideoTile key={item.id} item={item}/>)}
+          {videos.length === 0 && <div className="live-room-empty">هنوز تصویر دوربین کسی دریافت نشده است.</div>}
+        </div> : <div className="live-room-stage">
+          {focused ? <div className="live-room-featured">
+            <VideoTile item={focused}/>
+            <span className="live-room-featured-caption">{focused.isLocal ? 'پیش‌نمایش تصویر شما' : 'تصویر شرکت‌کننده انتخاب‌شده'}</span>
+          </div> : <div className="live-room-empty">هنوز تصویر دوربین کسی دریافت نشده است.</div>}
+          {thumbnails.length > 0 && <div className="live-room-participant-strip" aria-label="تصاویر سایر شرکت‌کنندگان">
+            {thumbnails.map(item => <button type="button" key={item.id} className={focusedVideoId === item.id ? 'live-room-thumb is-selected' : 'live-room-thumb'} onClick={() => setFocusedVideoId(item.id)} aria-pressed={focusedVideoId === item.id}>
+              <VideoTile item={item}/>
+            </button>)}
+          </div>}
+          {remoteVideos.length === 0 && <p className="live-room-stage-note">فعلاً فقط تصویر خودتان در کلاس موجود است. با ورود مربی یا سایر شرکت‌کنندگان، تصویر آن‌ها اینجا نمایش داده می‌شود.</p>}
+        </div>
+      })()}
+      {media.filter(item => item.track.kind === Track.Kind.Audio && !item.isLocal).map(item => <RemoteAudio key={item.id} track={item.track}/>)}
     </>}
     {error && <div className="message error-message">{error}</div>}
     <p className="demo-note">ضبط ویدئویی کلاس‌ها در این نسخه غیرفعال است؛ کلاس زنده بدون ذخیره ویدئو برگزار می‌شود.</p>
