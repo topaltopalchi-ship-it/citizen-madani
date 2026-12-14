@@ -30,7 +30,6 @@ export default function EducationExams({userId,canManage,courses}:Props) {
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- const [result,setResult]=useState<{score:number;correct_count:number;total_questions:number;passed:boolean}|null>(null)
  const courseNames=useMemo(()=>Object.fromEntries(courses.map(c=>[c.id,c.title])),[courses])
 
  const load=async()=>{
@@ -57,7 +56,7 @@ export default function EducationExams({userId,canManage,courses}:Props) {
  }
  const openExam=async(exam:Exam)=>{
   if(!supabase)return
-  setSelectedExam(exam);setQuestions([]);setAttempt(null);setResult(null);setAnswers({});setError('');setNotice('')
+  setSelectedExam(exam);setQuestions([]);setAttempt(null);setAnswers({});setError('');setNotice('')
   const [qr,ar]=await Promise.all([
    supabase.from('education_exam_questions').select('id,exam_id,question_text,option_a,option_b,option_c,option_d,sort_order').eq('exam_id',exam.id).order('sort_order'),
    supabase.from('education_exam_attempts').select('id,exam_id,status,score,correct_count,total_questions,submitted_at').eq('exam_id',exam.id).eq('user_id',userId).maybeSingle()
@@ -109,10 +108,10 @@ export default function EducationExams({userId,canManage,courses}:Props) {
   const {data:grade,error}=await supabase.rpc('education_submit_exam_attempt',{p_attempt_id:attempt.id})
   if(error){setError('تصحیح آزمون انجام نشد: '+error.message);setBusy(false);return}
   const row=Array.isArray(grade)?grade[0]:grade
-  setResult(row);setAttempt(old=>old?{...old,status:'submitted',score:row.score,correct_count:row.correct_count,total_questions:row.total_questions}:old)
+  setAttempt(old=>old?{...old,status:'submitted',score:row.score,correct_count:row.correct_count,total_questions:row.total_questions}:old)
   await load();setBusy(false)
  }
- const close=()=>{setSelectedExam(null);setAttempt(null);setQuestions([]);setAnswers({});setResult(null);setError('');setNotice('')}
+ const close=()=>{setSelectedExam(null);setAttempt(null);setQuestions([]);setAnswers({});setError('');setNotice('')}
 
  return <section className="education-exams" dir="rtl">
   <div className="education-exams-heading"><div className="education-exams-icon"><BookCheck size={24}/></div><div><span>ارزیابی و سنجش یادگیری</span><h3>آزمون‌های چهارگزینه‌ای</h3><p>آزمون‌های رسمی دوره‌ها با ثبت پاسخ و کارنامه شخصی</p></div></div>
