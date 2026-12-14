@@ -48,3 +48,14 @@ export function parsePersianDateTime(value: string): Date | null {
   }
   return null
 }
+
+export function formatPersianDateTimeInput(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date)
+  const get = (type: string) => parts.find(part => part.type === type)?.value || ''
+  return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}`
+}
