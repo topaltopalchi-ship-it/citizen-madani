@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Trash2, Users, Video } from 'lucide-react'
+import { BookOpen, CalendarClock, CheckCircle2, ClipboardList, FileText, Plus, RefreshCw, Trash2, Users, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LiveClassRoom from './LiveClassRoom'
 import EducationExams from './EducationExams'
@@ -349,8 +349,8 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
     <button type="button" className="education-action-card" onClick={()=>document.getElementById('education-exams')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><ClipboardList size={24}/></span><strong>آزمون‌های چهارگزینه‌ای</strong><small>شرکت در آزمون و مشاهده نتیجه</small></button>
     <button type="button" className="education-action-card" onClick={()=>document.getElementById('education-course-list')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><FileText size={24}/></span><strong>محتوای آموزشی</strong><small>جزوه‌ها، فایل‌ها و منابع هر دوره</small></button>
     <button type="button" className="education-action-card" onClick={()=>document.getElementById('education-course-list')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Video size={24}/></span><strong>کلاس‌های آنلاین</strong><small>جلسات زنده و پیوستن به کلاس</small></button>
-    ${canManage&&<button type="button" className="education-action-card education-action-manager" onClick={()=>document.getElementById('education-create-course')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Plus size={24}/></span><strong>ایجاد دوره جدید</strong><small>تعریف و انتشار دوره آموزشی</small></button>
-    <button type="button" className="education-action-card education-action-manager" onClick={()=>document.getElementById('education-admin-tools')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Users size={24}/></span><strong>مدیریت آموزش</strong><small>گزارش حضور، گواهی و کارکنان</small></button>}
+    {canManage&&<><button type="button" className="education-action-card education-action-manager" onClick={()=>document.getElementById('education-create-course')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Plus size={24}/></span><strong>ایجاد دوره جدید</strong><small>تعریف و انتشار دوره آموزشی</small></button>
+    <button type="button" className="education-action-card education-action-manager" onClick={()=>document.getElementById('education-admin-tools')?.scrollIntoView({behavior:'smooth',block:'start'})}><span className="education-action-icon"><Users size={24}/></span><strong>مدیریت آموزش</strong><small>گزارش حضور، گواهی و کارکنان</small></button></>}
    </div>
   </section>
   <div className="education-metrics">
