@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Users, Video } from 'lucide-react'
+import { BookOpen, CalendarClock, CheckCircle2, FileText, Plus, RefreshCw, Trash2, Users, Video } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import LiveClassRoom from './LiveClassRoom'
 import { createQrMatrix } from './lib/qrCode'
@@ -180,6 +180,25 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   if(error)setError('آرشیو دوره انجام نشد: '+error.message)
   else{setCourses(old=>old.map(item=>item.id===course.id?{...item,status:'archived'}:item));setNotice('دوره بدون حذف سوابق آرشیو شد.')}
   setBusy(false)
+ }
+ const deleteCourse=async(course:Course)=>{
+  if(!supabase||!canManage||busy)return
+  setBusy(true);setError('');setNotice('')
+  try{
+   const [sessionCheck,materialCheck]=await Promise.all([
+    supabase.from('education_sessions').select('id',{count:'exact',head:true}).eq('course_id',course.id),
+    supabase.from('education_materials').select('id',{count:'exact',head:true}).eq('course_id',course.id)
+   ])
+   if(sessionCheck.error||materialCheck.error){setError('امکان بررسی وابستگی‌های دوره فراهم نشد؛ هیچ چیزی حذف نشد.');return}
+   const sessionCount=sessionCheck.count||0, materialCount=materialCheck.count||0
+   if(sessionCount||materialCount){setError('این دوره '+sessionCount.toLocaleString('fa-IR')+' جلسه و '+materialCount.toLocaleString('fa-IR')+' منبع آموزشی دارد. برای حفظ سوابق حضور و محتوا، حذف مستقیم ممکن نیست؛ در صورت نیاز از «آرشیو امن» استفاده کنید.');return}
+   if(!window.confirm('دوره «'+course.title+'» برای همیشه حذف شود؟ این عمل فقط برای دوره بدون جلسه و منبع آموزشی مجاز است.'))return
+   const {error}=await supabase.from('education_courses').delete().eq('id',course.id)
+   if(error){setError('حذف دوره انجام نشد: '+error.message);return}
+   setCourses(old=>old.filter(item=>item.id!==course.id));if(selected===course.id)setSelected(null)
+   setNotice('دوره «'+course.title+'» حذف شد.')
+  }catch(err){setError('خطای غیرمنتظره در حذف دوره: '+(err instanceof Error?err.message:String(err)))}
+  finally{setBusy(false)}
  }
  const editSession=async(session:SessionItem)=>{
   if(!supabase||!canManage)return
@@ -380,7 +399,7 @@ export default function EducationCenter({userId,audience,canManage,canAssignAudi
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:22}}><div className="education-section-heading"><div><span>مسیرهای یادگیری</span><h3>دوره‌های آموزشی</h3></div><button type="button" className="refresh-btn" onClick={()=>void load()}><RefreshCw size={15}/> بروزرسانی</button></div></div>
   {loading?<p className="demo-note">در حال دریافت دوره‌ها…</p>:visible.length===0?<div className="empty-state"><BookOpen/><strong>هنوز دوره‌ای منتشر نشده است.</strong></div>:<div className="quick-grid">{visible.map(c=><button type="button" className={`quick-card education-course-card${selected===c.id?' is-selected':''}`} key={c.id} onClick={()=>setSelected(c.id)}><div className="quick-icon"><BookOpen/></div><div><strong>{c.title}</strong><span>{audienceLabel(c.audience)} · {c.category}</span><small className="education-course-cta">مشاهده جزئیات دوره <span>←</span></small></div></button>)}</div>}
   {active&&<section className="admin-vendor-pending" style={{marginTop:20}}>
-   <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category} · وضعیت: {active.status}</p></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{canManage&&<><button type="button" className="small-outline" disabled={busy} onClick={()=>void updateCourse(active)}>ویرایش دوره</button>{active.status!=='archived'&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void archiveCourse(active)}>آرشیو امن</button>}</>}<button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div></div>
+   <div className="admin-vendor-heading"><div><h3>{active.title}</h3><p>{audienceLabel(active.audience)} · {active.category} · وضعیت: {active.status}</p></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{canManage&&<><button type="button" className="small-outline" disabled={busy} onClick={()=>void updateCourse(active)}>ویرایش دوره</button>{active.status!=='archived'&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void archiveCourse(active)}>آرشیو امن</button>}</><button type="button" className="education-delete-course" disabled={busy} onClick={()=>void deleteCourse(active)}><Trash2 size={16}/> حذف دوره</button>}<button type="button" className="refresh-btn" onClick={()=>setSelected(null)}>بستن</button></div></div>
    {active.description&&<p>{active.description}</p>}
    <h3 style={{marginTop:18}}>جلسات و کلاس‌ها</h3>
    {courseSessions.length===0?<p className="demo-note">هنوز جلسه‌ای برای این دوره برنامه‌ریزی نشده است.</p>:courseSessions.map(s=><article className="announcement-row education-session-card" key={s.id}><div className="notice-icon"><Video size={20}/></div><div style={{flex:1}}><strong>{s.title} {s.status==='cancelled'?'(لغوشده)':''}</strong><p>{formatPersianDateTime(s.starts_at)} · {s.capacity===null?'ظرفیت نامحدود':`ظرفیت: ${s.capacity.toLocaleString('fa-IR')} نفر`}` · ثبت‌نام‌شده: ${(enrollmentCounts[s.id]||0).toLocaleString('fa-IR')} · باقی‌مانده: ${s.capacity===null?'نامحدود':Math.max(0,s.capacity-(enrollmentCounts[s.id]||0)).toLocaleString('fa-IR')}`</p>{canManage&&<><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}><button type="button" className="small-outline" disabled={busy} onClick={()=>void editSession(s)}>ویرایش جلسه</button>{s.status!=='cancelled'&&s.status!=='completed'&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelSession(s)}>لغو جلسه</button>}{s.status==='completed'&&<button type="button" className="small-outline" disabled={adminLoading} onClick={()=>{setAdminTab('certificates');void issueCertificates(s.id)}}>صدور گواهی</button>}</div><p className="demo-note">شرکت‌کنندگان: {(participantNames[s.id]||[]).join('، ')||'هنوز ثبت‌نامی وجود ندارد'}</p></>}{(canManage||enrolledSessions.includes(s.id))&&s.meeting_url&&<a href={s.meeting_url} target="_blank" rel="noreferrer">پیوند جایگزین جلسه</a>}</div><button type="button" className="small-outline" disabled={busy} onClick={()=>setJoiningSession(s)}>ورود به کلاس</button>{!canManage&&enrolledSessions.includes(s.id)&&<button type="button" className="small-outline" disabled={busy} onClick={()=>void cancelEnrollment(s.id)}>لغو ثبت‌نام اختیاری</button>}</article>)}
